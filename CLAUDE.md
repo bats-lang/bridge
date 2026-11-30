@@ -160,6 +160,28 @@ Primitives only: bridge reports, the app (quire) maps it to a look.
   count that is no count) and the answers JS never gives.
 * **Not decided here**: which look a platform gets (quire#688).
 
+## Media play (bats-lang/bridge#292, for quire#450; keyword: media-play)
+
+`listen_media_play` (media_play.bats) tells the app which `<audio>` or `<video>` started to play,
+so it can pause its other sound. A press on native controls need not reach the page, and `play`
+does not bubble, so JS listens once in the capture phase on the document (as image_error does,
+bridge#277) and `media_play_available` says whether there is a document. One listener at a time.
+
+* **What JS writes down** (no decision): a code byte, then bytes: 1 audio and 2 video, then the
+  element's id; 3 audio and 4 video with no id; 5 any other target, then its `localName` (empty
+  for a target that is not an element). Bats decodes once with `case+`: `MediaPlayed` (kind, blob),
+  `MediaPlayedNoId` (kind), `MediaPlayNotMedia` (blob), and the unexpected: `MediaPlayNothing` (no
+  bytes at all) and `MediaPlayUnexpected` (the code, a code JS never gives, with the blob). The blob
+  keeps its code byte; `media_id_len` and `media_id_read` read what follows it.
+* **Two forms of the bridge (the overlap rule)**: `produce_bridge_media_play`,
+  `produce_bridge_app_media_play` and `emit_js_all_media_play` are the book forms plus this atom,
+  with larger bounds (145499, 147499); the book forms keep theirs and `tests/dynamic/old-bridge`
+  calls `produce_bridge_book`, `tests/static/accept/produce-bridge-media-play-bound` the bounds.
+* **Tests**: `tests/dynamic/media-play` plays every constructor in jsdom (the codes JS never gives
+  and no bytes by rewriting the generated JS), `tests/static/accept/media-play-every-case` and
+  `reject/media-play-dropped`, `reject/produce-bridge-media-play-old-room`.
+* Policy (pausing, which element) is the app's, in Bats.
+
 ## Adversarial review before merge
 
 No pull request merges before an adversarial review: a comment on the
