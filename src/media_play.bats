@@ -67,6 +67,12 @@ staload "./decompress.bats"
    Implementation
    ============================================================ *)
 
+(* ============================================================
+   WASM implementation
+   ============================================================ *)
+
+#target wasm begin
+
 implement media_id_len{n}(b) = blob_len(b) - 1
 
 implement media_id_read{n}{k}{l}{ow}{m}(b, out, len) =
@@ -101,11 +107,6 @@ fn _decoded (payload: event_payload): media_play =
       end
     end
 
-(* ============================================================
-   WASM implementation
-   ============================================================ *)
-
-#target wasm begin
 
 $UNSAFE begin
 %{
