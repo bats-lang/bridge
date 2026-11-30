@@ -14,8 +14,8 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
 const src = readFileSync('dist/pwa/bridge.js', 'utf-8');
-const boot = src.lastIndexOf("\nconst root = document.getElementById('bats-root');");
-if (boot < 0) throw new Error('bridge.js: boot code not found');
+const BOOT = "\nconst root = document.getElementById('bats-root');";
+if (src.lastIndexOf(BOOT) < 0) throw new Error('bridge.js: boot code not found');
 console.log(`bridge.js within the bound of produce_bridge_app_media_play: ${Buffer.byteLength(src) <= 147499}`);
 console.log(`bridge.js has the platform, image error and media play atoms: ${src.includes('bats_js_platform_fact') && src.includes('bats_js_listen_image_error') && src.includes('bats_js_listen_media_play')}`);
 
@@ -42,7 +42,7 @@ async function play(title, text, events) {
   const push = win.history.pushState.bind(win.history);
   win.history.pushState = (state, title, url) => { console.log(`app: ${url}`); push(state, title, url); };
   const tmp = join(tmpdir(), `bridge-media-play-${process.pid}-${n++}.mjs`);
-  writeFileSync(tmp, text.slice(0, boot) + '\n');
+  writeFileSync(tmp, text.slice(0, text.lastIndexOf(BOOT)) + '\n');
   const { loadWASM } = await import(tmp);
   unlinkSync(tmp);
   const bubbled = [];
@@ -55,7 +55,7 @@ async function play(title, text, events) {
   await settle();
   await events({ win, play, el, anon });
   await settle();
-  console.log(`a bubble-phase listener on the document heard: ${bubbled.join(' ') || 'nothing'}`);
+  console.log(`a bubble-phase listener on the document heard (only an event of the document itself reaches it): ${bubbled.join(' ') || 'nothing'}`);
 }
 
 await play('the documented events', src, async ({ win, play, el, anon }) => {
