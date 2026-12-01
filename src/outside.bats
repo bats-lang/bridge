@@ -59,6 +59,22 @@ staload "./idb.bats"
   | FetchedOutside of ([n:nat] dblob_outside(n))
   | NotFetchedOutside
 
+(* What fetch_outside_answer came to, each outcome its own (keyword: outside
+   answer, bridge#280). fetched_outside folds a refused scheme, a refused final
+   URL, a network failure and a throw into NotFetchedOutside; this tells them
+   apart. JS wrote each down as a code, and as text the thing it concerns (the
+   scheme, the final URL, what the fetch was rejected with, what threw), none
+   when JS could not write it down. Linear (the body, the text), so the
+   consumer takes it apart with case+ ~; one nobody takes is freed by
+   promise's dispose *)
+#pub datavtype fetched_outside_answer =
+  | FetchBodyOutside of ([n:nat] dblob_outside(n))                     (* a body, final URL http: or https: *)
+  | FetchSchemeRefusedOutside of $R.option([n:nat] dblob(n))           (* the URL's scheme is not http: or https:, not fetched: the scheme *)
+  | FetchFinalUrlRefusedOutside of $R.option([n:nat] dblob(n))         (* fetched, the final URL is empty or not http(s): that URL, body dropped *)
+  | FetchNetworkFailedOutside of $R.option([n:nat] dblob(n))           (* the fetch was rejected: what with *)
+  | FetchThrownOutside of $R.option([n:nat] dblob(n))                  (* the URL or the body could not be read: what threw *)
+  | FetchUnexpectedOutside of (Int, $R.option([n:nat] dblob(n)))       (* a code JS never gives, or a handle it did not hand out *)
+
 (* Reads file i of those picked in the file input with that id, as
    file_open_at does, for an outside file *)
 #pub fun file_open_at_outside
@@ -78,6 +94,14 @@ staload "./idb.bats"
 #pub fun fetch_outside
   {lb:agz}{n:pos}
   (!$A.borrow(byte, lb, n), int n): $P.promise(fetched_outside, $P.Chained)
+
+(* fetch_outside with every outcome its own: the same GET, the same refusals
+   (before the fetch and of the final URL), and the same body in the outside
+   blob table. fetch_outside is kept as it was (the overlap rule), with its
+   answer as it was *)
+#pub fun fetch_outside_answer
+  {lb:agz}{n:pos}
+  (!$A.borrow(byte, lb, n), int n): $P.promise(fetched_outside_answer, $P.Chained)
 
 (* The browser's decompression of outside bytes. The program chooses only the
    method, and Uncompressed passes the bytes through unchanged *)
@@ -178,6 +202,8 @@ extern int bats_js_blob_claim_outside(int);
 extern void bats_js_blob_read_outside(int, int, int, void*);
 extern void bats_js_blob_free_outside(int);
 extern void bats_js_fetch_outside(void*, int, int);
+extern void bats_js_fetch_outside_answer(void*, int, int);
+extern int bats_js_fetch_outside_answer_text(int);
 %}
 extern fun _bats_js_file_open_at_outside
   (id: ptr, id_len: int, i: int, resolver_id: int): void = "mac#bats_js_file_open_at_outside"
@@ -212,6 +238,10 @@ extern fun _bats_js_blob_free_outside
   (handle: int): void = "mac#bats_js_blob_free_outside"
 extern fun _bats_js_fetch_outside
   (url: ptr, url_len: int, resolver_id: int): void = "mac#bats_js_fetch_outside"
+extern fun _bats_js_fetch_outside_answer
+  (url: ptr, url_len: int, resolver_id: int): void = "mac#bats_js_fetch_outside_answer"
+extern fun _bats_js_fetch_outside_answer_text
+  (resolver_id: int): int = "mac#bats_js_fetch_outside_answer_text"
 
 (* The one place OUTSIDE_READ is made (keyword: outside read): the cells of an
    array JS has just written from an outside table *)
@@ -375,6 +405,50 @@ implement fetch_outside{lb}{n}(url, url_len) = let
     $UNSAFE begin $UNSAFE.castvwtp1{ptr}(url) end, url_len, id)
 in $P.and_then<Int><fetched_outside>(p, llam (code) =>
   $P.ret<fetched_outside>(_fetched_outside(code))) end
+
+(* What JS wrote down about a call, as text: kept under the call's number, and
+   none when it could not be written down. An ordinary blob, not an outside
+   one: the scheme, the URL and an error's text are not outside bytes *)
+fn _fetch_answer_text (resolver_id: int): $R.option([n:nat] dblob(n)) = let
+  val handle = _bats_js_fetch_outside_answer_text(resolver_id)
+in
+  if handle <= 0 then $R.none() else _claimed_blob(handle)
+end
+
+fn _free_text (text: $R.option([n:nat] dblob(n))): void =
+  case+ text of ~$R.some(blob) => blob_free(blob) | ~$R.none() => ()
+
+(* JS's codes for a fetch answer: a body's handle (positive), 0 the scheme
+   refused, -1 the final URL refused, -2 the fetch rejected, -3 something
+   threw (the text of 0 to -3 kept by the call's number); any other is a code
+   JS never gives. A handle JS did not hand out is one too *)
+fn _fetched_outside_answer (code: Int, resolver_id: int): fetched_outside_answer =
+  if code > 0 then (case+ _claimed_blob_outside(code) of
+    | ~$R.some(blob) => FetchBodyOutside(blob)
+    | ~$R.none() => FetchUnexpectedOutside(code, _fetch_answer_text(resolver_id)))
+  else if code = 0 then FetchSchemeRefusedOutside(_fetch_answer_text(resolver_id))
+  else if code = ~1 then FetchFinalUrlRefusedOutside(_fetch_answer_text(resolver_id))
+  else if code = ~2 then FetchNetworkFailedOutside(_fetch_answer_text(resolver_id))
+  else if code = ~3 then FetchThrownOutside(_fetch_answer_text(resolver_id))
+  else FetchUnexpectedOutside(code, _fetch_answer_text(resolver_id))
+
+(* An answer nobody took: its body or text freed *)
+implement $P.dispose<fetched_outside_answer>(result) =
+  case+ result of
+  | ~FetchBodyOutside(blob) => blob_free_outside(blob)
+  | ~FetchSchemeRefusedOutside(text) => _free_text(text)
+  | ~FetchFinalUrlRefusedOutside(text) => _free_text(text)
+  | ~FetchNetworkFailedOutside(text) => _free_text(text)
+  | ~FetchThrownOutside(text) => _free_text(text)
+  | ~FetchUnexpectedOutside(_, text) => _free_text(text)
+
+implement fetch_outside_answer{lb}{n}(url, url_len) = let
+  val @(p, r) = $P.create<Int>()
+  val id = $P.stash(r)
+  val () = _bats_js_fetch_outside_answer(
+    $UNSAFE begin $UNSAFE.castvwtp1{ptr}(url) end, url_len, id)
+in $P.and_then<Int><fetched_outside_answer>(p, llam (code) =>
+  $P.ret<fetched_outside_answer>(_fetched_outside_answer(code, id))) end
 
 (* JS's codes for a read: a file's handle (positive), 0 nothing there,
    anything else (its -1) unreadable. A handle JS did not hand out is
