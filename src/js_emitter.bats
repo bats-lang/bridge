@@ -3105,21 +3105,50 @@ in end
 (* External files for external_next_outside (outside.bats; keyword: external
    outside): the file's bytes go into the outside table, and a URL the native
    app handed over is fetched here, so the program never names what is fetched.
-   Book forms only, after the outside section, whose tables it fills *)
-fn emit_js_external_outside {n:nat | n + 574 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 574] $B.builder(m)): void = let
-  val () = $B.bput(b,"  function externalHandOutside(id, d) {\n")
-  val () = $B.bput(b,"    Promise.resolve(d.url === undefined ? d.bytes : fetch(d.url).then(r => r.ok ? r.arrayBuffer() : null)).catch(() => null).then(x => {\n")
-  val () = $B.bput(b,"      if (!x) { const k = nextUrlDelivery++; urlDeliveries.set(k, d); settle(id, -k); return; }\n")
-  val () = $B.bput(b,"      const h = nextOutside++; outsideFilesPending.set(h, new Uint8Array(x)); outsideNames.set(h, d.name || ''); settle(id, h);\n")
-  val () = $B.bput(b,"    });\n")
+   JS writes down which way it ended, as storageSaid does: a code, and as text
+   what it concerns, under the call's number; Bats decides. Book forms only,
+   after the outside section, whose tables it fills *)
+fn emit_js_external_outside {n:nat | n + 1740 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 1740] $B.builder(m)): void = let
+  val () = $B.bput(b,"  // External files as outside bytes (outside.bats external_next_outside): an\n")
+  val () = $B.bput(b,"  // outside file's handle, or -1 the fetch was rejected, -2 something threw,\n")
+  val () = $B.bput(b,"  // -1000 - s the answer's status s is not ok; for these the name, and what\n")
+  val () = $B.bput(b,"  // the fetch was rejected with or what threw (googleSay's form), are kept by\n")
+  val () = $B.bput(b,"  // the call's number\n")
+  val () = $B.bput(b,"  const externalTexts = new Map(), externalNames = new Map();\n")
+  val () = $B.bput(b,"  function externalSaid(id, d, v, code) {\n")
+  val () = $B.bput(b,"    try {\n")
+  val () = $B.bput(b,"      externalNames.set(id, pendBlob(utf8.encode(d.name || '')));\n")
+  val () = $B.bput(b,"      const [form, text] = googleSay(v);\n")
+  val () = $B.bput(b,"      if (text !== null) externalTexts.set(id, pendBlob(utf8.encode(text)));\n")
+  val () = $B.bput(b,"    } catch (e) {}\n")
+  val () = $B.bput(b,"    return code;\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  function batsJsExternalOutsideText(id) { const h = externalTexts.get(id) || 0; externalTexts.delete(id); return h; }\n")
+  val () = $B.bput(b,"  function batsJsExternalOutsideName(id) { const h = externalNames.get(id) || 0; externalNames.delete(id); return h; }\n")
+  val () = $B.bput(b,"  async function externalHandOutside(id, d) {\n")
+  val () = $B.bput(b,"    let code;\n")
+  val () = $B.bput(b,"    try {\n")
+  val () = $B.bput(b,"      let x = d.bytes;\n")
+  val () = $B.bput(b,"      if (d.url !== undefined) {\n")
+  val () = $B.bput(b,"        let r = null;\n")
+  val () = $B.bput(b,"        try { r = await fetch(d.url); } catch (e) { code = externalSaid(id, d, e, -1); }\n")
+  val () = $B.bput(b,"        x = r && r.ok ? await r.arrayBuffer() : null;\n")
+  val () = $B.bput(b,"        if (r && !r.ok) code = externalSaid(id, d, undefined, -1000 - r.status);\n")
+  val () = $B.bput(b,"      }\n")
+  val () = $B.bput(b,"      if (x) { code = nextOutside++; outsideFilesPending.set(code, new Uint8Array(x)); outsideNames.set(code, d.name || ''); }\n")
+  val () = $B.bput(b,"    } catch (e) { code = externalSaid(id, d, e, -2); }\n")
+  val () = $B.bput(b,"    settle(id, code);\n")
   val () = $B.bput(b,"  }\n")
   val () = $B.bput(b,"  function batsJsExternalNextOutside(id) { const d = deliveries.shift(); if (d) externalHandOutside(id, d); else asking.push(d => externalHandOutside(id, d)); }\n")
 in end
 
-fn emit_js_imports_external_outside {n:nat | n + 64 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 64] $B.builder(m)): void =
-  $B.bput(b,"      bats_js_external_next_outside: batsJsExternalNextOutside,\n")
+fn emit_js_imports_external_outside {n:nat | n + 200 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 200] $B.builder(m)): void = let
+  val () = $B.bput(b,"      bats_js_external_next_outside: batsJsExternalNextOutside,\n")
+  val () = $B.bput(b,"      bats_js_external_outside_name: batsJsExternalOutsideName,\n")
+  val () = $B.bput(b,"      bats_js_external_outside_text: batsJsExternalOutsideText,\n")
+in end
 
 fn _emit_8 {n:nat | n + 3300 <= $B.BUILDER_CAP}
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 3300] $B.builder(m)): void = let
@@ -3133,8 +3162,8 @@ fn _emit_10 {n:nat | n + 10357 <= $B.BUILDER_CAP}
   val () = emit_js_extra(b)
 in emit_js_gestures(b) end
 
-fn _emit_11_head {n:nat | n + 32023 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 32023] $B.builder(m)): void = let
+fn _emit_11_head {n:nat | n + 30963 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 30963] $B.builder(m)): void = let
   val () = emit_js_screen(b)
   val () = emit_js_share(b)
   val () = emit_js_account(b)

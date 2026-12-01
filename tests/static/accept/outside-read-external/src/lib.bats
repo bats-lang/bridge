@@ -29,4 +29,7 @@ fn f (): void =
           else let val () = $OU.file_close_outside(file) in name_free(name) end)
         else let val () = $OU.file_close_outside(file) in name_free(name) end
       end
-    | ~$OU.ExternalUnreadableOutside(name) => name_free(name))
+    | ~$OU.ExternalStatusOutside(_, name) => name_free(name)
+    | ~$OU.ExternalRejectedOutside(text, name) => let val () = name_free(text) in name_free(name) end
+    | ~$OU.ExternalThrownOutside(text, name) => let val () = name_free(text) in name_free(name) end
+    | ~$OU.ExternalUnexpectedOutside(_, text, name) => let val () = name_free(text) in name_free(name) end)
