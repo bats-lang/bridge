@@ -1,0 +1,9 @@
+[package]
+name = "fetch-outside-answer-every-case-case"
+kind = "lib"
+
+[dependencies]
+"array" = ""
+"promise" = ""
+"result" = ""
+"wasm.bats-packages.dev/bridge" = ""
