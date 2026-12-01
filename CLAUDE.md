@@ -182,13 +182,13 @@ bridge#277) and `media_play_available` says whether there is a document. One lis
   `reject/media-play-dropped`, `reject/produce-bridge-media-play-old-room`.
 * Policy (pausing, which element) is the app's, in Bats.
 
-## Outside answers (bats-lang/bridge#280; keyword: outside answer)
+## Outside answers (bats-lang/bridge#280, #301; keyword: outside answer)
 
 `fetch_outside` (outside.bats) folds a refused scheme, a refused final URL, a network failure and a
 throw into `NotFetchedOutside`, and its JS swallows a throw with `catch (e) {}`. `fetch_outside_answer`
 is beside it, with every outcome its own, as `storage_persist_answer` and `backup_file_read` are.
-This is the first piece of #280 (the fetch); the open, decompress, store and read twins of the
-outside atoms are the ticket's later pieces.
+This is the fetch piece of #280, written as #301; the open, decompress, store and read twins of the
+outside atoms are #280's later pieces.
 
 * **What JS writes down** (`batsJsFetchOutsideAnswer`, book_js.bats): the same GET as the old atom,
   with the same refusals (a URL whose scheme is not http: or https: is not fetched; a body is kept
@@ -204,7 +204,7 @@ outside atoms are the ticket's later pieces.
   takes is freed by promise's dispose.
 * **Old form kept (the overlap rule)**: `fetch_outside` and `fetched_outside` keep their types and
   their own JS (`batsJsFetchOutside`, untouched), so a bridge of an older form still serves them;
-  `tests/dynamic/outside` and `tests/dynamic/outside-answer` call it. Its removal is a p2 ticket,
+  `tests/dynamic/outside` and `tests/dynamic/outside-answer` call it. Its removal is bridge#302 (p2),
   not started while a dependent calls it.
 * **Two forms of the bridge**: `produce_bridge_outside_answer`, `produce_bridge_app_outside_answer`
   and `emit_js_all_outside_answer` are the media play forms plus the answer section and its two
