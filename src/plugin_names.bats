@@ -14,7 +14,8 @@
 #use array as A
 #use result as R
 
-#target native
+(* Test code only: in the $UNITTEST block, so a dependent's build emits none of it and does not reach file (keyword: plugin-names) *)
+$UNITTEST.run(native) begin
 
 #use file as F
 
@@ -280,8 +281,6 @@ in hits end
 (* ============================================================
    The tests
    ============================================================ *)
-
-$UNITTEST.run(native) begin
 
 (* The fixture's atom names a plugin itself: the scan refuses it, with its one line *)
 fn test_fixture_is_refused (): bool =
