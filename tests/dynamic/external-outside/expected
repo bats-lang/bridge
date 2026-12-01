@@ -1,3 +1,5 @@
+bridge.js within the bound of produce_bridge_app_book: true
+== the documented answers
 [bats:info] Doc.epub
 [bats:info] read, 3 bytes
 [bats:info] first byte 1
@@ -8,6 +10,25 @@
 [bats:info] read, 3 bytes
 [bats:info] first byte 4
 [bats:info] Gone.epub
-[bats:info] unreadable
-fetched: /doc.epub /missing
+[bats:info] status 404
+[bats:info] Refused.epub
+[bats:info] rejected
+[bats:info] {"name":"Error","message":"refused"}
+[bats:info] Torn.epub
+[bats:info] thrown
+[bats:info] {"name":"Error","message":"torn"}
+fetched: /doc.epub /missing /refused /torn
 left in bats-shared: 0
+== a code JS never gives
+[bats:info] Refused.epub
+[bats:info] unexpected code 9
+[bats:info] {"name":"Error","message":"refused"}
+fetched: /refused
+left in bats-shared: 0
+== a handle JS did not hand out
+[bats:info] Refused.epub
+[bats:info] unexpected handle 4242
+[bats:info] {"name":"Error","message":"refused"}
+fetched: /refused
+left in bats-shared: 0
+done

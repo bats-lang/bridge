@@ -25,6 +25,9 @@ console.log(`bridge.js within the bound of produce_bridge_app_book: ${Buffer.byt
 let n = 0;
 async function play(title, text, hand) {
   console.log(`== ${title}`);
+  // the bridge of the play before set these: each play hands to its own
+  delete globalThis.batsExternalDeliver;
+  delete globalThis.batsExternalEarly;
   const dom = new JSDOM(
     '<!DOCTYPE html><html><body><div id="bats-root"></div></body></html>',
     { url: 'http://localhost/?shared=1', pretendToBeVisual: true });
