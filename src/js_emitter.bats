@@ -35,6 +35,12 @@ staload "./book_js.bats"
 #pub fun emit_js_all_book {n:nat | n + 144499 <= $B.BUILDER_CAP}
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 144499] $B.builder(m)): void
 
+(* The bridge with the media play atom (media_play.bats, bridge#292): the book
+   form's JS plus the media play section and its two imports, 144499 plus 1000
+   and 150, so the bound is larger again. The forms before it are kept beside it *)
+#pub fun emit_js_all_media_play {n:nat | n + 145499 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 145499] $B.builder(m)): void
+
 (* ============================================================
    Per-concept JS emitters
    ============================================================ *)
@@ -2975,6 +2981,39 @@ fn emit_js_imports_image_error {n:nat | n + 150 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"      bats_js_listen_image_error: batsJsListenImageError,\n")
 in end
 
+(* A media element that started to play, passed to the app (media_play.bats,
+   bridge#292): its play event does not bubble, so one capture-phase listener
+   on the document hears every element's. JS only writes down a code byte and
+   the bytes after it (media_play.bats says which); what to do is the app's *)
+fn emit_js_media_play {n:nat | n + 1000 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 1000] $B.builder(m)): void = let
+  val () = $B.bput(b,"\n")
+  val () = $B.bput(b,"  // Media play (media_play.bats): code byte 1 audio, 2 video (then the id),\n")
+  val () = $B.bput(b,"  // 3 audio and 4 video with no id, 5 another target (then its localName)\n")
+  val () = $B.bput(b,"  let mediaPlayListener = -1, mediaPlayHeard = false;\n")
+  val () = $B.bput(b,"  function batsJsMediaPlayAvailable() { return typeof document.addEventListener === 'function' ? 1 : 0; }\n")
+  val () = $B.bput(b,"  function batsJsListenMediaPlay(l) {\n")
+  val () = $B.bput(b,"    mediaPlayListener = l;\n")
+  val () = $B.bput(b,"    if (mediaPlayHeard) return;\n")
+  val () = $B.bput(b,"    mediaPlayHeard = true;\n")
+  val () = $B.bput(b,"    document.addEventListener('play', (e) => {\n")
+  val () = $B.bput(b,"      const t = e.target, name = t && typeof t.localName === 'string' ? t.localName : '';\n")
+  val () = $B.bput(b,"      const media = name === 'audio' ? 0 : name === 'video' ? 1 : -1;\n")
+  val () = $B.bput(b,"      const text = media < 0 ? name : (typeof t.id === 'string' ? t.id : '');\n")
+  val () = $B.bput(b,"      const body = utf8.encode(text), out = new Uint8Array(body.length + 1);\n")
+  val () = $B.bput(b,"      out[0] = media < 0 ? 5 : (body.length ? 1 : 3) + media;\n")
+  val () = $B.bput(b,"      out.set(body, 1);\n")
+  val () = $B.bput(b,"      fireBytes(mediaPlayListener, out);\n")
+  val () = $B.bput(b,"    }, true);\n")
+  val () = $B.bput(b,"  }\n")
+in end
+
+fn emit_js_imports_media_play {n:nat | n + 150 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 150] $B.builder(m)): void = let
+  val () = $B.bput(b,"      bats_js_media_play_available: batsJsMediaPlayAvailable,\n")
+  val () = $B.bput(b,"      bats_js_listen_media_play: batsJsListenMediaPlay,\n")
+in end
+
 fn emit_js_imports_platform_atom {n:nat | n + 155 <= $B.BUILDER_CAP}
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 155] $B.builder(m)): void = let
   val () = $B.bput(b,"      bats_js_platform_available: batsJsPlatformAvailable,\n")
@@ -3118,6 +3157,28 @@ fn _emit_9_book {n:nat | n + 11737 <= $B.BUILDER_CAP}
   val () = emit_js_loadwasm_close(b)
 in end
 
+fn _emit_11_media_play {n:nat | n + 60942 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 60942] $B.builder(m)): void = let
+  val () = _emit_11_head(b)
+  val () = emit_js_platform(b)
+  val () = emit_js_image_error(b)
+  val () = emit_js_media_play(b)
+  val () = emit_js_outside(b)
+  val () = emit_js_book(b)
+in emit_js_speech(b) end
+
+fn _emit_9_media_play {n:nat | n + 11887 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 11887] $B.builder(m)): void = let
+  val () = emit_js_imports(b)
+  val () = emit_js_imports_platform_head(b)
+  val () = emit_js_imports_platform_atom(b)
+  val () = emit_js_imports_image_error(b)
+  val () = emit_js_imports_media_play(b)
+  val () = emit_js_imports_book(b)
+  val () = emit_js_imports_platform_tail(b)
+  val () = emit_js_loadwasm_close(b)
+in end
+
 fn _emit_9 {n:nat | n + 10298 <= $B.BUILDER_CAP}
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 10298] $B.builder(m)): void = let
   val () = emit_js_imports(b)
@@ -3181,3 +3242,9 @@ implement emit_js_all_book(b) = let
   val () = _emit_second_half_shared(b)
   val () = _emit_11_book(b)
 in _emit_9_book(b) end
+
+implement emit_js_all_media_play(b) = let
+  val () = _emit_first_half(b)
+  val () = _emit_second_half_shared(b)
+  val () = _emit_11_media_play(b)
+in _emit_9_media_play(b) end

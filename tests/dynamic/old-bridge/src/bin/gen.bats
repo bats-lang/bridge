@@ -12,7 +12,9 @@
    writes dist/pwa/bridge.js), and this writes dist/pwa/bridge-plain.js with
    produce_bridge, in a builder whose room is the old bound exactly, and
    dist/pwa/bridge-platform.js with produce_bridge_platform, the form with
-   the platform atom and without the image error atom (bridge#277) *)
+   the platform atom and without the image error atom (bridge#277), and
+   dist/pwa/bridge-book.js with produce_bridge_book, the form with the book
+   sections and without the media play atom (bridge#292) *)
 fn write_js {sn:nat | sn < 1000}{m:nat | m <= $B.BUILDER_CAP} (name: string sn, js: $B.builder(m)): void = let
   var path = $B.create()
   val () = $B.bput(path, name)
@@ -54,4 +56,7 @@ implement main0 () = let
   val () = write_js("dist/pwa/bridge-plain.js", plain)
   var platform = $B.create()
   val () = $BR.produce_bridge_platform(platform)
-in write_js("dist/pwa/bridge-platform.js", platform) end
+  val () = write_js("dist/pwa/bridge-platform.js", platform)
+  var book = $B.create()
+  val () = $BR.produce_bridge_book(book)
+in write_js("dist/pwa/bridge-book.js", book) end

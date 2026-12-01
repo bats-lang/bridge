@@ -28,6 +28,13 @@ console.log(`bridge-platform.js within the bound of produce_bridge_platform: ${B
 console.log(`bridge-platform.js has the platform atom: ${platform.includes('bats_js_platform_fact')}`);
 console.log(`bridge-platform.js has no image error atom: ${!platform.includes('batsJsListenImageError') && !platform.includes('bats_js_image_error_') && !platform.includes('bats_js_listen_image_error')}`);
 
+// produce_bridge_book is kept beside produce_bridge_media_play (bridge#292): it
+// holds no media play atom and fits its own bound (144499)
+const book = readFileSync('dist/pwa/bridge-book.js', 'utf-8');
+console.log(`bridge-book.js within the bound of produce_bridge_book: ${Buffer.byteLength(book) <= 144499}`);
+console.log(`bridge-book.js has the image error atom: ${book.includes('bats_js_listen_image_error')}`);
+console.log(`bridge-book.js has no media play atom: ${!book.includes('batsJsListenMediaPlay') && !book.includes('bats_js_media_play_') && !book.includes('bats_js_listen_media_play')}`);
+
 const tmp = join(tmpdir(), `bridge-old-${process.pid}.mjs`);
 writeFileSync(tmp, src.slice(0, boot) + '\n');
 const { loadWASM } = await import(tmp);
