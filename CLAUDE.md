@@ -182,6 +182,31 @@ bridge#277) and `media_play_available` says whether there is a document. One lis
   `reject/media-play-dropped`, `reject/produce-bridge-media-play-old-room`.
 * Policy (pausing, which element) is the app's, in Bats.
 
+## External files as outside bytes (bats-lang/bridge#268, for quire#1063; keyword: external outside)
+
+`external_next_outside` (outside.bats) is `external_next` (external.bats) for outside bytes: the
+same files (launchQueue, the share target, a URL the native app hands over), answered as
+`ExternalOutside` (an `infile_outside` and its name) or `ExternalUnreadableOutside` (its name), so
+`file_read_outside` gives `OUTSIDE_READ` of what was handed over.
+
+* **Why the share target counts now**: the service worker (`produce_service_worker`) keeps a POST
+  to `share-target` only when it is a navigation (`request.mode === 'navigate'`, which the
+  manifest's share_target is). A fetch of the page (`fetch_send`, mode `cors`) is left to the
+  network and keeps nothing, so the cache `bats-shared` holds only files the browser was handed.
+* **A URL the native app hands over** is fetched by bridge's JS itself (`externalHandOutside`), by
+  the key JS keeps, so the program never names what is fetched; the old form still has the program
+  fetch it (`fetch_file`), which is why its file is an ordinary `infile`.
+* **One queue**: both forms take from the one queue of deliveries, in order; `asking` holds how each
+  asker takes a file. The twin's JS (`emit_js_external_outside`, its import) is in the book and
+  media play forms only, after the outside section; their bounds are unchanged (the platform
+  section's private bound is its exact size, which made the room).
+* **The old form stays** (`external_next`, its types unchanged; `tests/dynamic/external-files`
+  calls it). Nothing is deprecated: an ordinary file is still what an app without book content wants.
+* **Tests**: `tests/dynamic/service-worker` (a `fetch_send`-shaped POST of a file is not kept, the
+  navigation is), `tests/dynamic/external-outside` (every source and the unreadable URL through the
+  twin, read with the proof), `tests/static/reject/outside-read-via-share-target` (`external_next`'s
+  file given to `file_read_outside`) with `accept/outside-read-external` as its control.
+
 ## Adversarial review before merge
 
 No pull request merges before an adversarial review: a comment on the

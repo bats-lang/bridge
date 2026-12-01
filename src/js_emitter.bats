@@ -1773,7 +1773,8 @@ fn emit_js_extra {n:nat | n + 7857 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"  // Files handed to the app from outside it, kept in their order until\n")
   val () = $B.bput(b,"  // the app asks for the next (external_next, external.bats): a file's\n")
   val () = $B.bput(b,"  // bytes (a pending file, its handle given) or a URL to fetch (its key\n")
-  val () = $B.bput(b,"  // given, below 0; external_url and external_name read it)\n")
+  val () = $B.bput(b,"  // given, below 0; external_url and external_name read it); asking holds\n")
+  val () = $B.bput(b,"  // how each asker takes one\n")
   val () = $B.bput(b,"  const deliveries = [], asking = [], urlDeliveries = new Map();\n")
   val () = $B.bput(b,"  let nextUrlDelivery = 1;\n")
   val () = $B.bput(b,"  function externalHand(id, d) {\n")
@@ -1782,8 +1783,10 @@ fn emit_js_extra {n:nat | n + 7857 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"    pendingFiles.set(h, d.bytes); fileNames.set(h, d.name || '');\n")
   val () = $B.bput(b,"    settle(id, h);\n")
   val () = $B.bput(b,"  }\n")
-  val () = $B.bput(b,"  function externalDeliver(d) { const id = asking.shift(); if (id !== undefined) externalHand(id, d); else deliveries.push(d); }\n")
-  val () = $B.bput(b,"  function batsJsExternalNext(id) { const d = deliveries.shift(); if (d) externalHand(id, d); else asking.push(id); }\n")
+  (* asking holds how each asker takes a file, so external_next_outside's askers
+     wait in the same order (keyword: external outside) *)
+  val () = $B.bput(b,"  function externalDeliver(d) { const a = asking.shift(); if (a) a(d); else deliveries.push(d); }\n")
+  val () = $B.bput(b,"  function batsJsExternalNext(id) { const d = deliveries.shift(); if (d) externalHand(id, d); else asking.push(d => externalHand(id, d)); }\n")
   val () = $B.bput(b,"  function batsJsExternalUrl(k) { const d = urlDeliveries.get(k); return d ? pendBlob(new TextEncoder().encode(d.url)) : 0; }\n")
   val () = $B.bput(b,"  function batsJsExternalName(k) {\n")
   val () = $B.bput(b,"    const d = urlDeliveries.get(k); urlDeliveries.delete(k);\n")
@@ -2846,8 +2849,8 @@ in end
 
 (* The platform's own words: the engine, the operating system and the app
    shell, written down as they are (platform.bats decodes them; bridge#191) *)
-fn emit_js_platform {n:nat | n + 2400 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 2400] $B.builder(m)): void = let
+fn emit_js_platform {n:nat | n + 1720 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 1720] $B.builder(m)): void = let
   val () = $B.bput(b,"\n")
   val () = $B.bput(b,"  // Platform (platform.bats): five facts, each as the platform has it. 0\n")
   val () = $B.bput(b,"  // the property is not there, -1 reading it threw, -2 it is not a string\n")
@@ -3099,6 +3102,25 @@ fn _emit_7 {n:nat | n + 3530 <= $B.BUILDER_CAP}
   val () = emit_js_blob(b)
 in end
 
+(* External files for external_next_outside (outside.bats; keyword: external
+   outside): the file's bytes go into the outside table, and a URL the native
+   app handed over is fetched here, so the program never names what is fetched.
+   Book forms only, after the outside section, whose tables it fills *)
+fn emit_js_external_outside {n:nat | n + 574 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 574] $B.builder(m)): void = let
+  val () = $B.bput(b,"  function externalHandOutside(id, d) {\n")
+  val () = $B.bput(b,"    Promise.resolve(d.url === undefined ? d.bytes : fetch(d.url).then(r => r.ok ? r.arrayBuffer() : null)).catch(() => null).then(x => {\n")
+  val () = $B.bput(b,"      if (!x) { const k = nextUrlDelivery++; urlDeliveries.set(k, d); settle(id, -k); return; }\n")
+  val () = $B.bput(b,"      const h = nextOutside++; outsideFilesPending.set(h, new Uint8Array(x)); outsideNames.set(h, d.name || ''); settle(id, h);\n")
+  val () = $B.bput(b,"    });\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  function batsJsExternalNextOutside(id) { const d = deliveries.shift(); if (d) externalHandOutside(id, d); else asking.push(d => externalHandOutside(id, d)); }\n")
+in end
+
+fn emit_js_imports_external_outside {n:nat | n + 64 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 64] $B.builder(m)): void =
+  $B.bput(b,"      bats_js_external_next_outside: batsJsExternalNextOutside,\n")
+
 fn _emit_8 {n:nat | n + 3300 <= $B.BUILDER_CAP}
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 3300] $B.builder(m)): void = let
   val () = emit_js_media(b)
@@ -3143,6 +3165,7 @@ fn _emit_11_book {n:nat | n + 59942 <= $B.BUILDER_CAP}
   val () = emit_js_platform(b)
   val () = emit_js_image_error(b)
   val () = emit_js_outside(b)
+  val () = emit_js_external_outside(b)
   val () = emit_js_book(b)
 in emit_js_speech(b) end
 
@@ -3153,6 +3176,7 @@ fn _emit_9_book {n:nat | n + 11737 <= $B.BUILDER_CAP}
   val () = emit_js_imports_platform_atom(b)
   val () = emit_js_imports_image_error(b)
   val () = emit_js_imports_book(b)
+  val () = emit_js_imports_external_outside(b)
   val () = emit_js_imports_platform_tail(b)
   val () = emit_js_loadwasm_close(b)
 in end
@@ -3164,6 +3188,7 @@ fn _emit_11_media_play {n:nat | n + 60942 <= $B.BUILDER_CAP}
   val () = emit_js_image_error(b)
   val () = emit_js_media_play(b)
   val () = emit_js_outside(b)
+  val () = emit_js_external_outside(b)
   val () = emit_js_book(b)
 in emit_js_speech(b) end
 
@@ -3175,6 +3200,7 @@ fn _emit_9_media_play {n:nat | n + 11887 <= $B.BUILDER_CAP}
   val () = emit_js_imports_image_error(b)
   val () = emit_js_imports_media_play(b)
   val () = emit_js_imports_book(b)
+  val () = emit_js_imports_external_outside(b)
   val () = emit_js_imports_platform_tail(b)
   val () = emit_js_loadwasm_close(b)
 in end

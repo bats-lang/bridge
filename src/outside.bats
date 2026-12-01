@@ -13,8 +13,9 @@ staload "./idb.bats"
    ============================================================ *)
 
 (* OUTSIDE_READ(cs): the cells cs are bytes of an outside source, read whole
-   by bridge's JS. The sources are a file the user picked or dropped, the body
-   of an http(s) GET, the browser's decompression of outside bytes, and JS's
+   by bridge's JS. The sources are a file the user picked or dropped, a file
+   handed to the app from outside it (external_next_outside), the body of an
+   http(s) GET, the browser's decompression of outside bytes, and JS's
    own copies of those (the second IndexedDB database, bats-outside). Bytes the
    program wrote never have it: file_store and decompress of a plain borrow,
    file_idb_get from kv, a page read, the clipboard, an event's payload and a
@@ -58,6 +59,23 @@ staload "./idb.bats"
 #pub datavtype fetched_outside =
   | FetchedOutside of ([n:nat] dblob_outside(n))
   | NotFetchedOutside
+
+(* A file handed to the app from outside it, as external (external.bats) is,
+   for an outside file (keyword: external outside): opened by the system with
+   the installed app (launchQueue), shared with it (the share target, which the
+   service worker keeps only from a navigation, so no fetch of the page writes
+   it), or handed by the native app at a URL that bridge's JS fetches itself, so
+   the program never names what is fetched. Linear: one no consumer takes is
+   closed and its name freed by promise's dispose *)
+#pub datavtype external_outside =
+  | ExternalOutside of ([n:nat] infile_outside(n), $R.option([k:nat] dblob(k)))  (* the file, its name *)
+  | ExternalUnreadableOutside of ($R.option([k:nat] dblob(k)))  (* handed at a URL that could not be
+                                                                   fetched (not found, refused): its name *)
+
+(* The next file handed to the app, as external_next gives it, for an outside
+   file. Both take from the one queue of files, in the order they came and the
+   order they were asked for *)
+#pub fun external_next_outside(): $P.promise(external_outside, $P.Chained)
 
 (* Reads file i of those picked in the file input with that id, as
    file_open_at does, for an outside file *)
@@ -178,6 +196,8 @@ extern int bats_js_blob_claim_outside(int);
 extern void bats_js_blob_read_outside(int, int, int, void*);
 extern void bats_js_blob_free_outside(int);
 extern void bats_js_fetch_outside(void*, int, int);
+extern void bats_js_external_next_outside(int);
+extern int bats_js_external_name(int);
 %}
 extern fun _bats_js_file_open_at_outside
   (id: ptr, id_len: int, i: int, resolver_id: int): void = "mac#bats_js_file_open_at_outside"
@@ -212,6 +232,10 @@ extern fun _bats_js_blob_free_outside
   (handle: int): void = "mac#bats_js_blob_free_outside"
 extern fun _bats_js_fetch_outside
   (url: ptr, url_len: int, resolver_id: int): void = "mac#bats_js_fetch_outside"
+extern fun _bats_js_external_next_outside
+  (resolver_id: int): void = "mac#bats_js_external_next_outside"
+extern fun _bats_js_external_name
+  (key: int): [v:int] int v = "mac#bats_js_external_name"
 
 (* The one place OUTSIDE_READ is made (keyword: outside read): the cells of an
    array JS has just written from an outside table *)
@@ -414,5 +438,35 @@ implement file_idb_delete_outside{lk}{nk}(key, key_len) = let
   val () = _bats_js_file_idb_delete_outside(
     $UNSAFE begin $UNSAFE.castvwtp1{ptr}(key) end, key_len, id)
 in stored_decode(p) end
+
+(* A name nobody took: freed *)
+fn _name_free (name: $R.option([k:nat] dblob(k))): void =
+  case+ name of
+  | ~$R.some(b) => blob_free(b)
+  | ~$R.none() => ()
+
+(* A file nobody took: closed, its name freed *)
+implement $P.dispose<external_outside>(found) =
+  case+ found of
+  | ~ExternalOutside(f, name) => let val () = file_close_outside(f) in _name_free(name) end
+  | ~ExternalUnreadableOutside(name) => _name_free(name)
+
+(* JS's codes: an outside file's handle (positive), or the key of a delivery
+   whose URL could not be fetched (below 0; its name is read by that key). A
+   handle JS did not hand out is unreadable *)
+fn _external_outside (code: Int): external_outside =
+  if code < 0 then ExternalUnreadableOutside(_claimed_blob(_bats_js_external_name(~code)))
+  else (case+ _claimed_file_outside(code) of
+    | ~$R.some(f) => let
+        val name = file_name_outside(f)
+      in ExternalOutside(f, name) end
+    | ~$R.none() => ExternalUnreadableOutside($R.none()))
+
+implement external_next_outside() = let
+  val @(p, r) = $P.create<Int>()
+  val id = $P.stash(r)
+  val () = _bats_js_external_next_outside(id)
+in $P.and_then<Int><external_outside>(p, llam (code) =>
+  $P.ret<external_outside>(_external_outside(code))) end
 
 end (* #target wasm *)

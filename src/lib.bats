@@ -210,8 +210,8 @@ end (* #target wasm *)
    (pwa writes the app flat): the worker leaves it to the network and
    keeps nothing of it, so pages published beside the app (a home page,
    a privacy policy) are always the server's. A file shared with the installed app (a
-   manifest's share_target: a multipart POST of the field file to
-   share-target) is kept in the cache bats-shared and the app opened at
+   manifest's share_target: a navigation that POSTs the field file to
+   share-target; no other request, so not a fetch of the page) is kept in the cache bats-shared and the app opened at
    ?shared=, where the bridge hands it to the app as an external file
    (external_next, in external.bats) *)
 #pub fun produce_service_worker {nw:nat | nw < 200}{n:nat | n + 2600 <= $B.BUILDER_CAP}
@@ -345,12 +345,15 @@ implement produce_service_worker (b, wasm_name) = let
   val () = $B.bput(b, "  );\n")
   val () = $B.bput(b, "});\n\n")
   val () = $B.bput(b, "// A file shared with the installed app (the manifest's share_target, a\n")
-  val () = $B.bput(b, "// POST of its field file to share-target) is kept in the cache\n")
+  val () = $B.bput(b, "// navigation that POSTs its field file to share-target) is kept in the cache\n")
   val () = $B.bput(b, "// bats-shared, and the app opened at ?shared=, where the bridge hands it\n")
   val () = $B.bput(b, "// to the app as an external file\n")
   val () = $B.bput(b, "self.addEventListener('fetch', e => {\n")
   val () = $B.bput(b, "  const r = e.request;\n")
-  val () = $B.bput(b, "  if (r.method !== 'POST' || !/\\/share-target$/.test(new URL(r.url).pathname)) return;\n")
+  (* Only a navigation (the manifest's share_target, which the browser makes):
+     a fetch of the page (fetch_send) cannot write the cache, so what it holds
+     is a file from outside the program (keyword: outside read) *)
+  val () = $B.bput(b, "  if (r.method !== 'POST' || r.mode !== 'navigate' || !/\\/share-target$/.test(new URL(r.url).pathname)) return;\n")
   val () = $B.bput(b, "  const at = p => new URL(p, self.registration.scope).href;\n")
   val () = $B.bput(b, "  e.respondWith((async () => {\n")
   val () = $B.bput(b, "    const files = (await r.formData()).getAll('file').filter(f => typeof f !== 'string');\n")

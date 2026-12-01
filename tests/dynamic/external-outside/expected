@@ -1,0 +1,13 @@
+[bats:info] Doc.epub
+[bats:info] read, 3 bytes
+[bats:info] first byte 1
+[bats:info] Shared.epub
+[bats:info] read, 3 bytes
+[bats:info] first byte 7
+[bats:info] notes.txt
+[bats:info] read, 3 bytes
+[bats:info] first byte 4
+[bats:info] Gone.epub
+[bats:info] unreadable
+fetched: /doc.epub /missing
+left in bats-shared: 0
