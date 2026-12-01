@@ -1,0 +1,9 @@
+[package]
+name = "fetch-outside-answer-dropped-case"
+kind = "lib"
+
+[dependencies]
+"array" = ""
+"promise" = ""
+"result" = ""
+"wasm.bats-packages.dev/bridge" = ""
