@@ -182,6 +182,10 @@ bridge#277) and `media_play_available` says whether there is a document. One lis
   `reject/media-play-dropped`, `reject/produce-bridge-media-play-old-room`.
 * Policy (pausing, which element) is the app's, in Bats.
 
+## Plugin names: only plugins.bats names a plugin (keyword: plugin-names, bridge#296)
+
+The JS gets a Capacitor plugin's name only from the table in `src/plugins.bats` (`put_plugin_call`), so no atom names a plugin the native app does not install. `src/plugin_names.bats` is the check, written in Bats and run by `bats test`: it reads the `.bats` files under a directory but `plugins.bats` and prints each line that has the call text (`capPlugin`, a parenthesis, a single quote) as `path:line: text`, in code, comments and strings alike. `test_no_module_names_a_plugin` runs it over `src/` (nothing may be reported) and `test_fixture_is_refused` over `tests/static/plugin-names`, whose fixture must be. It replaced a `grep` pipeline in `tests/static/run.sh`. The module is native only (`#target native`: it names file, a dependency for this module alone); a path longer than the 64 levels of the walk is reported, not entered.
+
 ## Adversarial review before merge
 
 No pull request merges before an adversarial review: a comment on the
