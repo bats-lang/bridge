@@ -182,6 +182,42 @@ bridge#277) and `media_play_available` says whether there is a document. One lis
   `reject/media-play-dropped`, `reject/produce-bridge-media-play-old-room`.
 * Policy (pausing, which element) is the app's, in Bats.
 
+## External files as outside bytes (bats-lang/bridge#268, for quire#1063; keyword: external outside)
+
+`external_next_outside` (outside.bats) is `external_next` (external.bats) for outside bytes: the
+same files (launchQueue, the share target, a URL the native app hands over), answered as
+`ExternalOutside` (an `infile_outside` and its name), so `file_read_outside` gives `OUTSIDE_READ` of
+what was handed over, or as one constructor for each other way it can end (below).
+
+* **Why the share target counts now**: the service worker (`produce_service_worker`) keeps a POST
+  to `share-target` only when it is a navigation (`request.mode === 'navigate'`, which the
+  manifest's share_target is). A fetch of the page (`fetch_send`, mode `cors`) is left to the
+  network and keeps nothing, so the cache `bats-shared` holds only files the browser was handed.
+* **A URL the native app hands over** is fetched by bridge's JS itself (`externalHandOutside`), from
+  the delivery JS holds, so the program never names what is fetched; the old form still has the program
+  fetch it (`fetch_file`), which is why its file is an ordinary `infile`.
+* **Every outcome its own** (the section above on outcomes; `storageSaid`'s form): JS
+  (`externalHandOutside`) writes a code: an outside file's handle, -1 the fetch was rejected, -2
+  something threw (the body could not be read), -1000 - s the answer's status s is not ok. For the
+  codes below 0 it keeps the name and, for -1 and -2, what the fetch was rejected with or what threw
+  (`googleSay`'s text), under the call's number (`batsJsExternalOutsideName`,
+  `batsJsExternalOutsideText`). Nothing is caught and dropped. Bats decodes once:
+  `ExternalStatusOutside` (the status, the name), `ExternalRejectedOutside` and `ExternalThrownOutside`
+  (the text, the name), and `ExternalUnexpectedOutside` (the code, the text and the name JS kept) for
+  a code JS never gives and for a handle it did not hand out.
+* **One queue**: both forms take from the one queue of deliveries, in order; `asking` holds how each
+  asker takes a file. The twin's JS (`emit_js_external_outside`, its imports) is in the book, media play
+  and outside answer forms only, after the outside section; their bounds are unchanged (the platform
+  section's private bound is its exact size, and `_emit_11_head`'s the sum of its parts' bounds,
+  which made the room).
+* **The old form stays** (`external_next`, its types unchanged; `tests/dynamic/external-files`
+  calls it). Nothing is deprecated: an ordinary file is still what an app without book content wants.
+* **Tests**: `tests/dynamic/service-worker` (a `fetch_send`-shaped POST of a file is not kept, the
+  navigation is), `tests/dynamic/external-outside` (every source through the twin, read with the proof, a
+  status of 404, a rejected fetch and a body that cannot be read, and, by rewriting where the
+  generated JS hands its code over, a code 9 and a handle 4242 for `ExternalUnexpectedOutside`), `tests/static/reject/outside-read-via-share-target` (`external_next`'s
+  file given to `file_read_outside`) with `accept/outside-read-external` as its control.
+
 ## Outside answers (bats-lang/bridge#280, #301; keyword: outside answer)
 
 `fetch_outside` (outside.bats) folds a refused scheme, a refused final URL, a network failure and a

@@ -13,8 +13,9 @@ staload "./idb.bats"
    ============================================================ *)
 
 (* OUTSIDE_READ(cs): the cells cs are bytes of an outside source, read whole
-   by bridge's JS. The sources are a file the user picked or dropped, the body
-   of an http(s) GET, the browser's decompression of outside bytes, and JS's
+   by bridge's JS. The sources are a file the user picked or dropped, a file
+   handed to the app from outside it (external_next_outside), the body of an
+   http(s) GET, the browser's decompression of outside bytes, and JS's
    own copies of those (the second IndexedDB database, bats-outside). Bytes the
    program wrote never have it: file_store and decompress of a plain borrow,
    file_idb_get from kv, a page read, the clipboard, an event's payload and a
@@ -58,6 +59,30 @@ staload "./idb.bats"
 #pub datavtype fetched_outside =
   | FetchedOutside of ([n:nat] dblob_outside(n))
   | NotFetchedOutside
+
+(* A file handed to the app from outside it, as external (external.bats) is,
+   for an outside file (keyword: external outside): opened by the system with
+   the installed app (launchQueue), shared with it (the share target, which the
+   service worker keeps only from a navigation, so no fetch of the page writes
+   it), or handed by the native app at a URL that bridge's JS fetches itself, so
+   the program never names what is fetched. Linear: one no consumer takes is
+   closed and its name freed by promise's dispose *)
+#pub datavtype external_outside =
+  | ExternalOutside of ([n:nat] infile_outside(n), $R.option([k:nat] dblob(k)))  (* the file, its name *)
+  | ExternalStatusOutside of (int, $R.option([k:nat] dblob(k)))
+      (* handed at a URL whose answer's status is not ok: the status, the name *)
+  | ExternalRejectedOutside of ($R.option([k:nat] dblob(k)), $R.option([k:nat] dblob(k)))
+      (* handed at a URL whose fetch was rejected: what with, the name *)
+  | ExternalThrownOutside of ($R.option([k:nat] dblob(k)), $R.option([k:nat] dblob(k)))
+      (* something threw (the body could not be read): what, the name *)
+  | ExternalUnexpectedOutside of (Int, $R.option([k:nat] dblob(k)), $R.option([k:nat] dblob(k)))
+      (* a code JS never gives, or a handle it did not hand out: the code, the
+         text and the name JS kept, if any *)
+
+(* The next file handed to the app, as external_next gives it, for an outside
+   file. Both take from the one queue of files, in the order they came and the
+   order they were asked for *)
+#pub fun external_next_outside(): $P.promise(external_outside, $P.Chained)
 
 (* What fetch_outside_answer came to, each outcome its own (keyword: outside
    answer, bridge#280). fetched_outside folds a refused scheme, a refused final
@@ -202,6 +227,9 @@ extern int bats_js_blob_claim_outside(int);
 extern void bats_js_blob_read_outside(int, int, int, void*);
 extern void bats_js_blob_free_outside(int);
 extern void bats_js_fetch_outside(void*, int, int);
+extern void bats_js_external_next_outside(int);
+extern int bats_js_external_outside_name(int);
+extern int bats_js_external_outside_text(int);
 extern void bats_js_fetch_outside_answer(void*, int, int);
 extern int bats_js_fetch_outside_answer_text(int);
 %}
@@ -238,6 +266,12 @@ extern fun _bats_js_blob_free_outside
   (handle: int): void = "mac#bats_js_blob_free_outside"
 extern fun _bats_js_fetch_outside
   (url: ptr, url_len: int, resolver_id: int): void = "mac#bats_js_fetch_outside"
+extern fun _bats_js_external_next_outside
+  (resolver_id: int): void = "mac#bats_js_external_next_outside"
+extern fun _bats_js_external_outside_name
+  (resolver_id: int): int = "mac#bats_js_external_outside_name"
+extern fun _bats_js_external_outside_text
+  (resolver_id: int): int = "mac#bats_js_external_outside_text"
 extern fun _bats_js_fetch_outside_answer
   (url: ptr, url_len: int, resolver_id: int): void = "mac#bats_js_fetch_outside_answer"
 extern fun _bats_js_fetch_outside_answer_text
@@ -488,5 +522,57 @@ implement file_idb_delete_outside{lk}{nk}(key, key_len) = let
   val () = _bats_js_file_idb_delete_outside(
     $UNSAFE begin $UNSAFE.castvwtp1{ptr}(key) end, key_len, id)
 in stored_decode(p) end
+
+(* A name or a text nobody took: freed *)
+fn _name_free (name: $R.option([k:nat] dblob(k))): void =
+  case+ name of
+  | ~$R.some(b) => blob_free(b)
+  | ~$R.none() => ()
+
+(* A file nobody took: closed, its name and text freed *)
+implement $P.dispose<external_outside>(found) =
+  case+ found of
+  | ~ExternalOutside(f, name) => let val () = file_close_outside(f) in _name_free(name) end
+  | ~ExternalStatusOutside(_, name) => _name_free(name)
+  | ~ExternalRejectedOutside(text, name) => let val () = _name_free(text) in _name_free(name) end
+  | ~ExternalThrownOutside(text, name) => let val () = _name_free(text) in _name_free(name) end
+  | ~ExternalUnexpectedOutside(_, text, name) => let val () = _name_free(text) in _name_free(name) end
+
+(* What JS kept about a call (keyword: external outside), by the call's
+   number: none when it kept nothing *)
+fn _external_kept (handle: int): $R.option([k:nat] dblob(k)) =
+  if handle <= 0 then $R.none() else _claimed_blob(handle)
+
+fn _external_unexpected (code: Int, resolver_id: int): external_outside = let
+  val text = _external_kept(_bats_js_external_outside_text(resolver_id))
+in ExternalUnexpectedOutside(code, text, _external_kept(_bats_js_external_outside_name(resolver_id))) end
+
+(* JS's codes: an outside file's handle (positive), -1 the fetch was rejected,
+   -2 something threw, -1000 - s a status s (0 to 999) that is not ok; the
+   name, and the text of -1 and -2, kept by the call's number. Any other code,
+   and a handle JS did not hand out, is unexpected *)
+fn _external_outside (code: Int, resolver_id: int): external_outside =
+  if code > 0 then (case+ _claimed_file_outside(code) of
+    | ~$R.some(f) => let
+        val name = file_name_outside(f)
+      in ExternalOutside(f, name) end
+    | ~$R.none() => _external_unexpected(code, resolver_id))
+  else if code = ~1 then let
+      val text = _external_kept(_bats_js_external_outside_text(resolver_id))
+    in ExternalRejectedOutside(text, _external_kept(_bats_js_external_outside_name(resolver_id))) end
+  else if code = ~2 then let
+      val text = _external_kept(_bats_js_external_outside_text(resolver_id))
+    in ExternalThrownOutside(text, _external_kept(_bats_js_external_outside_name(resolver_id))) end
+  else if code <= ~1000 then (if code >= ~1999
+    then ExternalStatusOutside(~1000 - code, _external_kept(_bats_js_external_outside_name(resolver_id)))
+    else _external_unexpected(code, resolver_id))
+  else _external_unexpected(code, resolver_id)
+
+implement external_next_outside() = let
+  val @(p, r) = $P.create<Int>()
+  val id = $P.stash(r)
+  val () = _bats_js_external_next_outside(id)
+in $P.and_then<Int><external_outside>(p, llam (code) =>
+  $P.ret<external_outside>(_external_outside(code, id))) end
 
 end (* #target wasm *)
