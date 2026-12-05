@@ -1,0 +1,42 @@
+bridge.js within the bound of produce_bridge_app_media_play: true
+bridge.js has the platform, image error and media play atoms: true
+== the documented events
+app: available
+-- an audio with an id
+app: audio
+app: narration
+-- a video with an id
+app: video
+app: clip
+-- an audio with no id
+app: no id
+app: audio
+-- a video with no id
+app: no id
+app: video
+-- an audio with a non-ASCII id
+app: audio
+app: café
+-- a div
+app: not media
+app: div
+-- the document
+app: not media
+app: (none)
+-- a pause is not a play
+a bubble-phase listener on the document heard (only an event of the document itself reaches it): no id
+== a code JS never gives
+app: available
+app: unexpected code 9
+app: narration
+a bubble-phase listener on the document heard (only an event of the document itself reaches it): nothing
+== a code 1 with no id
+app: available
+app: no id
+app: audio
+a bubble-phase listener on the document heard (only an event of the document itself reaches it): nothing
+== no bytes at all
+app: available
+app: nothing
+a bubble-phase listener on the document heard (only an event of the document itself reaches it): nothing
+done

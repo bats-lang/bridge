@@ -1,0 +1,9 @@
+[package]
+name = "produce-bridge-media-play-old-room"
+kind = "lib"
+
+[dependencies]
+"array" = ""
+"builder" = ""
+"result" = ""
+"wasm.bats-packages.dev/bridge" = ""

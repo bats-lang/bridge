@@ -1,0 +1,105 @@
+bridge.js within the bound of produce_bridge_app_outside_answer: true
+== the documented answers
+javascript:go()
+old: none
+answer: scheme refused
+"javascript:"
+data:text/plain,hello
+old: none
+answer: scheme refused
+"data:"
+http://
+old: none
+answer: thrown
+{"name":"TypeError","message":"Invalid URL"}
+http://localhost/to-data
+old: none
+answer: final URL refused
+"data:text/plain,hello"
+http://localhost/no-url
+old: none
+answer: final URL refused
+""
+http://localhost/refused
+old: none
+answer: network failed
+{"name":"Error","message":"refused"}
+http://localhost/hello
+old: body
+answer: body
+asked: http://localhost/hello http://localhost/hello http://localhost/to-data http://localhost/to-data http://localhost/no-url http://localhost/no-url http://localhost/refused http://localhost/refused
+== a code JS never gives
+javascript:go()
+old: none
+answer: unexpected code 9
+answer: unexpected text
+"javascript:"
+data:text/plain,hello
+old: none
+answer: unexpected code 9
+answer: unexpected text
+"data:"
+http://
+old: none
+answer: unexpected code 9
+answer: unexpected text
+{"name":"TypeError","message":"Invalid URL"}
+http://localhost/to-data
+old: none
+answer: unexpected code 9
+answer: unexpected text
+"data:text/plain,hello"
+http://localhost/no-url
+old: none
+answer: unexpected code 9
+answer: unexpected text
+""
+http://localhost/refused
+old: none
+answer: unexpected code 9
+answer: unexpected text
+{"name":"Error","message":"refused"}
+http://localhost/hello
+old: body
+answer: unexpected code 9
+answer: unexpected text
+text: none
+asked: http://localhost/hello http://localhost/hello http://localhost/to-data http://localhost/to-data http://localhost/no-url http://localhost/no-url http://localhost/refused http://localhost/refused
+== a handle JS did not hand out
+javascript:go()
+old: none
+answer: unexpected handle 4242
+answer: unexpected text
+"javascript:"
+data:text/plain,hello
+old: none
+answer: unexpected handle 4242
+answer: unexpected text
+"data:"
+http://
+old: none
+answer: unexpected handle 4242
+answer: unexpected text
+{"name":"TypeError","message":"Invalid URL"}
+http://localhost/to-data
+old: none
+answer: unexpected handle 4242
+answer: unexpected text
+"data:text/plain,hello"
+http://localhost/no-url
+old: none
+answer: unexpected handle 4242
+answer: unexpected text
+""
+http://localhost/refused
+old: none
+answer: unexpected handle 4242
+answer: unexpected text
+{"name":"Error","message":"refused"}
+http://localhost/hello
+old: body
+answer: unexpected handle 4242
+answer: unexpected text
+text: none
+asked: http://localhost/hello http://localhost/hello http://localhost/to-data http://localhost/to-data http://localhost/no-url http://localhost/no-url http://localhost/refused http://localhost/refused
+done

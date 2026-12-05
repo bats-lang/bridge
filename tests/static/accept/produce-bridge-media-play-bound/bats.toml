@@ -1,0 +1,10 @@
+[package]
+name = "produce-bridge-media-play-bound"
+kind = "lib"
+
+[dependencies]
+"array" = ""
+"builder" = ""
+"promise" = ""
+"result" = ""
+"wasm.bats-packages.dev/bridge" = ""
