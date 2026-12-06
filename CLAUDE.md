@@ -368,13 +368,13 @@ a parse error, any unexpected exit), so an earlier success never
 outlives a failed run. A push after an approval turns it back to
 pending, until a new review names the new head.
 
-It runs on every pull request event (`pull_request_target`), every
-comment created, edited or deleted (`issue_comment`), every formal
-review submitted, edited or dismissed (through
-`.github/workflows/review-gate-relay.yml`, which has no permissions and
-does nothing: `pull_request_review` would run the pull request's own
-copy of a workflow, so the relay's completion runs the gate through
-`workflow_run`), and over every open pull request about every 15
+It runs on every comment created, edited or deleted (`issue_comment`), every push to a pull
+request (opened, synchronize, reopened) and every formal review submitted, edited or dismissed (through
+`.github/workflows/review-gate-relay.yml`, which decides nothing: `pull_request` and
+`pull_request_review` would run the pull request's own copy of a workflow, so the relay's completion
+runs the gate through `workflow_run`; on a push its job `pending` also sets the status pending on the new
+head at once, since GitHub blocks `pull_request_target` in public repositories, bridge#303), and
+over every open pull request about every 15
 minutes, best effort (`schedule`). All of them run the gate as the
 default branch has it, never as the pull request has it; it checks out nothing and runs no code
 of the pull request, which is what makes that safe. The relay is only a
@@ -393,9 +393,9 @@ Known limits:
 * A commit status belongs to a commit, not to a pull request: two pull
   requests with the same head commit share one `adversarial-review`
   status, set by whichever ran last.
-* A pull request can change or delete its own copy of the relay, and a
-  fork's runs can wait for "Approve and run": a formal review's effect
-  then waits for the next comment, push or scheduled run.
+* A pull request can change or delete its own copy of the relay, a fork's runs can wait for "Approve
+  and run", and a fork's or Dependabot's token is read-only on `pull_request`: a formal review's or a
+  push's effect then waits for the next comment or scheduled run.
 * The schedule is about every 15 minutes, best effort: GitHub delays
   scheduled runs under load and sometimes drops them, and turns a public
   repository's schedules off after 60 days without activity; they stay
