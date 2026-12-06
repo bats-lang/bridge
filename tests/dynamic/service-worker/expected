@@ -10,3 +10,7 @@ GET https://example.org/_capacitor_file_/a.epub: left to the network
 GET https://elsewhere.example/app/feed.xml: left to the network
 POST https://example.org/app/app.wasm: left to the network
 kept: /app/ /app/ /app/app.wasm /app/icon-192.png
+POST https://example.org/app/share-target (cors): left to the network
+kept: (nothing)
+POST https://example.org/app/share-target (navigate): answered
+kept: /app/shared/0/Doc.epub

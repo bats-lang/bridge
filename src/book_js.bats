@@ -153,6 +153,57 @@ implement emit_js_outside (b) = let
 in end
 
 (* ============================================================
+   The outside fetch with every outcome its own (outside.bats, keyword: outside answer)
+   ============================================================ *)
+
+#pub fun emit_js_outside_answer {n:nat | n + 1700 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 1700] $B.builder(m)): void
+
+implement emit_js_outside_answer (b) = let
+  val () = $B.bput(b,"\n")
+  val () = $B.bput(b,"  // --- Outside fetch answer (outside.bats fetch_outside_answer, keyword: outside answer) ---\n")
+  val () = $B.bput(b,"  // The same GET as batsJsFetchOutside, writing down which way it ended: a body's\n")
+  val () = $B.bput(b,"  // handle, 0 the URL's scheme is not http: or https: (not fetched), -1 the final\n")
+  val () = $B.bput(b,"  // URL is empty or not http(s), -2 the fetch was rejected, -3 something else threw;\n")
+  val () = $B.bput(b,"  // the text of 0 to -3 (googleSay's form: the scheme, the final URL, what it was\n")
+  val () = $B.bput(b,"  // rejected or threw with) is kept by the call's number\n")
+  val () = $B.bput(b,"  const fetchOutsideTexts = new Map();\n")
+  val () = $B.bput(b,"  function fetchOutsideSaid(id, v, code) {\n")
+  val () = $B.bput(b,"    try {\n")
+  val () = $B.bput(b,"      const [form, text] = googleSay(v);\n")
+  val () = $B.bput(b,"      if (text !== null) fetchOutsideTexts.set(id, pendBlob(utf8.encode(text)));\n")
+  val () = $B.bput(b,"    } catch (e) {}\n")
+  val () = $B.bput(b,"    return code;\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  function batsJsFetchOutsideAnswerText(id) {\n")
+  val () = $B.bput(b,"    const h = fetchOutsideTexts.get(id) || 0;\n")
+  val () = $B.bput(b,"    fetchOutsideTexts.delete(id);\n")
+  val () = $B.bput(b,"    return h;\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  async function batsJsFetchOutsideAnswer(urlPtr, urlLen, resolverId) {\n")
+  val () = $B.bput(b,"    let code;\n")
+  val () = $B.bput(b,"    try {\n")
+  val () = $B.bput(b,"      const u = new URL(readString(urlPtr, urlLen), document.baseURI);\n")
+  val () = $B.bput(b,"      if (u.protocol !== 'http:' && u.protocol !== 'https:') code = fetchOutsideSaid(resolverId, u.protocol, 0);\n")
+  val () = $B.bput(b,"      else {\n")
+  val () = $B.bput(b,"        let r = null;\n")
+  val () = $B.bput(b,"        try { r = await fetch(u.href, { method: 'GET' }); } catch (e) { code = fetchOutsideSaid(resolverId, e, -2); }\n")
+  val () = $B.bput(b,"        if (r) code = /^https?:\\/\\//i.test(r.url) ? outsideBlob(new Uint8Array(await r.arrayBuffer())) : fetchOutsideSaid(resolverId, r.url, -1);\n")
+  val () = $B.bput(b,"      }\n")
+  val () = $B.bput(b,"    } catch (e) { code = fetchOutsideSaid(resolverId, e, -3); }\n")
+  val () = $B.bput(b,"    instance.exports.bats_on_fetch_complete(resolverId, code);\n")
+  val () = $B.bput(b,"  }\n")
+in end
+
+#pub fun emit_js_imports_outside_answer {n:nat | n + 150 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 150] $B.builder(m)): void
+
+implement emit_js_imports_outside_answer (b) = let
+  val () = $B.bput(b,"      bats_js_fetch_outside_answer: batsJsFetchOutsideAnswer,\n")
+  val () = $B.bput(b,"      bats_js_fetch_outside_answer_text: batsJsFetchOutsideAnswerText,\n")
+in end
+
+(* ============================================================
    Book content (book_content.bats)
    ============================================================ *)
 

@@ -182,6 +182,76 @@ bridge#277) and `media_play_available` says whether there is a document. One lis
   `reject/media-play-dropped`, `reject/produce-bridge-media-play-old-room`.
 * Policy (pausing, which element) is the app's, in Bats.
 
+## External files as outside bytes (bats-lang/bridge#268, for quire#1063; keyword: external outside)
+
+`external_next_outside` (outside.bats) is `external_next` (external.bats) for outside bytes: the
+same files (launchQueue, the share target, a URL the native app hands over), answered as
+`ExternalOutside` (an `infile_outside` and its name), so `file_read_outside` gives `OUTSIDE_READ` of
+what was handed over, or as one constructor for each other way it can end (below).
+
+* **Why the share target counts now**: the service worker (`produce_service_worker`) keeps a POST
+  to `share-target` only when it is a navigation (`request.mode === 'navigate'`, which the
+  manifest's share_target is). A fetch of the page (`fetch_send`, mode `cors`) is left to the
+  network and keeps nothing, so the cache `bats-shared` holds only files the browser was handed.
+* **A URL the native app hands over** is fetched by bridge's JS itself (`externalHandOutside`), from
+  the delivery JS holds, so the program never names what is fetched; the old form still has the program
+  fetch it (`fetch_file`), which is why its file is an ordinary `infile`.
+* **Every outcome its own** (the section above on outcomes; `storageSaid`'s form): JS
+  (`externalHandOutside`) writes a code: an outside file's handle, -1 the fetch was rejected, -2
+  something threw (the body could not be read), -1000 - s the answer's status s is not ok. For the
+  codes below 0 it keeps the name and, for -1 and -2, what the fetch was rejected with or what threw
+  (`googleSay`'s text), under the call's number (`batsJsExternalOutsideName`,
+  `batsJsExternalOutsideText`). Nothing is caught and dropped. Bats decodes once:
+  `ExternalStatusOutside` (the status, the name), `ExternalRejectedOutside` and `ExternalThrownOutside`
+  (the text, the name), and `ExternalUnexpectedOutside` (the code, the text and the name JS kept) for
+  a code JS never gives and for a handle it did not hand out.
+* **One queue**: both forms take from the one queue of deliveries, in order; `asking` holds how each
+  asker takes a file. The twin's JS (`emit_js_external_outside`, its imports) is in the book, media play
+  and outside answer forms only, after the outside section; their bounds are unchanged (the platform
+  section's private bound is its exact size, and `_emit_11_head`'s the sum of its parts' bounds,
+  which made the room).
+* **The old form stays** (`external_next`, its types unchanged; `tests/dynamic/external-files`
+  calls it). Nothing is deprecated: an ordinary file is still what an app without book content wants.
+* **Tests**: `tests/dynamic/service-worker` (a `fetch_send`-shaped POST of a file is not kept, the
+  navigation is), `tests/dynamic/external-outside` (every source through the twin, read with the proof, a
+  status of 404, a rejected fetch and a body that cannot be read, and, by rewriting where the
+  generated JS hands its code over, a code 9 and a handle 4242 for `ExternalUnexpectedOutside`), `tests/static/reject/outside-read-via-share-target` (`external_next`'s
+  file given to `file_read_outside`) with `accept/outside-read-external` as its control.
+
+## Outside answers (bats-lang/bridge#280, #301; keyword: outside answer)
+
+`fetch_outside` (outside.bats) folds a refused scheme, a refused final URL, a network failure and a
+throw into `NotFetchedOutside`, and its JS swallows a throw with `catch (e) {}`. `fetch_outside_answer`
+is beside it, with every outcome its own, as `storage_persist_answer` and `backup_file_read` are.
+This is the fetch piece of #280, written as #301; the open, decompress, store and read twins of the
+outside atoms are #280's later pieces.
+
+* **What JS writes down** (`batsJsFetchOutsideAnswer`, book_js.bats): the same GET as the old atom,
+  with the same refusals (a URL whose scheme is not http: or https: is not fetched; a body is kept
+  only when the final URL is http(s)), and a code: a body's handle (positive, in the outside blob
+  table), 0 the scheme refused, -1 the final URL refused, -2 the fetch rejected, -3 something else
+  threw (the URL could not be read, the body could not be read). For 0 to -3 the thing concerned
+  (the scheme, the final URL, what the fetch was rejected with, what threw) is kept as text under the
+  call's number (`googleSay`'s form), an ordinary blob and not an outside one; none when JS could not
+  write it. Bats decodes once with `case+`: `FetchBodyOutside`, `FetchSchemeRefusedOutside`,
+  `FetchFinalUrlRefusedOutside`, `FetchNetworkFailedOutside`, `FetchThrownOutside`, and
+  `FetchUnexpectedOutside` (the code, and the text if JS kept one) for a code JS never gives and for
+  a handle it did not hand out. The answer is linear: a consumer takes it with `case+ ~`, one nobody
+  takes is freed by promise's dispose.
+* **Old form kept (the overlap rule)**: `fetch_outside` and `fetched_outside` keep their types and
+  their own JS (`batsJsFetchOutside`, untouched), so a bridge of an older form still serves them;
+  `tests/dynamic/outside` and `tests/dynamic/outside-answer` call it. Its removal is bridge#302 (p2),
+  not started while a dependent calls it.
+* **Two forms of the bridge**: `produce_bridge_outside_answer`, `produce_bridge_app_outside_answer`
+  and `emit_js_all_outside_answer` are the media play forms plus the answer section and its two
+  imports, with larger bounds (147349, 149349); the forms before keep theirs
+  (`tests/static/accept/produce-bridge-outside-answer-bound`, `reject/produce-bridge-outside-answer-old-room`).
+* **Tests**: `tests/dynamic/outside-answer` asks each URL of both forms in jsdom and plays every
+  constructor: a body, a refused scheme (javascript:, data:), a refused final URL (data:, none), a
+  rejected fetch, a throw (a URL the parser refuses), and, by rewriting where the generated JS hands
+  its code over, a code 9 and a handle 4242 for `FetchUnexpectedOutside`.
+  `tests/static/accept/fetch-outside-answer-every-case`, `reject/fetch-outside-answer-dropped`.
+
 ## Plugin names: only plugins.bats names a plugin (keyword: plugin-names, bridge#296)
 
 The JS gets a Capacitor plugin's name only from the table in `src/plugins.bats` (`put_plugin_call`), so no atom names a plugin the native app does not install. `src/plugin_names.bats` is the check, written in Bats and run by `bats test`: it reads the `.bats` files under a directory but `plugins.bats` and prints each line that has the call text (`capPlugin`, a parenthesis, a single quote) as `path:line: text`, in code, comments and strings alike. `test_no_module_names_a_plugin` runs it over `src/` (nothing may be reported) and `test_fixture_is_refused` over `tests/static/plugin-names`, whose fixture must be. It replaced a `grep` pipeline in `tests/static/run.sh`. The module is test code only: its body, `#use file` included, is its `$UNITTEST.run(native)` block, which `bats check` and `bats test` emit and a dependent's build does not, so a wasm dependent neither compiles it nor reaches file (PR #300's first CI run: with a `#target native` line, which keeps nothing out of a library's wasm build, every wasm dynamic test failed on file's `fcntl.h`; a `#target native begin` block fails `bats check`, whose wasm pass dispatches the native tests whose code it blanked). It names file, a dependency for this module alone; a path longer than the 64 levels of the walk is reported, not entered.
