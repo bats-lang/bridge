@@ -5,9 +5,9 @@
 staload DC = "wasm.bats-packages.dev/bridge/src/decompress.sats"
 staload PL = "wasm.bats-packages.dev/bridge/src/platform.sats"
 
-(* A reading matched in every case of the engine, the system and the shell,
-   the fact of each Unexpected taken apart in every form; one let go is freed
-   by platform_free *)
+(* A reading matched in every case of the engine, the system, the shell and
+   the brand, the fact of each Unexpected taken apart in every form; one let
+   go is freed by platform_free, a brand by brand_free *)
 fn fact (fact: $PL.platform_fact): void =
   case+ fact of
   | ~$PL.PlatformFactText(blob) => $DC.blob_free(blob)
@@ -51,4 +51,11 @@ fn f (): void = let
         | ~$PL.ShellUnexpected(_, f) => fact(f)
       end)
   val () = $PL.platform_free($PL.platform_read())
+  val () = (case+ $PL.platform_brand() of
+    | ~$PL.BrandChrome() => ()
+    | ~$PL.BrandFirefox() => ()
+    | ~$PL.BrandSafari() => ()
+    | ~$PL.BrandEdge() => ()
+    | ~$PL.BrandUnexpected(_, f) => fact(f))
+  val () = $PL.brand_free($PL.platform_brand())
 in () end
