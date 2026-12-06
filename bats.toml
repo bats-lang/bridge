@@ -9,5 +9,6 @@ unsafe = true
 "builder" = ""
 "promise" = ""
 "result" = ""
+"file" = ""
 "json" = ""
 "css" = ""
