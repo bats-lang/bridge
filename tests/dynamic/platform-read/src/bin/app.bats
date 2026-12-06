@@ -9,7 +9,8 @@ staload PL = "wasm.bats-packages.dev/bridge/src/platform.bats"
 
 (* Reads the platform and says every part of the reading in the address's
    hash, a line each: check.mjs prints each hash. The reading is matched with
-   case+, every constructor of the engine, the system and the shell visible,
+   case+, every constructor of the engine, the system, the shell and the
+   brand visible,
    and every form of a fact (the one an Unexpected keeps). *)
 
 fn say {l:agz}{n:pos | n <= 4096} (a: $A.arr(byte, l, n), n: int n): void = let
@@ -104,6 +105,17 @@ fn say_shell (shell: $PL.shell_reading): void =
       val () = say_source(source)
     in say_fact(fact) end
 
+fn say_brand (brand: $PL.brand_reading): void =
+  case+ brand of
+  | ~$PL.BrandChrome() => say_text("brand: Chrome")
+  | ~$PL.BrandFirefox() => say_text("brand: Firefox")
+  | ~$PL.BrandSafari() => say_text("brand: Safari")
+  | ~$PL.BrandEdge() => say_text("brand: Edge")
+  | ~$PL.BrandUnexpected(source, fact) => let
+      val () = say_text("brand: unexpected")
+      val () = say_source(source)
+    in say_fact(fact) end
+
 implement main0 () = let
   val () = (if $PL.platform_available() then say_text("available") else say_text("not available"))
 in
@@ -111,5 +123,6 @@ in
   | ~$PL.PlatformIs(engine, os, shell) => let
       val () = say_engine(engine)
       val () = say_os(os)
-    in say_shell(shell) end
+      val () = say_shell(shell)
+    in say_brand($PL.platform_brand()) end
 end

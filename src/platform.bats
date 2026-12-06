@@ -4,7 +4,8 @@
    says and the app decides what to do with it. JS writes down five facts as
    they are (navigator.userAgent, navigator.userAgentData.platform,
    navigator.platform, navigator.maxTouchPoints, Capacitor's getPlatform());
-   Bats decodes them here, once, with case+. Every outcome is a constructor
+   Bats decodes them here, once, with case+, and reads the browser's brand
+   from the user agent beside them (platform_brand). Every outcome is a constructor
    of its own, and what no rule recognises is an explicit ...Unexpected that
    keeps the fact it could not read. The desktop environment (GNOME, KDE) is
    not readable from a page: no browser API reports it, so there is no field
@@ -97,6 +98,21 @@ staload "./decompress.bats"
 #pub datavtype platform_reading =
   | PlatformIs of (engine_reading, os_reading, shell_reading)
 
+(* The browser's brand, from the user agent's tokens (bridge#305, for
+   quire#1162; keyword: Platform), beside the engine: EdgiOS/, EdgA/ and Edg/
+   are Edge (Edge on Windows carries Chrome/ too), CriOS/ is Chrome on iOS,
+   FxiOS/ and Firefox/ are Firefox, Chrome/ is Chrome (other browsers built on
+   Chromium that carry it read so: it is what their user agent says), and
+   Version/ with Safari/ is Safari (Chrome and Firefox on iOS carry Safari/
+   too, which is why their own tokens come first). Only the first 2048 bytes
+   of the text are read, as for the engine. *)
+#pub datavtype brand_reading =
+  | BrandChrome
+  | BrandFirefox
+  | BrandSafari
+  | BrandEdge
+  | BrandUnexpected of (platform_source, platform_fact)  (* no token above: the user agent as JS wrote it *)
+
 (* Whether the page can read the platform's words: there is a navigator *)
 #pub fun platform_available(): bool
 
@@ -104,7 +120,13 @@ staload "./decompress.bats"
    apart with case+ ~, or frees it with platform_free. *)
 #pub fun platform_read(): platform_reading
 
+(* Reads the brand from the user agent. Linear: the one consumer takes it
+   apart with case+ ~, or frees it with brand_free. *)
+#pub fun platform_brand(): brand_reading
+
 #pub fun platform_fact_free(fact: platform_fact): void
+
+#pub fun brand_free(reading: brand_reading): void
 
 #pub fun platform_free(reading: platform_reading): void
 
@@ -270,6 +292,46 @@ in
   | EkGecko() => let val () = platform_fact_free(agent) in EngineGecko() end
   | EkNone() => EngineUnexpected(SourceUserAgent(), agent)
 end
+
+(* ---- the brand ---- *)
+
+datatype brand_kind =
+  | BkNone
+  | BkChrome
+  | BkFirefox
+  | BkSafari
+  | BkEdge
+
+(* The order matters: Edge carries Chrome/, and every iOS browser Safari/ *)
+fn _brand_kind (head: !head): brand_kind =
+  if _has(head, "EdgiOS/") || _has(head, "EdgA/") || _has(head, "Edg/") then BkEdge()
+  else if _has(head, "CriOS/") then BkChrome()
+  else if _has(head, "FxiOS/") || _has(head, "Firefox/") then BkFirefox()
+  else if _has(head, "Chrome/") then BkChrome()
+  else if _has(head, "Version/") && _has(head, "Safari/") then BkSafari()
+  else BkNone()
+
+implement platform_brand() = let
+  val agent = _user_agent()
+  val head = _head_of(agent)
+  val kind = _brand_kind(head)
+  val () = _head_free(head)
+in
+  case+ kind of
+  | BkChrome() => let val () = platform_fact_free(agent) in BrandChrome() end
+  | BkFirefox() => let val () = platform_fact_free(agent) in BrandFirefox() end
+  | BkSafari() => let val () = platform_fact_free(agent) in BrandSafari() end
+  | BkEdge() => let val () = platform_fact_free(agent) in BrandEdge() end
+  | BkNone() => BrandUnexpected(SourceUserAgent(), agent)
+end
+
+implement brand_free(reading) =
+  case+ reading of
+  | ~BrandChrome() => ()
+  | ~BrandFirefox() => ()
+  | ~BrandSafari() => ()
+  | ~BrandEdge() => ()
+  | ~BrandUnexpected(_, fact) => platform_fact_free(fact)
 
 (* ---- the operating system ---- *)
 
