@@ -17,7 +17,7 @@
 (* Test code only: in the $UNITTEST block, so a dependent's build emits none of it and does not reach file (keyword: plugin-names) *)
 $UNITTEST.run(native) begin
 
-(* The scan reads files: native only, so a wasm check, a dependent's too, does not reach file (keyword: plugin-names) *)
+(* Stopgap for bats#726, removed when it lands: the scan reads files, so native only; a wasm check, a dependent's too, does not reach file (keyword: plugin-names) *)
 #target native begin
 
 #use file as F
@@ -283,7 +283,7 @@ in hits end
 
 end
 
-(* The tests run natively only; a wasm check compiles this, which says it cannot scan (keyword: plugin-names) *)
+(* Stopgap for bats#726, removed when it lands: the tests run natively only; a wasm check compiles this, which says it cannot scan (keyword: plugin-names) *)
 #target wasm begin
 fn scan_path {n:pos | n < 1000} (t: $A.text(n), n: int n, missing_ok: bool): int = ~1
 end
