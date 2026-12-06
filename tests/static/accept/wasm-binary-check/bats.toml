@@ -1,0 +1,6 @@
+[package]
+name = "wasm-binary-check"
+kind = "bin"
+
+[dependencies]
+"wasm.bats-packages.dev/bridge" = ""
