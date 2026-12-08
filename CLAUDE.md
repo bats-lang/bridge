@@ -252,6 +252,10 @@ outside atoms are #280's later pieces.
   its code over, a code 9 and a handle 4242 for `FetchUnexpectedOutside`.
   `tests/static/accept/fetch-outside-answer-every-case`, `reject/fetch-outside-answer-dropped`.
 
+## Plugin names: only plugins.bats names a plugin (keyword: plugin-names, bridge#296)
+
+The JS gets a Capacitor plugin's name only from the table in `src/plugins.bats` (`put_plugin_call`), so no atom names a plugin the native app does not install. `src/plugin_names.bats` is the check, written in Bats and run by `bats test`: it reads the `.bats` files under a directory but `plugins.bats` and prints each line that has the call text (`capPlugin`, a parenthesis, a single quote) as `path:line: text`, in code, comments and strings alike. `test_no_module_names_a_plugin` runs it over `src/` (nothing may be reported) and `test_fixture_is_refused` over `tests/static/plugin-names`, whose fixture must be. It replaced a `grep` pipeline in `tests/static/run.sh`. The module is test code only: its body is its `$UNITTEST.run(native)` block, which `bats test` and `bats check` emit and a dependent's build does not (PR #300's first CI run: with a `#target native` line, which keeps nothing out of a library's wasm build, every wasm dynamic test failed on file's `fcntl.h`). `bats check` emits it for a dependent too, in its wasm pass as well (bats#726), so the scan itself, `#use file` included, is a `#target native begin ... end` block inside it, and its `#target wasm` block has a `scan_path` that answers -1 (the tests run natively only): a wasm dependent's check then compiles the tests but not file (bridge#308: quire's relock failed on `plugin_names_dats.c`'s and file's `fcntl.h`). The two target blocks are a stopgap for bats#726: when it lands (a dependent's check emits no block of bridge's), they are removed and the scan is the test block's body again. The tests stay outside the target blocks: a `#target native begin` block that holds them fails `bats check`, whose wasm pass dispatches the native tests whose code it blanked (bats#699). It names file, a dependency for this module alone; a path longer than the 64 levels of the walk is reported, not entered.
+
 ## Adversarial review before merge
 
 No pull request merges before an adversarial review: a comment on the
@@ -364,34 +368,34 @@ a parse error, any unexpected exit), so an earlier success never
 outlives a failed run. A push after an approval turns it back to
 pending, until a new review names the new head.
 
-It runs on every pull request event (`pull_request_target`), every
-comment created, edited or deleted (`issue_comment`), every formal
-review submitted, edited or dismissed (through
-`.github/workflows/review-gate-relay.yml`, which has no permissions and
-does nothing: `pull_request_review` would run the pull request's own
-copy of a workflow, so the relay's completion runs the gate through
-`workflow_run`), and over every open pull request about every 15
-minutes, best effort (`schedule`). All of them run the gate as the
-default branch has it, never as the pull request has it; it checks out nothing and runs no code
-of the pull request, which is what makes that safe. The relay is only a
-fast path; correctness rests on the schedule. It uses no action, only
-the runner's `gh` and `python3`.
+It runs on every comment created, edited or deleted (`issue_comment`),
+every push to a pull request and every formal review submitted, edited or
+dismissed (through `.github/workflows/review-gate-relay.yml`, which
+decides nothing: `pull_request` and `pull_request_review` run the pull
+request's own copy, so the relay's completion runs the gate through
+`workflow_run`; on a push its job `pending` also sets the new head
+pending, bridge#303), and over every open pull request about every 15
+minutes, best effort (`schedule`). All of them run the gate as the default
+branch has it; it checks out nothing and runs no code of the pull request,
+which makes that safe. The relay is a fast path; correctness rests on the
+schedule. It uses no action, only the runner's `gh` and `python3`.
 
 Known limits:
 
 * Any workflow or token with `statuses: write` can post an
-  `adversarial-review` status, so a pull request that adds or changes a
-  file in `.github/workflows` could forge one. Such a pull request is a
-  process change, and its review must check exactly this: that no
-  workflow it adds or changes can post the status or widen its
-  permissions to do so, and that the gate and its relay stay as they
-  are.
+  `adversarial-review` status (the relay's job `pending` does, only
+  pending), so a pull request that adds or changes a file in
+  `.github/workflows` could forge one. Such a pull request is a process
+  change, and its review must check exactly this: that no workflow it
+  adds or changes can post the status or widen its permissions to do so,
+  and that the gate and its relay stay as they are.
 * A commit status belongs to a commit, not to a pull request: two pull
   requests with the same head commit share one `adversarial-review`
   status, set by whichever ran last.
-* A pull request can change or delete its own copy of the relay, and a
-  fork's runs can wait for "Approve and run": a formal review's effect
-  then waits for the next comment, push or scheduled run.
+* A pull request can change or delete its own copy of the relay, a
+  fork's runs can wait for "Approve and run", and a fork's or
+  Dependabot's token is read-only: a review's or push's effect then
+  waits for the next comment or scheduled run.
 * The schedule is about every 15 minutes, best effort: GitHub delays
   scheduled runs under load and sometimes drops them, and turns a public
   repository's schedules off after 60 days without activity; they stay

@@ -1,0 +1,15 @@
+[package]
+name = "dynamic-tests"
+kind = "bin"
+
+[dependencies]
+"array" = ""
+"builder" = ""
+"css" = ""
+"file" = ""
+"gestures" = ""
+"json" = ""
+"promise" = ""
+"pwa" = ""
+"result" = ""
+"wasm.bats-packages.dev/bridge" = ""
