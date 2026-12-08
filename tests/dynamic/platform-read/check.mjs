@@ -2,9 +2,10 @@
 // with a stand-in for each platform the page can run on: navigator's
 // userAgent, userAgentData.platform, platform and maxTouchPoints, and
 // Capacitor's getPlatform(). The app reads the platform and says the engine,
-// the system and the shell (platform.bats), every constructor of them, each
-// Unexpected with the fact it keeps. The cases: the documented platforms
-// (Chrome, Edge, Firefox, Safari, an iPad in desktop mode, WKWebView, an
+// the system, the shell and the brand (platform.bats), every constructor of
+// them, each Unexpected with the fact it keeps. The cases: the documented platforms
+// (Chrome, Edge, Firefox, Safari, Chrome, Firefox and Edge on an iPhone
+// (CriOS/, FxiOS/, EdgiOS/), an iPad in desktop mode, WKWebView, an
 // Android WebView, the Capacitor app, a Chromebook), the nasty facts (none,
 // empty, not a string, a read that throws, a text over the 2048 bytes read,
 // a lone surrogate, a touch count that is no count) and the answers JS never
@@ -52,6 +53,8 @@ const SAFARI_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Ap
 const SAFARI_IPAD = 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 const CHROME_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/130.0.0.0 Mobile/15E148 Safari/604.1';
 const FIREFOX_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) FxiOS/130.0 Mobile/15E148 Safari/605.1.15';
+const EDGE_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 EdgiOS/130.0.2849.80 Mobile/15E148 Safari/605.1.15';
+const EDGE_ANDROID = CHROME_ANDROID + ' EdgA/130.0.0.0';
 const WKWEBVIEW = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
 const FIREFOX_LINUX = 'Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0';
 const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:130.0) Gecko/20100101 Firefox/130.0';
@@ -110,6 +113,8 @@ await play('a Macintosh with one touch point', { ua: SAFARI_MAC, platform: 'MacI
 await play('a Macintosh with no maxTouchPoints', { ua: SAFARI_MAC, platform: 'MacIntel' });
 await play('Chrome on an iPhone (WebKit)', { ua: CHROME_IPHONE, platform: 'iPhone', touch: 5 });
 await play('Firefox on an iPhone (WebKit)', { ua: FIREFOX_IPHONE, platform: 'iPhone', touch: 5 });
+await play('Edge on an iPhone (WebKit)', { ua: EDGE_IPHONE, platform: 'iPhone', touch: 5 });
+await play('Edge on Android', { ua: EDGE_ANDROID, uaData: { platform: 'Android' }, platform: 'Linux armv81', touch: 5 });
 await play('Firefox on Linux', { ua: FIREFOX_LINUX, platform: 'Linux x86_64', touch: 0 });
 await play('Firefox on a Mac', { ua: FIREFOX_MAC, platform: 'MacIntel', touch: 0 });
 await play('Firefox on Windows', { ua: FIREFOX_WIN, platform: 'Win32', touch: 0 });
