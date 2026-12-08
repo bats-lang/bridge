@@ -368,34 +368,34 @@ a parse error, any unexpected exit), so an earlier success never
 outlives a failed run. A push after an approval turns it back to
 pending, until a new review names the new head.
 
-It runs on every pull request event (`pull_request_target`), every
-comment created, edited or deleted (`issue_comment`), every formal
-review submitted, edited or dismissed (through
-`.github/workflows/review-gate-relay.yml`, which has no permissions and
-does nothing: `pull_request_review` would run the pull request's own
-copy of a workflow, so the relay's completion runs the gate through
-`workflow_run`), and over every open pull request about every 15
-minutes, best effort (`schedule`). All of them run the gate as the
-default branch has it, never as the pull request has it; it checks out nothing and runs no code
-of the pull request, which is what makes that safe. The relay is only a
-fast path; correctness rests on the schedule. It uses no action, only
-the runner's `gh` and `python3`.
+It runs on every comment created, edited or deleted (`issue_comment`),
+every push to a pull request and every formal review submitted, edited or
+dismissed (through `.github/workflows/review-gate-relay.yml`, which
+decides nothing: `pull_request` and `pull_request_review` run the pull
+request's own copy, so the relay's completion runs the gate through
+`workflow_run`; on a push its job `pending` also sets the new head
+pending, bridge#303), and over every open pull request about every 15
+minutes, best effort (`schedule`). All of them run the gate as the default
+branch has it; it checks out nothing and runs no code of the pull request,
+which makes that safe. The relay is a fast path; correctness rests on the
+schedule. It uses no action, only the runner's `gh` and `python3`.
 
 Known limits:
 
 * Any workflow or token with `statuses: write` can post an
-  `adversarial-review` status, so a pull request that adds or changes a
-  file in `.github/workflows` could forge one. Such a pull request is a
-  process change, and its review must check exactly this: that no
-  workflow it adds or changes can post the status or widen its
-  permissions to do so, and that the gate and its relay stay as they
-  are.
+  `adversarial-review` status (the relay's job `pending` does, only
+  pending), so a pull request that adds or changes a file in
+  `.github/workflows` could forge one. Such a pull request is a process
+  change, and its review must check exactly this: that no workflow it
+  adds or changes can post the status or widen its permissions to do so,
+  and that the gate and its relay stay as they are.
 * A commit status belongs to a commit, not to a pull request: two pull
   requests with the same head commit share one `adversarial-review`
   status, set by whichever ran last.
-* A pull request can change or delete its own copy of the relay, and a
-  fork's runs can wait for "Approve and run": a formal review's effect
-  then waits for the next comment, push or scheduled run.
+* A pull request can change or delete its own copy of the relay, a
+  fork's runs can wait for "Approve and run", and a fork's or
+  Dependabot's token is read-only: a review's or push's effect then
+  waits for the next comment or scheduled run.
 * The schedule is about every 15 minutes, best effort: GitHub delays
   scheduled runs under load and sometimes drops them, and turns a public
   repository's schedules off after 60 days without activity; they stay
