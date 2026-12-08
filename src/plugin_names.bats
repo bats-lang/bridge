@@ -17,9 +17,6 @@
 (* Test code only: in the $UNITTEST block, so a dependent's build emits none of it and does not reach file (keyword: plugin-names) *)
 $UNITTEST.run(native) begin
 
-(* Stopgap for bats#726, removed when it lands: the scan reads files, so native only; a wasm check, a dependent's too, does not reach file (keyword: plugin-names) *)
-#target native begin
-
 #use file as F
 
 fn ch (c: char): int = char2int0(c)
@@ -280,13 +277,6 @@ fn scan_path {n:pos | n < 1000} (t: $A.text(n), n: int n, missing_ok: bool): int
   val () = $A.drop<byte>(frozen, view)
   val () = $A.free<byte>($A.thaw<byte>(frozen))
 in hits end
-
-end
-
-(* Stopgap for bats#726, removed when it lands: the tests run natively only; a wasm check compiles this, which says it cannot scan (keyword: plugin-names) *)
-#target wasm begin
-fn scan_path {n:pos | n < 1000} (t: $A.text(n), n: int n, missing_ok: bool): int = ~1
-end
 
 (* ============================================================
    The tests
