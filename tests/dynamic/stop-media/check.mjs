@@ -2,27 +2,31 @@
 // form, whose flush is the book flush) in Chrome, not jsdom: jsdom loads no
 // media, and what is tested is the browser's own media load (keyword:
 // stop-media, bridge#315). The page has "page" (an <audio id="voice"> whose src
-// is a blob URL, a <video id="film"> whose blob URL is in a <source> child),
-// "sheet", and buttons "stop" and "old"; the app clones "page" into "sheet" as
-// "copy" at start.
+// is a blob URL, a <video id="film"> whose blob URL is in a <source> child and
+// whose poster is a blob URL of its own, bridge#318), "sheet", and buttons
+// "stop" and "old"; the app clones "page" into "sheet" as "copy" at start.
 //
 // Once the four media of "page" and "copy" have fired loadstart, a button is
 // clicked: the app then, in one flush, clones "page" again as "late" (its media
-// have not yet fired loadstart, their resource selection is pending) and stops
-// the media: "stop" by STOP_MEDIA on "page", "copy" and "late"; "old" by setting
-// the src of "voice" and "film", the only media with ids, to "data:,". In the
-// same task, right after the click, the page revokes both blob URLs.
+// have not yet fired loadstart, their resource selection is pending, and the
+// load of its video's poster image is pending too) and stops the media: "stop"
+// by STOP_MEDIA on "page", "copy" and "late"; "old" by setting the src of
+// "voice" and "film", the only media with ids, to "data:,". In the same task,
+// right after the click, the page revokes the three blob URLs.
 //
 // No sleep says when nothing more will come: a control made after the click, in
-// the same task (an <audio> and a <video> with a <source>, each given a blob URL
-// revoked at once), fails as an unstopped element does, and the browser runs
-// those media tasks in order, so the page waits for the control's two error
-// events and the test for its two failed requests. Then it prints, for each
-// media element, its networkState, whether src and source children are left
-// and its currentSrc; every error event outside the control; and every failed
-// request outside the control, by URL, but those failed as net::ERR_ABORTED
-// (the abort of a fetch that was running, which is what a stop does, and which
-// comes or not depending on whether the fetch had ended).
+// the same task (an <audio> and a <video> with a <source> and a poster, each
+// given a blob URL revoked at once), fails as an unstopped element does, and the
+// browser runs those media tasks and those image loads in order, so the page
+// waits for the control's two error events and the test for its three failed
+// requests (a poster's failed load fires no event at the video). Then it
+// prints, for each media element, its networkState, whether src and source
+// children are left and its currentSrc, and for a video its poster; every error
+// event outside the control; and each URL outside the control that had a
+// failed request, once (a poster of "page" or "copy" whose load had not ended
+// at the click fails too, which no event tells), but those failed as
+// net::ERR_ABORTED (the abort of a fetch that was running, which is what a
+// stop does, and which comes or not depending on whether the fetch had ended).
 import { chromium } from 'playwright-core';
 import { readFileSync } from 'node:fs';
 
@@ -48,8 +52,10 @@ async function inPage(button) {
     view.setUint16(34, 8, true); tag(36, 'data'); view.setUint32(40, n, true);
     return URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
   };
-  const audioUrl = wav(), videoUrl = wav();
-  const named = (url) => url === audioUrl ? 'the audio URL' : url === videoUrl ? 'the video URL' : url === '' ? 'empty' : url === 'data:,' ? '"data:,"' : 'another URL';
+  // A 1 by 1 image, the poster of a video
+  const image = () => URL.createObjectURL(new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'], { type: 'image/svg+xml' }));
+  const audioUrl = wav(), videoUrl = wav(), posterUrl = image();
+  const named = (url) => url === audioUrl ? 'the audio URL' : url === videoUrl ? 'the video URL' : url === posterUrl ? 'the poster URL' : url === '' ? 'empty' : url === 'data:,' ? '"data:,"' : 'another URL';
   const where = (el) => `${(el.closest('#page,#copy,#late,#control') || { id: 'outside' }).id} ${el.localName}`;
   const inControl = (el) => el instanceof Element && el.closest('#control') !== null;
   const errors = [];
@@ -75,6 +81,7 @@ async function inPage(button) {
   voice.src = audioUrl;
   const film = document.createElement('video');
   film.id = 'film';
+  film.poster = posterUrl;
   const source = document.createElement('source');
   source.src = videoUrl;
   film.append(source);
@@ -89,6 +96,7 @@ async function inPage(button) {
   document.getElementById(button).click();
   URL.revokeObjectURL(audioUrl);
   URL.revokeObjectURL(videoUrl);
+  URL.revokeObjectURL(posterUrl);
   const control = document.createElement('div');
   control.id = 'control';
   const controlAudio = document.createElement('audio');
@@ -97,17 +105,19 @@ async function inPage(button) {
   const controlSource = document.createElement('source');
   controlSource.src = wav();
   controlVideo.append(controlSource);
+  controlVideo.poster = image();
   control.append(controlAudio, controlVideo);
   document.body.append(control);
-  const controlUrls = [controlAudio.src, controlSource.src];
+  const controlUrls = [controlAudio.src, controlSource.src, controlVideo.poster];
   for (const url of controlUrls) URL.revokeObjectURL(url);
   await controlDone;
 
   const media = [...document.querySelectorAll('#page audio, #page video, #copy audio, #copy video, #late audio, #late video')];
   const states = media.map((m) => `${where(m)}: networkState ${m.networkState === 0 ? 'NETWORK_EMPTY' : 'not NETWORK_EMPTY'}, ` +
     `src ${m.hasAttribute('src') ? named(m.getAttribute('src')) : 'removed'}, ` +
-    `${m.querySelectorAll('source').length} source children, currentSrc ${named(m.currentSrc)}`);
-  return { states, errors: errors.sort(), controlUrls, audioUrl, videoUrl };
+    `${m.querySelectorAll('source').length} source children, currentSrc ${named(m.currentSrc)}` +
+    (m.localName === 'video' ? `, poster ${m.hasAttribute('poster') ? named(m.getAttribute('poster')) : 'removed'}` : ''));
+  return { states, errors: errors.sort(), controlUrls, audioUrl, videoUrl, posterUrl };
 }
 
 const browser = await chromium.launch({ channel: 'chrome' });
@@ -127,7 +137,7 @@ try {
     });
     await page.goto('http://bridge.test/');
     const seen = await page.evaluate(inPage, button);
-    // The control's two failed requests, which come after any of the others
+    // The control's three failed requests, which come after any of the others
     const failedOnce = (url) => new Promise((resolve) => {
       const heard = (request) => { if (request.url() === url) { page.off('requestfailed', heard); resolve(); } };
       page.on('requestfailed', heard);
@@ -136,9 +146,9 @@ try {
     await Promise.all(seen.controlUrls.map(failedOnce));
     for (const line of seen.states) console.log(line);
     console.log(`error events: ${seen.errors.length ? seen.errors.join(', ') : 'none'}`);
-    const named = (url) => url === seen.audioUrl ? 'the audio URL' : url === seen.videoUrl ? 'the video URL' : 'another URL';
-    const others = failed.filter((f) => !seen.controlUrls.includes(f.url) && f.text !== 'net::ERR_ABORTED')
-      .map((f) => `${named(f.url)} ${f.text}`).sort();
+    const named = (url) => url === seen.audioUrl ? 'the audio URL' : url === seen.videoUrl ? 'the video URL' : url === seen.posterUrl ? 'the poster URL' : 'another URL';
+    const others = [...new Set(failed.filter((f) => !seen.controlUrls.includes(f.url) && f.text !== 'net::ERR_ABORTED')
+      .map((f) => `${named(f.url)} ${f.text}`))].sort();
     console.log(`failed requests: ${others.length ? others.join(', ') : 'none'}`);
     await page.close();
   }
