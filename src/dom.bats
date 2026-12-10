@@ -74,7 +74,12 @@
    STOP_MEDIA ([21][id]; keyword: stop-media) stops the media at and
    under the element: the element and each audio and video inside it
    (the copies CLONE_NODE made included, which have no id) lose their
-   src attribute and their source children, then load() runs. That is
+   src and poster attributes and their source children, then load()
+   runs. Removing poster cancels a pending load of a video's poster
+   image, which load() leaves running and detaching the element does
+   not cancel (bridge#318, measured in Chrome: a blob poster revoked in
+   the same task failed to load in 10 runs of 10 when the attribute was
+   kept or the element detached, in none when it was removed). That is
    HTML's own way to release a media element's resource: the load
    algorithm aborts a fetch that is running and a resource selection
    that is pending (a copy made in the same task, which has not yet
