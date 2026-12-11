@@ -48,6 +48,14 @@ staload "./book_js.bats"
 #pub fun emit_js_all_outside_answer {n:nat | n + 147349 <= $B.BUILDER_CAP}
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 147349] $B.builder(m)): void
 
+(* The bridge with the open, decompress, store and read twins with every outcome
+   their own (book_js.bats, outside.bats, bridge#280; keyword: outside answer): the
+   outside fetch answer form's JS plus the twins' section and its imports,
+   147349 plus 5700 and 550, so the bound is larger again. The forms before it
+   are kept beside it *)
+#pub fun emit_js_all_outside_twin_answers {n:nat | n + 153599 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 153599] $B.builder(m)): void
+
 (* ============================================================
    Per-concept JS emitters
    ============================================================ *)
@@ -3274,6 +3282,34 @@ fn _emit_9_outside_answer {n:nat | n + 12037 <= $B.BUILDER_CAP}
   val () = emit_js_loadwasm_close(b)
 in end
 
+fn _emit_11_outside_twin_answers {n:nat | n + 68342 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 68342] $B.builder(m)): void = let
+  val () = _emit_11_head(b)
+  val () = emit_js_platform(b)
+  val () = emit_js_image_error(b)
+  val () = emit_js_media_play(b)
+  val () = emit_js_outside(b)
+  val () = emit_js_external_outside(b)
+  val () = emit_js_outside_answer(b)
+  val () = emit_js_outside_twin_answers(b)
+  val () = emit_js_book(b)
+in emit_js_speech(b) end
+
+fn _emit_9_outside_twin_answers {n:nat | n + 12587 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 12587] $B.builder(m)): void = let
+  val () = emit_js_imports(b)
+  val () = emit_js_imports_platform_head(b)
+  val () = emit_js_imports_platform_atom(b)
+  val () = emit_js_imports_image_error(b)
+  val () = emit_js_imports_media_play(b)
+  val () = emit_js_imports_book(b)
+  val () = emit_js_imports_external_outside(b)
+  val () = emit_js_imports_outside_answer(b)
+  val () = emit_js_imports_outside_twin_answers(b)
+  val () = emit_js_imports_platform_tail(b)
+  val () = emit_js_loadwasm_close(b)
+in end
+
 fn _emit_9 {n:nat | n + 10298 <= $B.BUILDER_CAP}
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 10298] $B.builder(m)): void = let
   val () = emit_js_imports(b)
@@ -3349,3 +3385,9 @@ implement emit_js_all_outside_answer(b) = let
   val () = _emit_second_half_shared(b)
   val () = _emit_11_outside_answer(b)
 in _emit_9_outside_answer(b) end
+
+implement emit_js_all_outside_twin_answers(b) = let
+  val () = _emit_first_half(b)
+  val () = _emit_second_half_shared(b)
+  val () = _emit_11_outside_twin_answers(b)
+in _emit_9_outside_twin_answers(b) end

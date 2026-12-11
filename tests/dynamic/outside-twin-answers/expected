@@ -1,0 +1,113 @@
+bridge.js within the bound of produce_bridge_app_outside_twin_answers: true
+== the documented answers
+@decompress deflate
+rejected
+{"name":"Error","message":"not that compression"}
+@decompress gzip
+bytes, 5
+@decompress stored
+bytes, 25
+@dropped 0
+no file
+@idb 1 put
+kept
+@idb 2 get
+file, 3 bytes
+@idb 3 delete
+kept
+@idb 4 get
+nothing there
+@old decompress gzip
+bytes
+@old open 0
+opened
+@old open 1
+open failed
+@old open 5
+not opened
+@open 0
+file, 3 bytes
+@open 1
+read failed
+{"name":"Error","message":"read failed"}
+@open 2
+read failed
+text: none
+@open 3
+thrown
+{"name":"TypeError","message":"not a blob"}
+@open 4
+thrown
+{"name":"Error","message":"no result"}
+@open 5
+no file
+@open angry
+thrown
+{"name":"Error","message":"files unreadable"}
+@open nothing
+no file
+== the database cannot be opened
+@idb 1 put
+no database
+{"name":"Error","message":"blocked"}
+@idb 2 get
+no database
+{"name":"Error","message":"blocked"}
+@idb 3 delete
+no database
+{"name":"Error","message":"blocked"}
+@idb 4 get
+no database
+{"name":"Error","message":"blocked"}
+== the transaction aborts and the read fails
+@idb 1 put
+aborted
+{"name":"Error","message":"quota"}
+@idb 2 get
+read failed
+{"name":"Error","message":"read failed"}
+@idb 3 delete
+aborted
+{"name":"Error","message":"quota"}
+@idb 4 get
+read failed
+{"name":"Error","message":"read failed"}
+== the database throws
+@idb 1 put
+thrown
+{"name":"Error","message":"database closing"}
+@idb 2 get
+thrown
+{"name":"Error","message":"database closing"}
+@idb 3 delete
+thrown
+{"name":"Error","message":"database closing"}
+@idb 4 get
+thrown
+{"name":"Error","message":"database closing"}
+== no DecompressionStream
+@decompress deflate
+unsupported
+"deflate"
+@decompress gzip
+unsupported
+"gzip"
+@decompress stored
+bytes, 25
+== the browser refuses the format
+file:///tmp/claude-0/-home-user/5a0b01aa-1da6-5b22-8e72-8ee2e8c6808c/scratchpad/t/sim.mjs:207
+await play('the browser refuses the format', 0, /^@decompress/, { DecompressionStream: class { constructor(format) { throw new TypeError(`no ${format}`); } } });
+                                                                                                                           ^
+
+TypeError: no gzip
+    at new DecompressionStream (file:///tmp/claude-0/-home-user/5a0b01aa-1da6-5b22-8e72-8ee2e8c6808c/scratchpad/t/sim.mjs:207:124)
+    at batsJsDecompressOutside (file:///tmp/sim-19266-5.mjs:92:62)
+    at Object.oldDecompress (file:///tmp/sim-19266-5.mjs:279:69)
+    at file:///tmp/claude-0/-home-user/5a0b01aa-1da6-5b22-8e72-8ee2e8c6808c/scratchpad/t/sim.mjs:195:31
+    at file:///tmp/claude-0/-home-user/5a0b01aa-1da6-5b22-8e72-8ee2e8c6808c/scratchpad/t/sim.mjs:123:102
+    at new Promise (<anonymous>)
+    at ask (file:///tmp/claude-0/-home-user/5a0b01aa-1da6-5b22-8e72-8ee2e8c6808c/scratchpad/t/sim.mjs:123:23)
+    at play (file:///tmp/claude-0/-home-user/5a0b01aa-1da6-5b22-8e72-8ee2e8c6808c/scratchpad/t/sim.mjs:195:13)
+    at async file:///tmp/claude-0/-home-user/5a0b01aa-1da6-5b22-8e72-8ee2e8c6808c/scratchpad/t/sim.mjs:207:1
+
+Node.js v22.23.4
