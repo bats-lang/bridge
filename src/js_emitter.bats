@@ -249,6 +249,13 @@ fn emit_js_dom {n:nat | n + 12528 <= $B.BUILDER_CAP}
      shape stops at an unknown operation instead of being misread *)
   val () = $B.bput(b,"        case 11:{const e=getEl(nid.s);if(e)e.scrollLeft=readI32(mem,bufPtr+dataStart);pos=dataStart+4;break;} // SET_SCROLL_LEFT\n")
   val () = $B.bput(b,"        case 12:{const e=getEl(nid.s);if(e)e.scrollTop=readI32(mem,bufPtr+dataStart);pos=dataStart+4;break;} // SET_SCROLL_TOP\n")
+  (* STOP_MEDIA (21; keyword: stop-media): the element and every audio and
+     video under it, clones with no id included, lose src, poster and their
+     source children, then load(): the load algorithm aborts a running fetch
+     and a pending resource selection, and with no source left it ends at
+     NETWORK_EMPTY; removing poster cancels a pending poster image load
+     (bridge#318), so their blob URLs can be revoked at once *)
+  val () = $B.bput(b,"        case 21:{const e=getEl(nid.s);if(e)for(const m of [e,...e.querySelectorAll('audio,video')])if(m instanceof document.defaultView.HTMLMediaElement){m.removeAttribute('src');m.removeAttribute('poster');for(const s of [...m.children])if(s.localName==='source')s.remove();m.load();}pos=dataStart;break;} // STOP_MEDIA\n")
   (* Canvas opcodes 64-84 — all use dataStart for params, nid.s for element *)
   val () = $B.bput(b,"        case 64: { // CANVAS_FILL_RECT\n")
   val () = $B.bput(b,"          const x=readI32(mem,bufPtr+dataStart),y=readI32(mem,bufPtr+dataStart+4),w=readI32(mem,bufPtr+dataStart+8),h=readI32(mem,bufPtr+dataStart+12);\n")

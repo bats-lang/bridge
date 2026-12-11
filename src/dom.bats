@@ -11,8 +11,8 @@
 (* Applies a stream of DOM operations, each addressed by element id,
    in order: SET_TEXT (1), SET_ATTR (2), REMOVE_CHILDREN (3),
    CREATE_ELEMENT (4), REMOVE_CHILD (5), APPEND_TEXT (6), REMOVE_ATTR
-   (7), CLONE_NODE (8), SET_SCROLL_LEFT (11), SET_SCROLL_TOP (12) and
-   the canvas operations (64 to 84). An id is a u16 length (little
+   (7), CLONE_NODE (8), SET_SCROLL_LEFT (11), SET_SCROLL_TOP (12),
+   STOP_MEDIA (21) and the canvas operations (64 to 84). An id is a u16 length (little
    endian) and its bytes. 9 and 10 are not used: 9 was a scroll of both
    axes in 2026.10.3.72358, so a stream written for that shape stops
    at an unknown operation rather than being misread.
@@ -38,7 +38,7 @@
    not stop what moves by itself: a medium with autoplay (it loads and
    plays), a marquee, an animated image, a CSS animation. A source that
    may hold them needs the app to remove them from the copy (or the
-   source to have none). An id reference inside the copy (aria-*,
+   source to have none); STOP_MEDIA on the copy stops its media. An id reference inside the copy (aria-*,
    href="#...", url(#...)) still names the source's element. A copy
    given an id already in the document makes a second element with it,
    as CREATE_ELEMENT does.
@@ -69,7 +69,27 @@
    after every operation that sizes the element (or its scroll range is
    still the old one). The scroll imports (scroll.bats) write at once,
    while a flush is still being written, so a scroll in a batch belongs
-   in the stream *)
+   in the stream.
+
+   STOP_MEDIA ([21][id]; keyword: stop-media) stops the media at and
+   under the element: the element and each audio and video inside it
+   (the copies CLONE_NODE made included, which have no id) lose their
+   src and poster attributes and their source children, then load()
+   runs. Removing poster cancels a pending load of a video's poster
+   image, which load() leaves running and detaching the element does
+   not cancel (bridge#318, measured in Chrome: a blob poster revoked in
+   the same task failed to load in 10 runs of 10 when the attribute was
+   kept or the element detached, in none when it was removed). That is
+   HTML's own way to release a media element's resource: the load
+   algorithm aborts a fetch that is running and a resource selection
+   that is pending (a copy made in the same task, which has not yet
+   fired loadstart), and with no src and no source child the selection
+   ends at NETWORK_EMPTY without a request. So a blob URL the elements
+   used can be revoked in the same task, and no fetch of it fails.
+   Setting src to "data:," reaches only an element with an id, and
+   removing src (REMOVE_ATTR) runs no load algorithm (HTML: "removing
+   the src attribute does not do this"). When to stop, and what the
+   elements get next, is the app's *)
 #pub fun dom_flush
   {l:agz}{n:nat}{m:nat | m <= n}
   (buf: !$A.arr(byte, l, n), len: int m): void

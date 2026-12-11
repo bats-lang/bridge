@@ -1,0 +1,18 @@
+== stop
+page audio: networkState NETWORK_EMPTY, src removed, 0 source children, currentSrc the audio URL
+page video: networkState NETWORK_EMPTY, src removed, 0 source children, currentSrc the video URL, poster removed
+copy audio: networkState NETWORK_EMPTY, src removed, 0 source children, currentSrc the audio URL
+copy video: networkState NETWORK_EMPTY, src removed, 0 source children, currentSrc the video URL, poster removed
+late audio: networkState NETWORK_EMPTY, src removed, 0 source children, currentSrc empty
+late video: networkState NETWORK_EMPTY, src removed, 0 source children, currentSrc empty, poster removed
+error events: none
+failed requests: none
+== old
+page audio: networkState not NETWORK_EMPTY, src "data:,", 0 source children, currentSrc "data:,"
+page video: networkState not NETWORK_EMPTY, src "data:,", 1 source children, currentSrc "data:,", poster the poster URL
+copy audio: networkState not NETWORK_EMPTY, src the audio URL, 0 source children, currentSrc the audio URL
+copy video: networkState not NETWORK_EMPTY, src removed, 1 source children, currentSrc the video URL, poster the poster URL
+late audio: networkState not NETWORK_EMPTY, src the audio URL, 0 source children, currentSrc the audio URL
+late video: networkState not NETWORK_EMPTY, src removed, 1 source children, currentSrc the video URL, poster the poster URL
+error events: error at late audio, error at late source, error at page audio, error at page video
+failed requests: the audio URL net::ERR_FILE_NOT_FOUND, the poster URL net::ERR_FILE_NOT_FOUND, the video URL net::ERR_FILE_NOT_FOUND
