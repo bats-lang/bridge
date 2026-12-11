@@ -1,0 +1,9 @@
+[package]
+name = "outside-twin-answers-every-case-case"
+kind = "lib"
+
+[dependencies]
+"array" = ""
+"promise" = ""
+"result" = ""
+"wasm.bats-packages.dev/bridge" = ""

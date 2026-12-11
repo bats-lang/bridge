@@ -100,6 +100,43 @@ staload "./idb.bats"
   | FetchThrownOutside of $R.option([n:nat] dblob(n))                  (* the URL or the body could not be read: what threw *)
   | FetchUnexpectedOutside of (Int, $R.option([n:nat] dblob(n)))       (* a code JS never gives, or a handle it did not hand out *)
 
+(* The open, decompress, store and read twins with every outcome their own (keyword:
+   outside answer, bridge#280). opened_outside, decompressed_outside, stored (of
+   idb.bats) and file_lookup_outside fold what failed into one constructor, and
+   their JS swallowed a throw or never answered it. JS wrote each outcome down as a
+   code, and as text the thing it concerns (what a reader, a stream, a database or
+   a throw failed with), none when JS could not write it down. Linear (the file,
+   the blob, the text), so the consumer takes each apart with case+ ~; one nobody
+   takes is closed or freed by promise's dispose *)
+#pub datavtype opened_outside_answer =
+  | OpenFileOutside of ([n:nat] infile_outside(n))                     (* the file, read *)
+  | OpenNoFileOutside                                                  (* no input with that id, or no file at that index *)
+  | OpenReadFailedOutside of $R.option([n:nat] dblob(n))               (* the reader failed or was aborted: its error *)
+  | OpenThrownOutside of $R.option([n:nat] dblob(n))                   (* something threw: what *)
+  | OpenUnexpectedOutside of (Int, $R.option([n:nat] dblob(n)))        (* a code JS never gives, or a handle it did not hand out *)
+
+#pub datavtype decompressed_outside_answer =
+  | DecompressBytesOutside of ([n:nat] dblob_outside(n))               (* the bytes, decompressed *)
+  | DecompressUnsupportedOutside of $R.option([n:nat] dblob(n))        (* the browser cannot: the format, or what refused it *)
+  | DecompressRejectedOutside of $R.option([n:nat] dblob(n))           (* the stream rejected: the bytes are not that compression *)
+  | DecompressThrownOutside of $R.option([n:nat] dblob(n))             (* something threw: what *)
+  | DecompressUnexpectedOutside of (Int, $R.option([n:nat] dblob(n)))  (* a code JS never gives, or a handle it did not hand out *)
+
+#pub datavtype stored_outside_answer =
+  | StoreKeptOutside                                                   (* the write was kept *)
+  | StoreNoDatabaseOutside of $R.option([n:nat] dblob(n))              (* bats-outside could not be opened: why *)
+  | StoreAbortedOutside of $R.option([n:nat] dblob(n))                 (* the transaction aborted (it does when storage is full): its error *)
+  | StoreThrownOutside of $R.option([n:nat] dblob(n))                  (* something threw: what *)
+  | StoreUnexpectedOutside of (Int, $R.option([n:nat] dblob(n)))       (* a code JS never gives *)
+
+#pub datavtype file_lookup_outside_answer =
+  | LookupFileOutside of ([n:nat] infile_outside(n))                   (* the file stored under the key *)
+  | LookupNothingOutside                                               (* nothing is stored there *)
+  | LookupNoDatabaseOutside of $R.option([n:nat] dblob(n))             (* bats-outside could not be opened: why *)
+  | LookupReadFailedOutside of $R.option([n:nat] dblob(n))             (* the request failed: its error *)
+  | LookupThrownOutside of $R.option([n:nat] dblob(n))                 (* something threw: what *)
+  | LookupUnexpectedOutside of (Int, $R.option([n:nat] dblob(n)))      (* a code JS never gives, or a handle it did not hand out *)
+
 (* Reads file i of those picked in the file input with that id, as
    file_open_at does, for an outside file *)
 #pub fun file_open_at_outside
@@ -108,6 +145,14 @@ staload "./idb.bats"
 
 (* Reads file i of the last drop, as dropped_open_at does *)
 #pub fun dropped_open_at_outside (int): $P.promise(opened_outside, $P.Chained)
+
+(* file_open_at_outside and dropped_open_at_outside with every outcome its own:
+   the same read. The old forms are kept as they were (the overlap rule) *)
+#pub fun file_open_at_outside_answer
+  {li:agz}{ni:pos}
+  (!$A.borrow(byte, li, ni), int ni, int): $P.promise(opened_outside_answer, $P.Chained)
+
+#pub fun dropped_open_at_outside_answer (int): $P.promise(opened_outside_answer, $P.Chained)
 
 (* A GET with no request body and no headers set by the app. JS refuses a URL
    whose scheme is not http: or https: before it fetches, and gives nothing
@@ -135,6 +180,13 @@ staload "./idb.bats"
   (from: OUTSIDE_READ(cs) | data: !$A.cborrow(lb, n, cs), data_len: int n,
    method: compression): $P.promise(decompressed_outside, $P.Chained)
 
+(* decompress_outside with every outcome its own: the same decompression of the
+   same bytes. decompress_outside is kept as it was *)
+#pub fun decompress_outside_answer
+  {lb:agz}{n:pos}{cs:$A.cells}
+  (from: OUTSIDE_READ(cs) | data: !$A.cborrow(lb, n, cs), data_len: int n,
+   method: compression): $P.promise(decompressed_outside_answer, $P.Chained)
+
 (* A file of outside bytes held by JS, from outside bytes in memory *)
 #pub fun file_store_outside
   {l:agz}{n:pos}{cs:$A.cells}
@@ -158,6 +210,23 @@ staload "./idb.bats"
   {lk:agz}{nk:pos}
   (key: !$A.borrow(byte, lk, nk), key_len: int nk)
   : $P.promise(stored, $P.Chained)
+
+(* The three with every outcome their own: the same writes and the same read of
+   the second database. The old forms are kept as they were *)
+#pub fun file_idb_put_outside_answer
+  {lk:agz}{nk:pos}{n:nat}
+  (key: !$A.borrow(byte, lk, nk), key_len: int nk, f: !infile_outside(n))
+  : $P.promise(stored_outside_answer, $P.Chained)
+
+#pub fun file_idb_get_outside_answer
+  {lk:agz}{nk:pos}
+  (key: !$A.borrow(byte, lk, nk), key_len: int nk)
+  : $P.promise(file_lookup_outside_answer, $P.Chained)
+
+#pub fun file_idb_delete_outside_answer
+  {lk:agz}{nk:pos}
+  (key: !$A.borrow(byte, lk, nk), key_len: int nk)
+  : $P.promise(stored_outside_answer, $P.Chained)
 
 (* The operations an ordinary file has, for an outside one *)
 #pub fun file_size_outside {n:nat} (f: !infile_outside(n)): int n
@@ -232,6 +301,13 @@ extern int bats_js_external_outside_name(int);
 extern int bats_js_external_outside_text(int);
 extern void bats_js_fetch_outside_answer(void*, int, int);
 extern int bats_js_fetch_outside_answer_text(int);
+extern void bats_js_file_open_at_outside_answer(void*, int, int, int);
+extern void bats_js_dropped_open_at_outside_answer(int, int);
+extern void bats_js_decompress_outside_answer(void*, int, int, int);
+extern void bats_js_file_idb_put_outside_answer(void*, int, int, int);
+extern void bats_js_file_idb_get_outside_answer(void*, int, int);
+extern void bats_js_file_idb_delete_outside_answer(void*, int, int);
+extern int bats_js_outside_answer_text(int);
 %}
 extern fun _bats_js_file_open_at_outside
   (id: ptr, id_len: int, i: int, resolver_id: int): void = "mac#bats_js_file_open_at_outside"
@@ -276,6 +352,20 @@ extern fun _bats_js_fetch_outside_answer
   (url: ptr, url_len: int, resolver_id: int): void = "mac#bats_js_fetch_outside_answer"
 extern fun _bats_js_fetch_outside_answer_text
   (resolver_id: int): int = "mac#bats_js_fetch_outside_answer_text"
+extern fun _bats_js_file_open_at_outside_answer
+  (id: ptr, id_len: int, i: int, resolver_id: int): void = "mac#bats_js_file_open_at_outside_answer"
+extern fun _bats_js_dropped_open_at_outside_answer
+  (i: int, resolver_id: int): void = "mac#bats_js_dropped_open_at_outside_answer"
+extern fun _bats_js_decompress_outside_answer
+  (data: ptr, data_len: int, method: int, resolver_id: int): void = "mac#bats_js_decompress_outside_answer"
+extern fun _bats_js_file_idb_put_outside_answer
+  (key: ptr, key_len: int, handle: int, resolver_id: int): void = "mac#bats_js_file_idb_put_outside_answer"
+extern fun _bats_js_file_idb_get_outside_answer
+  (key: ptr, key_len: int, resolver_id: int): void = "mac#bats_js_file_idb_get_outside_answer"
+extern fun _bats_js_file_idb_delete_outside_answer
+  (key: ptr, key_len: int, resolver_id: int): void = "mac#bats_js_file_idb_delete_outside_answer"
+extern fun _bats_js_outside_answer_text
+  (resolver_id: int): int = "mac#bats_js_outside_answer_text"
 
 (* The one place OUTSIDE_READ is made (keyword: outside read): the cells of an
    array JS has just written from an outside table *)
@@ -574,5 +664,153 @@ implement external_next_outside() = let
   val () = _bats_js_external_next_outside(id)
 in $P.and_then<Int><external_outside>(p, llam (code) =>
   $P.ret<external_outside>(_external_outside(code, id))) end
+
+(* What JS wrote down about a call of the twins, as text (keyword: outside
+   answer): kept under the call's number, none when it could not be written
+   down. An ordinary blob, not an outside one: an error's text is no outside byte *)
+fn _outside_answer_text (resolver_id: int): $R.option([n:nat] dblob(n)) = let
+  val handle = _bats_js_outside_answer_text(resolver_id)
+in
+  if handle <= 0 then $R.none() else _claimed_blob(handle)
+end
+
+(* JS's codes for an open: a file's handle (positive), 0 no file, -1 the reader
+   failed or was aborted, -2 something threw (the text of -1 and -2 kept by the
+   call's number); any other is a code JS never gives. A handle JS did not hand
+   out is one too *)
+fn _opened_outside_answer (code: Int, resolver_id: int): opened_outside_answer =
+  if code > 0 then (case+ _claimed_file_outside(code) of
+    | ~$R.some(f) => OpenFileOutside(f)
+    | ~$R.none() => OpenUnexpectedOutside(code, _outside_answer_text(resolver_id)))
+  else if code = 0 then OpenNoFileOutside()
+  else if code = ~1 then OpenReadFailedOutside(_outside_answer_text(resolver_id))
+  else if code = ~2 then OpenThrownOutside(_outside_answer_text(resolver_id))
+  else OpenUnexpectedOutside(code, _outside_answer_text(resolver_id))
+
+(* An answer nobody took: its file closed, its text freed *)
+implement $P.dispose<opened_outside_answer>(result) =
+  case+ result of
+  | ~OpenFileOutside(f) => file_close_outside(f)
+  | ~OpenNoFileOutside() => ()
+  | ~OpenReadFailedOutside(text) => _free_text(text)
+  | ~OpenThrownOutside(text) => _free_text(text)
+  | ~OpenUnexpectedOutside(_, text) => _free_text(text)
+
+fn _opened_outside_answer_promise (p: $P.promise(Int, $P.Pending), id: int): $P.promise(opened_outside_answer, $P.Chained) =
+  $P.and_then<Int><opened_outside_answer>(p, llam (code) =>
+    $P.ret<opened_outside_answer>(_opened_outside_answer(code, id)))
+
+implement file_open_at_outside_answer{li}{ni}(input_node_id, id_len, i) = let
+  val @(p, r) = $P.create<Int>()
+  val id = $P.stash(r)
+  val () = _bats_js_file_open_at_outside_answer(
+    $UNSAFE begin $UNSAFE.castvwtp1{ptr}(input_node_id) end, id_len, i, id)
+in _opened_outside_answer_promise(p, id) end
+
+implement dropped_open_at_outside_answer(i) = let
+  val @(p, r) = $P.create<Int>()
+  val id = $P.stash(r)
+  val () = _bats_js_dropped_open_at_outside_answer(i, id)
+in _opened_outside_answer_promise(p, id) end
+
+(* JS's codes for a decompression: a blob's handle (positive), 0 the browser
+   cannot, -1 the stream rejected, -2 something threw (the text of 0 to -2 kept
+   by the call's number); any other is a code JS never gives. A handle JS did
+   not hand out is one too *)
+fn _decompressed_outside_answer (code: Int, resolver_id: int): decompressed_outside_answer =
+  if code > 0 then (case+ _claimed_blob_outside(code) of
+    | ~$R.some(blob) => DecompressBytesOutside(blob)
+    | ~$R.none() => DecompressUnexpectedOutside(code, _outside_answer_text(resolver_id)))
+  else if code = 0 then DecompressUnsupportedOutside(_outside_answer_text(resolver_id))
+  else if code = ~1 then DecompressRejectedOutside(_outside_answer_text(resolver_id))
+  else if code = ~2 then DecompressThrownOutside(_outside_answer_text(resolver_id))
+  else DecompressUnexpectedOutside(code, _outside_answer_text(resolver_id))
+
+(* An answer nobody took: its blob or text freed *)
+implement $P.dispose<decompressed_outside_answer>(result) =
+  case+ result of
+  | ~DecompressBytesOutside(blob) => blob_free_outside(blob)
+  | ~DecompressUnsupportedOutside(text) => _free_text(text)
+  | ~DecompressRejectedOutside(text) => _free_text(text)
+  | ~DecompressThrownOutside(text) => _free_text(text)
+  | ~DecompressUnexpectedOutside(_, text) => _free_text(text)
+
+implement decompress_outside_answer{lb}{n}{cs}(pf | data, data_len, method) = let
+  val @(p, r) = $P.create<Int>()
+  val id = $P.stash(r)
+  val () = _bats_js_decompress_outside_answer(
+    $UNSAFE begin $UNSAFE.castvwtp1{ptr}(data) end,
+    data_len, _method_code(method), id)
+in $P.and_then<Int><decompressed_outside_answer>(p, llam (code) =>
+  $P.ret<decompressed_outside_answer>(_decompressed_outside_answer(code, id))) end
+
+(* JS's codes for a write: 0 kept, -1 the database could not be opened, -2 the
+   transaction aborted, -3 something threw (the text of -1 to -3 kept by the
+   call's number); any other is a code JS never gives *)
+fn _stored_outside_answer (code: Int, resolver_id: int): stored_outside_answer =
+  if code = 0 then StoreKeptOutside()
+  else if code = ~1 then StoreNoDatabaseOutside(_outside_answer_text(resolver_id))
+  else if code = ~2 then StoreAbortedOutside(_outside_answer_text(resolver_id))
+  else if code = ~3 then StoreThrownOutside(_outside_answer_text(resolver_id))
+  else StoreUnexpectedOutside(code, _outside_answer_text(resolver_id))
+
+(* An answer nobody took: its text freed *)
+implement $P.dispose<stored_outside_answer>(result) =
+  case+ result of
+  | ~StoreKeptOutside() => ()
+  | ~StoreNoDatabaseOutside(text) => _free_text(text)
+  | ~StoreAbortedOutside(text) => _free_text(text)
+  | ~StoreThrownOutside(text) => _free_text(text)
+  | ~StoreUnexpectedOutside(_, text) => _free_text(text)
+
+fn _stored_outside_answer_promise (p: $P.promise(Int, $P.Pending), id: int): $P.promise(stored_outside_answer, $P.Chained) =
+  $P.and_then<Int><stored_outside_answer>(p, llam (code) =>
+    $P.ret<stored_outside_answer>(_stored_outside_answer(code, id)))
+
+implement file_idb_put_outside_answer{lk}{nk}{n}(key, key_len, f) = let
+  val @(p, r) = $P.create<Int>()
+  val id = $P.stash(r)
+  val () = _bats_js_file_idb_put_outside_answer(
+    $UNSAFE begin $UNSAFE.castvwtp1{ptr}(key) end, key_len, f.0, id)
+in _stored_outside_answer_promise(p, id) end
+
+implement file_idb_delete_outside_answer{lk}{nk}(key, key_len) = let
+  val @(p, r) = $P.create<Int>()
+  val id = $P.stash(r)
+  val () = _bats_js_file_idb_delete_outside_answer(
+    $UNSAFE begin $UNSAFE.castvwtp1{ptr}(key) end, key_len, id)
+in _stored_outside_answer_promise(p, id) end
+
+(* JS's codes for a read: a file's handle (positive), 0 nothing there, -1 the
+   database could not be opened, -2 the request failed, -3 something threw (the
+   text of -1 to -3 kept by the call's number); any other is a code JS never
+   gives. A handle JS did not hand out is one too *)
+fn _file_lookup_outside_answer (code: Int, resolver_id: int): file_lookup_outside_answer =
+  if code > 0 then (case+ _claimed_file_outside(code) of
+    | ~$R.some(f) => LookupFileOutside(f)
+    | ~$R.none() => LookupUnexpectedOutside(code, _outside_answer_text(resolver_id)))
+  else if code = 0 then LookupNothingOutside()
+  else if code = ~1 then LookupNoDatabaseOutside(_outside_answer_text(resolver_id))
+  else if code = ~2 then LookupReadFailedOutside(_outside_answer_text(resolver_id))
+  else if code = ~3 then LookupThrownOutside(_outside_answer_text(resolver_id))
+  else LookupUnexpectedOutside(code, _outside_answer_text(resolver_id))
+
+(* An answer nobody took: its file closed, its text freed *)
+implement $P.dispose<file_lookup_outside_answer>(result) =
+  case+ result of
+  | ~LookupFileOutside(f) => file_close_outside(f)
+  | ~LookupNothingOutside() => ()
+  | ~LookupNoDatabaseOutside(text) => _free_text(text)
+  | ~LookupReadFailedOutside(text) => _free_text(text)
+  | ~LookupThrownOutside(text) => _free_text(text)
+  | ~LookupUnexpectedOutside(_, text) => _free_text(text)
+
+implement file_idb_get_outside_answer{lk}{nk}(key, key_len) = let
+  val @(p, r) = $P.create<Int>()
+  val id = $P.stash(r)
+  val () = _bats_js_file_idb_get_outside_answer(
+    $UNSAFE begin $UNSAFE.castvwtp1{ptr}(key) end, key_len, id)
+in $P.and_then<Int><file_lookup_outside_answer>(p, llam (code) =>
+  $P.ret<file_lookup_outside_answer>(_file_lookup_outside_answer(code, id))) end
 
 end (* #target wasm *)
