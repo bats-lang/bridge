@@ -58,8 +58,8 @@ staload "./book_js.bats"
 (* The bridge with the kv store (kv.bats, bridge#330; keyword: kv): the store
    files form's JS plus the key listing and its import. The forms before it
    are kept beside it *)
-#pub fun emit_js_all_kv {n:nat | n + 154779 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 154779] $B.builder(m)): void
+#pub fun emit_js_all_kv {n:nat | n + 156279 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 156279] $B.builder(m)): void
 
 (* ============================================================
    Per-concept JS emitters
@@ -3519,8 +3519,8 @@ fn _emit_9_store_file {n:nat | n + 12487 <= $B.BUILDER_CAP}
   val () = emit_js_loadwasm_close(b)
 in end
 
-fn _emit_11_kv {n:nat | n + 70042 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 70042] $B.builder(m)): void = let
+fn _emit_11_kv {n:nat | n + 71542 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 71542] $B.builder(m)): void = let
   val () = _emit_11_head(b)
   val () = emit_js_platform(b)
   val () = emit_js_image_error(b)
