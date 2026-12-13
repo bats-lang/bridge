@@ -15,7 +15,7 @@ staload "./decompress.bats"
    it folds a rejection and an answer that is no boolean into NotPersisted;
    persist_answer tells them apart. *)
 #pub datatype persist_outcome =
-  | Persisted     (* kept: already, or granted now; always in the app *)
+  | Persisted     (* kept: already, or granted now (the platform's yes, in the app too) *)
   | NotPersisted  (* not kept: refused, or not available *)
 
 (* Whether the app's storage is kept, each outcome its own. JS's answer is
@@ -25,7 +25,7 @@ staload "./decompress.bats"
    (the text), so the one consumer takes it apart with case+ ~; one no
    consumer takes is freed by promise's dispose. *)
 #pub datavtype persist_answer =
-  | PersistKept                                                  (* kept: already, or granted now; always in the app *)
+  | PersistKept                                                  (* kept: already, or granted now (the platform's yes, in the app too) *)
   | PersistNotKept                                               (* the platform answered false *)
   | PersistRefused of $R.option([n:nat] dblob(n))                (* the call was rejected or threw: what, as text *)
   | PersistAnswerOdd of $R.option([n:nat] dblob(n))              (* the platform answered something that is no boolean: as text *)
@@ -33,7 +33,8 @@ staload "./decompress.bats"
 
 (* Whether the app's storage can be made persistent (kept when the
    device runs short, not evicted). Browser: navigator.storage.persist.
-   App (Capacitor): always, as its storage is the app's own. *)
+   App (Capacitor): the WebView's navigator.storage, which answers false
+   (quire#1449): the app's storage is asked, not assumed kept. *)
 #pub fun storage_available(): bool
 
 (* Asks that the app's storage be kept: the promise resolves with
