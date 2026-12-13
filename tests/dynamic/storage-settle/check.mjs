@@ -78,6 +78,6 @@ await play('the platform answers nothing',
   persisted(() => Promise.resolve(undefined)));
 await play('a code the bridge never gives is PersistUnexpected',
   persisted(() => Promise.resolve('yes')), { unexpected: true });
-await play('the app: its storage is always kept (the platform is not asked)',
+await play('the app: the platform is asked and says it is not kept (quire#1449)',
   persisted(() => Promise.resolve(false)), { native: true });
 console.log('done');

@@ -47,7 +47,9 @@ storage.persisted()
 storage.persisted()
 hash: #unexpected
 hash: #old: not persisted
-== the app: its storage is always kept (the platform is not asked)
-hash: #kept
-hash: #old: persisted
+== the app: the platform is asked and says it is not kept (quire#1449)
+storage.persisted()
+storage.persisted()
+hash: #not kept
+hash: #old: not persisted
 done
