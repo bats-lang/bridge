@@ -98,10 +98,24 @@ fn taken_delete (a: $SF.store_delete_answer): void =
   | ~$SF.StoreDeleteUnexpected(code) =>
     (if code = 9 then say("delete: unexpected code 9") else say("delete: unexpected other code"))
 
+(* Two calls made at once: the write is made first and the listing second,
+   and the listing must see the file, whatever the write takes (the queue,
+   keyword: store-queue) *)
+fn s13 (): void = let
+  val @(kz, kb) = lit("c")
+  val @(vz, vb) = lit("v")
+  val w = $SF.store_file_write(kb, 1, vb, 1)
+  val l = $SF.store_file_list()
+  val () = rel(vz, vb)
+  val () = rel(kz, kb)
+in $P.finish<$SF.store_write_answer>(w, llam (a) => let
+    val () = taken_write(a)
+  in $P.finish<$SF.store_list_answer>(l, llam (b) => taken_list(b)) end) end
+
 fn s12 (): void =
   $P.finish<$SF.store_list_answer>($SF.store_file_list(), llam (a) => let
     val () = taken_list(a)
-  in () end)
+  in s13() end)
 
 fn s11 (): void = let
   val @(kz, kb) = lit("../x")

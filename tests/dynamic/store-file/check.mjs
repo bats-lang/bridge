@@ -16,7 +16,7 @@ import { tmpdir } from 'node:os';
 const src = readFileSync('dist/bridge.js', 'utf-8');
 const BOOT = "\nconst root = document.getElementById('bats-root');";
 if (src.lastIndexOf(BOOT) < 0) throw new Error('bridge.js: boot code not found');
-console.log(`bridge.js within the bound of produce_bridge_app_store_file: ${Buffer.byteLength(src) <= 154479}`);
+console.log(`bridge.js within the bound of produce_bridge_app_store_file: ${Buffer.byteLength(src) <= 155979}`);
 
 // The bridge.js with the first `from` after `anchor` replaced by `to`
 const rewrite = (anchor, from, to) => {
@@ -36,8 +36,11 @@ function filesystem(log, { writeFile, rename, readdir, readFile, deleteFile } = 
     writeFile: (o) => {
       note('writeFile', o);
       if (writeFile) return writeFile(o);
-      files.set(o.path, o.data); dirs.add(o.path.split('/')[0]);
-      return Promise.resolve({ uri: 'file:///' + o.path });
+      // a write takes a while, so a call made after it that is not kept waiting would not see it
+      return new Promise((r) => setTimeout(r, 20)).then(() => {
+        files.set(o.path, o.data); dirs.add(o.path.split('/')[0]);
+        return { uri: 'file:///' + o.path };
+      });
     },
     rename: (o) => {
       note('rename', o);
