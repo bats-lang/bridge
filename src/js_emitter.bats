@@ -65,8 +65,8 @@ staload "./book_js.bats"
 (* The bridge with the kv store (kv.bats, bridge#330; keyword: kv): the store
    files form's JS plus the key listing and its import. The forms before it
    are kept beside it *)
-#pub fun emit_js_all_kv {n:nat | n + 156279 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 156279] $B.builder(m)): void
+#pub fun emit_js_all_kv {n:nat | n + 158529 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 158529] $B.builder(m)): void
 
 (* ============================================================
    Per-concept JS emitters
@@ -3602,28 +3602,35 @@ fn _emit_9_store_file {n:nat | n + 12637 <= $B.BUILDER_CAP}
   val () = emit_js_loadwasm_close(b)
 in end
 
-fn _emit_11_kv {n:nat | n + 71542 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 71542] $B.builder(m)): void = let
+fn _emit_11_kv {n:nat | n + 73642 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 73642] $B.builder(m)): void = let
   val () = _emit_11_head(b)
   val () = emit_js_platform(b)
   val () = emit_js_image_error(b)
   val () = emit_js_media_play(b)
   val () = emit_js_outside(b)
+  val () = emit_js_external_outside(b)
   val () = emit_js_outside_answer(b)
+  val () = emit_js_fonts_families(b)
   val () = emit_js_store_file(b)
   val () = emit_js_kv(b)
   val () = emit_js_book(b)
 in emit_js_speech(b) end
 
-fn _emit_9_kv {n:nat | n + 12587 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 12587] $B.builder(m)): void = let
+fn _emit_9_kv {n:nat | n + 12737 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 12737] $B.builder(m)): void = let
   val () = emit_js_imports(b)
   val () = emit_js_imports_platform_head(b)
   val () = emit_js_imports_platform_atom(b)
-  val () = emit_js_imports_image_error(b)
-  val () = emit_js_imports_media_play(b)
+  val () = emit_js_import_pair(b, "      bats_js_image_error_available: batsJsImageErrorAvailable,\n",
+    "      bats_js_listen_image_error: batsJsListenImageError,\n")
+  val () = emit_js_import_pair(b, "      bats_js_media_play_available: batsJsMediaPlayAvailable,\n",
+    "      bats_js_listen_media_play: batsJsListenMediaPlay,\n")
   val () = emit_js_imports_book(b)
+  val () = emit_js_imports_external_outside(b)
   val () = emit_js_imports_outside_answer(b)
+  val () = emit_js_import_pair(b, "      bats_js_fonts_families_available: batsJsFontsFamiliesAvailable,\n",
+    "      bats_js_listen_fonts_families: batsJsListenFontsFamilies,\n")
   val () = emit_js_imports_store_file(b)
   val () = emit_js_imports_kv(b)
   val () = emit_js_imports_platform_tail(b)
