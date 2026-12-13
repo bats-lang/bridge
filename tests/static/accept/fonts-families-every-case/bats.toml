@@ -1,0 +1,8 @@
+[package]
+name = "fonts-families-every-case-case"
+kind = "lib"
+
+[dependencies]
+"array" = ""
+"result" = ""
+"wasm.bats-packages.dev/bridge" = ""
