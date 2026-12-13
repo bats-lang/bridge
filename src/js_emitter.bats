@@ -2999,12 +2999,6 @@ fn emit_js_image_error {n:nat | n + 1000 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"  }\n")
 in end
 
-fn emit_js_imports_image_error {n:nat | n + 150 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 150] $B.builder(m)): void = let
-  val () = $B.bput(b,"      bats_js_image_error_available: batsJsImageErrorAvailable,\n")
-  val () = $B.bput(b,"      bats_js_listen_image_error: batsJsListenImageError,\n")
-in end
-
 (* A media element that started to play, passed to the app (media_play.bats,
    bridge#292): its play event does not bubble, so one capture-phase listener
    on the document hears every element's. JS only writes down a code byte and
@@ -3032,10 +3026,12 @@ fn emit_js_media_play {n:nat | n + 1000 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"  }\n")
 in end
 
-fn emit_js_imports_media_play {n:nat | n + 150 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 150] $B.builder(m)): void = let
-  val () = $B.bput(b,"      bats_js_media_play_available: batsJsMediaPlayAvailable,\n")
-  val () = $B.bput(b,"      bats_js_listen_media_play: batsJsListenMediaPlay,\n")
+(* The import lines of one atom: its availability and its listener (image_error,
+   media_play, fonts_families), the two lines given, so the three are one function *)
+fn emit_js_import_pair {la,lc:nat}{n:nat | n + la + lc <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> $B.builder(n + la + lc), first: string la, second: string lc): void = let
+  val () = $B.bput(b, first)
+  val () = $B.bput(b, second)
 in end
 
 fn emit_js_imports_platform_atom {n:nat | n + 155 <= $B.BUILDER_CAP}
@@ -3224,7 +3220,8 @@ fn _emit_9_book {n:nat | n + 11737 <= $B.BUILDER_CAP}
   val () = emit_js_imports(b)
   val () = emit_js_imports_platform_head(b)
   val () = emit_js_imports_platform_atom(b)
-  val () = emit_js_imports_image_error(b)
+  val () = emit_js_import_pair(b, "      bats_js_image_error_available: batsJsImageErrorAvailable,\n",
+    "      bats_js_listen_image_error: batsJsListenImageError,\n")
   val () = emit_js_imports_book(b)
   val () = emit_js_imports_external_outside(b)
   val () = emit_js_imports_platform_tail(b)
@@ -3247,8 +3244,10 @@ fn _emit_9_media_play {n:nat | n + 11887 <= $B.BUILDER_CAP}
   val () = emit_js_imports(b)
   val () = emit_js_imports_platform_head(b)
   val () = emit_js_imports_platform_atom(b)
-  val () = emit_js_imports_image_error(b)
-  val () = emit_js_imports_media_play(b)
+  val () = emit_js_import_pair(b, "      bats_js_image_error_available: batsJsImageErrorAvailable,\n",
+    "      bats_js_listen_image_error: batsJsListenImageError,\n")
+  val () = emit_js_import_pair(b, "      bats_js_media_play_available: batsJsMediaPlayAvailable,\n",
+    "      bats_js_listen_media_play: batsJsListenMediaPlay,\n")
   val () = emit_js_imports_book(b)
   val () = emit_js_imports_external_outside(b)
   val () = emit_js_imports_platform_tail(b)
@@ -3272,8 +3271,10 @@ fn _emit_9_outside_answer {n:nat | n + 12037 <= $B.BUILDER_CAP}
   val () = emit_js_imports(b)
   val () = emit_js_imports_platform_head(b)
   val () = emit_js_imports_platform_atom(b)
-  val () = emit_js_imports_image_error(b)
-  val () = emit_js_imports_media_play(b)
+  val () = emit_js_import_pair(b, "      bats_js_image_error_available: batsJsImageErrorAvailable,\n",
+    "      bats_js_listen_image_error: batsJsListenImageError,\n")
+  val () = emit_js_import_pair(b, "      bats_js_media_play_available: batsJsMediaPlayAvailable,\n",
+    "      bats_js_listen_media_play: batsJsListenMediaPlay,\n")
   val () = emit_js_imports_book(b)
   val () = emit_js_imports_external_outside(b)
   val () = emit_js_imports_outside_answer(b)
@@ -3318,12 +3319,6 @@ fn emit_js_fonts_families {n:nat | n + 2100 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"  }\n")
 in end
 
-fn emit_js_imports_fonts_families {n:nat | n + 150 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 150] $B.builder(m)): void = let
-  val () = $B.bput(b,"      bats_js_fonts_families_available: batsJsFontsFamiliesAvailable,\n")
-  val () = $B.bput(b,"      bats_js_listen_fonts_families: batsJsListenFontsFamilies,\n")
-in end
-
 fn _emit_11_fonts_families {n:nat | n + 64742 <= $B.BUILDER_CAP}
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 64742] $B.builder(m)): void = let
   val () = _emit_11_head(b)
@@ -3342,12 +3337,15 @@ fn _emit_9_fonts_families {n:nat | n + 12187 <= $B.BUILDER_CAP}
   val () = emit_js_imports(b)
   val () = emit_js_imports_platform_head(b)
   val () = emit_js_imports_platform_atom(b)
-  val () = emit_js_imports_image_error(b)
-  val () = emit_js_imports_media_play(b)
+  val () = emit_js_import_pair(b, "      bats_js_image_error_available: batsJsImageErrorAvailable,\n",
+    "      bats_js_listen_image_error: batsJsListenImageError,\n")
+  val () = emit_js_import_pair(b, "      bats_js_media_play_available: batsJsMediaPlayAvailable,\n",
+    "      bats_js_listen_media_play: batsJsListenMediaPlay,\n")
   val () = emit_js_imports_book(b)
   val () = emit_js_imports_external_outside(b)
   val () = emit_js_imports_outside_answer(b)
-  val () = emit_js_imports_fonts_families(b)
+  val () = emit_js_import_pair(b, "      bats_js_fonts_families_available: batsJsFontsFamiliesAvailable,\n",
+    "      bats_js_listen_fonts_families: batsJsListenFontsFamilies,\n")
   val () = emit_js_imports_platform_tail(b)
   val () = emit_js_loadwasm_close(b)
 in end
@@ -3371,7 +3369,8 @@ fn _emit_9_image_error {n:nat | n + 10700 <= $B.BUILDER_CAP}
   val () = emit_js_imports(b)
   val () = emit_js_imports_platform_head(b)
   val () = emit_js_imports_platform_atom(b)
-  val () = emit_js_imports_image_error(b)
+  val () = emit_js_import_pair(b, "      bats_js_image_error_available: batsJsImageErrorAvailable,\n",
+    "      bats_js_listen_image_error: batsJsListenImageError,\n")
   val () = emit_js_imports_platform_tail(b)
   val () = emit_js_loadwasm_close(b)
 in end
