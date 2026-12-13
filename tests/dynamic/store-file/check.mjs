@@ -18,9 +18,12 @@ const BOOT = "\nconst root = document.getElementById('bats-root');";
 if (src.lastIndexOf(BOOT) < 0) throw new Error('bridge.js: boot code not found');
 console.log(`bridge.js within the bound of produce_bridge_app_store_file: ${Buffer.byteLength(src) <= 154479}`);
 
-const rewrite = (from, to) => {
-  if (src.split(from).length !== 2) throw new Error(`bridge.js: ${from} not found once`);
-  return src.replace(from, to);
+// The bridge.js with the first `from` after `anchor` replaced by `to`
+const rewrite = (anchor, from, to) => {
+  const start = src.indexOf(anchor);
+  const at = start < 0 ? -1 : src.indexOf(from, start);
+  if (at < 0) throw new Error(`bridge.js: ${from} not found after ${anchor}`);
+  return src.slice(0, at) + to + src.slice(at + from.length);
 };
 const clean = (e) => { delete e.stack; return e; };
 
@@ -28,7 +31,7 @@ const clean = (e) => { delete e.stack; return e; };
 function filesystem(log, { writeFile, rename, readdir, readFile, deleteFile } = {}) {
   const files = new Map();
   const dirs = new Set();
-  const note = (call, o) => log.push(`${call} ${o.path || o.from + ' -> ' + o.to}`);
+  const note = (call, o) => log.push(`${call} ${o.path !== undefined ? JSON.stringify(o.path) : o.from + ' -> ' + o.to}`);
   const fs = {
     writeFile: (o) => {
       note('writeFile', o);
@@ -110,8 +113,8 @@ await play('the listing throws as it is called', { readdir: () => { throw clean(
 await play('the read rejects', { readFile: () => Promise.reject(clean(new Error('unreadable'))) });
 await play('a file that holds nothing', { readFile: () => Promise.resolve({ data: '' }) });
 await play('the delete rejects', { deleteFile: () => Promise.reject(clean(new Error('busy'))) });
-await play('a code JS never gives for a write', { text: rewrite('x => storeSaid(id, x, -2)),', 'x => storeSaid(id, x, -9)),'), writeFile: () => Promise.reject(clean(new Error('x'))) });
-await play('a handle JS did not hand out for a read', { text: rewrite('return u.length ? pendBlob(u) : -2;', 'return 4242;') });
-await play('a code JS never gives for a listing', { text: rewrite("return names.length ? pendBlob(utf8.encode(names.join('\\n'))) : -2;", 'return 9;') });
-await play('a code JS never gives for a delete', { text: rewrite("directory: 'DATA' }).then(() => 1)));", "directory: 'DATA' }).then(() => 9)));") });
+await play('a code JS never gives for a write', { text: rewrite('function batsJsStoreFileWrite(', 'x => storeSaid(id, x, -2));', 'x => storeSaid(id, x, 9));'), writeFile: () => Promise.reject(clean(new Error('x'))) });
+await play('a handle JS did not hand out for a read', { text: rewrite('function batsJsStoreFileRead(', 'return u.length ? pendBlob(u) : -2;', 'return 4242;') });
+await play('a code JS never gives for a listing', { text: rewrite('function batsJsStoreFileList(', "return names.length ? pendBlob(utf8.encode(names.join('\\n'))) : -2;", 'return 9;') });
+await play('a code JS never gives for a delete', { text: rewrite('function batsJsStoreFileDelete(', "directory: 'DATA' }).then(() => 1)));", "directory: 'DATA' }).then(() => 9)));") });
 console.log('done');

@@ -1,0 +1,291 @@
+bridge.js within the bound of produce_bridge_app_store_file: true
+== the plugin works: a write replaces the file, a key is escaped, a name is listed
+list: none
+read: none
+write: done
+write: done
+read: found
+one
+write: done
+read: found
+two
+list: found
+a%20b
+%2E%2E%2Fx
+delete: done
+delete: none
+read: none
+delete: done
+list: empty
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/%2E%2E%2Fx.tmp"; rename store/%2E%2E%2Fx.tmp -> store/%2E%2E%2Fx; readdir ""; readdir "store"; readFile "store/a%20b"; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir "store"; readFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; deleteFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; deleteFile "store/%2E%2E%2Fx"; readdir ""; readdir "store"
+== there is no Filesystem plugin
+list: not here
+read: not here
+write: not here
+write: not here
+read: not here
+write: not here
+read: not here
+list: not here
+delete: not here
+delete: not here
+read: not here
+delete: not here
+list: not here
+calls: none
+== the plugin rejects the write
+list: none
+read: none
+write: rejected
+{"name":"Error","message":"disk full"}
+write: rejected
+{"name":"Error","message":"disk full"}
+read: none
+write: rejected
+{"name":"Error","message":"disk full"}
+read: none
+list: none
+delete: none
+delete: none
+read: none
+delete: none
+list: none
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; writeFile "store/%2E%2E%2Fx.tmp"; readdir ""; writeFile "store/a%20b.tmp"; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""
+== the plugin rejects the rename
+list: none
+read: none
+write: rename rejected
+{"name":"Error","message":"exists"}
+write: rename rejected
+{"name":"Error","message":"exists"}
+read: none
+write: rename rejected
+{"name":"Error","message":"exists"}
+read: none
+list: found
+a%20b.tmp
+%2E%2E%2Fx.tmp
+delete: none
+delete: none
+read: none
+delete: none
+list: found
+a%20b.tmp
+%2E%2E%2Fx.tmp
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/%2E%2E%2Fx.tmp"; rename store/%2E%2E%2Fx.tmp -> store/%2E%2E%2Fx; readdir ""; readdir "store"; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"
+== the write throws as it is called
+list: none
+read: none
+write: thrown
+{"name":"Error","message":"threw"}
+write: thrown
+{"name":"Error","message":"threw"}
+read: none
+write: thrown
+{"name":"Error","message":"threw"}
+read: none
+list: none
+delete: none
+delete: none
+read: none
+delete: none
+list: none
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; writeFile "store/%2E%2E%2Fx.tmp"; readdir ""; writeFile "store/a%20b.tmp"; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""
+== the plugin rejects with nothing
+list: none
+read: none
+write: rejected
+text: none
+write: rejected
+text: none
+read: none
+write: rejected
+text: none
+read: none
+list: none
+delete: none
+delete: none
+read: none
+delete: none
+list: none
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; writeFile "store/%2E%2E%2Fx.tmp"; readdir ""; writeFile "store/a%20b.tmp"; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""
+== the listing of the directory rejects
+list: rejected
+{"name":"Error","message":"denied"}
+read: rejected
+{"name":"Error","message":"denied"}
+write: done
+write: done
+read: rejected
+{"name":"Error","message":"denied"}
+write: done
+read: rejected
+{"name":"Error","message":"denied"}
+list: rejected
+{"name":"Error","message":"denied"}
+delete: rejected
+{"name":"Error","message":"denied"}
+delete: rejected
+{"name":"Error","message":"denied"}
+read: rejected
+{"name":"Error","message":"denied"}
+delete: rejected
+{"name":"Error","message":"denied"}
+list: rejected
+{"name":"Error","message":"denied"}
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/%2E%2E%2Fx.tmp"; rename store/%2E%2E%2Fx.tmp -> store/%2E%2E%2Fx; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""
+== the listing throws as it is called
+list: thrown
+{"name":"Error","message":"threw"}
+read: thrown
+{"name":"Error","message":"threw"}
+write: done
+write: done
+read: thrown
+{"name":"Error","message":"threw"}
+write: done
+read: thrown
+{"name":"Error","message":"threw"}
+list: thrown
+{"name":"Error","message":"threw"}
+delete: thrown
+{"name":"Error","message":"threw"}
+delete: thrown
+{"name":"Error","message":"threw"}
+read: thrown
+{"name":"Error","message":"threw"}
+delete: thrown
+{"name":"Error","message":"threw"}
+list: thrown
+{"name":"Error","message":"threw"}
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/%2E%2E%2Fx.tmp"; rename store/%2E%2E%2Fx.tmp -> store/%2E%2E%2Fx; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""
+== the read rejects
+list: none
+read: none
+write: done
+write: done
+read: rejected
+{"name":"Error","message":"unreadable"}
+write: done
+read: rejected
+{"name":"Error","message":"unreadable"}
+list: found
+a%20b
+%2E%2E%2Fx
+delete: done
+delete: none
+read: none
+delete: done
+list: empty
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/%2E%2E%2Fx.tmp"; rename store/%2E%2E%2Fx.tmp -> store/%2E%2E%2Fx; readdir ""; readdir "store"; readFile "store/a%20b"; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir "store"; readFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; deleteFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; deleteFile "store/%2E%2E%2Fx"; readdir ""; readdir "store"
+== a file that holds nothing
+list: none
+read: none
+write: done
+write: done
+read: empty
+write: done
+read: empty
+list: found
+a%20b
+%2E%2E%2Fx
+delete: done
+delete: none
+read: none
+delete: done
+list: empty
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/%2E%2E%2Fx.tmp"; rename store/%2E%2E%2Fx.tmp -> store/%2E%2E%2Fx; readdir ""; readdir "store"; readFile "store/a%20b"; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir "store"; readFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; deleteFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; deleteFile "store/%2E%2E%2Fx"; readdir ""; readdir "store"
+== the delete rejects
+list: none
+read: none
+write: done
+write: done
+read: found
+one
+write: done
+read: found
+two
+list: found
+a%20b
+%2E%2E%2Fx
+delete: rejected
+{"name":"Error","message":"busy"}
+delete: rejected
+{"name":"Error","message":"busy"}
+read: found
+two
+delete: rejected
+{"name":"Error","message":"busy"}
+list: found
+a%20b
+%2E%2E%2Fx
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/%2E%2E%2Fx.tmp"; rename store/%2E%2E%2Fx.tmp -> store/%2E%2E%2Fx; readdir ""; readdir "store"; readFile "store/a%20b"; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir "store"; readFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; deleteFile "store/a%20b"; readdir ""; readdir "store"; deleteFile "store/a%20b"; readdir ""; readdir "store"; readFile "store/a%20b"; readdir ""; readdir "store"; deleteFile "store/%2E%2E%2Fx"; readdir ""; readdir "store"
+== a code JS never gives for a write
+list: none
+read: none
+write: unexpected code 9
+write: unexpected code 9
+read: none
+write: unexpected code 9
+read: none
+list: none
+delete: none
+delete: none
+read: none
+delete: none
+list: none
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; writeFile "store/%2E%2E%2Fx.tmp"; readdir ""; writeFile "store/a%20b.tmp"; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""
+== a handle JS did not hand out for a read
+list: none
+read: none
+write: done
+write: done
+read: unexpected handle 4242
+write: done
+read: unexpected handle 4242
+list: found
+a%20b
+%2E%2E%2Fx
+delete: done
+delete: none
+read: none
+delete: done
+list: empty
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/%2E%2E%2Fx.tmp"; rename store/%2E%2E%2Fx.tmp -> store/%2E%2E%2Fx; readdir ""; readdir "store"; readFile "store/a%20b"; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir "store"; readFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; deleteFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; deleteFile "store/%2E%2E%2Fx"; readdir ""; readdir "store"
+== a code JS never gives for a listing
+list: none
+read: none
+write: done
+write: done
+read: found
+one
+write: done
+read: found
+two
+list: unexpected code 9
+delete: done
+delete: none
+read: none
+delete: done
+list: unexpected code 9
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/%2E%2E%2Fx.tmp"; rename store/%2E%2E%2Fx.tmp -> store/%2E%2E%2Fx; readdir ""; readdir "store"; readFile "store/a%20b"; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir "store"; readFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; deleteFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; deleteFile "store/%2E%2E%2Fx"; readdir ""; readdir "store"
+== a code JS never gives for a delete
+list: none
+read: none
+write: done
+write: done
+read: found
+one
+write: done
+read: found
+two
+list: found
+a%20b
+%2E%2E%2Fx
+delete: unexpected code 9
+delete: none
+read: none
+delete: unexpected code 9
+list: empty
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/%2E%2E%2Fx.tmp"; rename store/%2E%2E%2Fx.tmp -> store/%2E%2E%2Fx; readdir ""; readdir "store"; readFile "store/a%20b"; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir "store"; readFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; deleteFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; deleteFile "store/%2E%2E%2Fx"; readdir ""; readdir "store"
+done
