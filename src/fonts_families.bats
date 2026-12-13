@@ -26,6 +26,7 @@ staload "./event.bats"
 staload "./decompress.bats"
 
 #use array as A
+#use arith as AR
 #use result as R
 
 (* ============================================================
@@ -113,26 +114,34 @@ fn _code {n:pos} (b: !dblob(n)): int = let
   val () = $A.free<byte>(one)
 in c end
 
-(* The int32 LE at b[1, 5): a length JS wrote, negative when it is past 2^31 *)
-fn _status_length {n:nat | n >= 5} (b: !dblob(n)): int = let
+(* The int32 LE at b[1, 5) as a length of the status text that fits the blob: -1 when JS's word is
+   past 2^31 or longer than the bytes that follow it. The type holds the range, so the case below
+   needs no cast and no check of its own (array's barr_get_be32 gives each byte below 256) *)
+fn _status_length {n:nat | n >= 5} (b: !dblob(n)): [k:int | ~1 <= k; k + 5 <= n] int k = let
   val cell = $A.alloc<byte>(4)
   val () = blob_read(b, 1, cell, 4)
-  val b0 = byte2int0($A.get<byte>(cell, 0))
-  val b1 = byte2int0($A.get<byte>(cell, 1))
-  val b2 = byte2int0($A.get<byte>(cell, 2))
-  val b3 = byte2int0($A.get<byte>(cell, 3))
-  val () = $A.free<byte>(cell)
-  val high = (if b3 >= 128 then b3 - 256 else b3): int
-in b0 + b1 * 256 + b2 * 65536 + high * 16777216 end
+  val @(proved | cells) = $A.barr_of_arr(cell)
+  val (_, _, _, _ | @(e0, e1, e2, e3)) = $A.barr_get_be32(cells, 0)
+  val () = $A.barr_free(cells)
+  val room = $AR.sub_g1(blob_len(b), 5)
+in
+  if $AR.lt_g1(e3, 128) then let
+    val low = $AR.add_g1(e0, $AR.mul_g1(e1, 256))
+    val mid = $AR.add_g1(low, $AR.mul_g1(e2, 65536))
+    val whole = $AR.add_g1(mid, $AR.mul_g1(e3, 16777216))
+  in
+    if $AR.gt_g1(whole, room) then ~1 else whole
+  end
+  else ~1
+end
 
-(* Code 5: the length of the status text, checked against the blob *)
+(* Code 5: the length of the status text, within the blob by its type *)
 fn _unknown_status {n:pos} (blob: dblob(n)): font_face =
   if blob_len(blob) < 5 then FaceUnexpected(5, blob)
   else let
-    val k = g1ofg0(_status_length(blob))
+    val k = _status_length(blob)
   in
-    if k < 0 then FaceUnexpected(5, blob)
-    else if k > blob_len(blob) - 5 then FaceUnexpected(5, blob)
+    if $AR.lt_g1(k, 0) then FaceUnexpected(5, blob)
     else FaceStatusUnexpected(k, blob)
   end
 
