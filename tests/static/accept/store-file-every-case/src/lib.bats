@@ -48,8 +48,8 @@ fn taken_delete (a: $SF.store_delete_answer): void =
   | ~$SF.StoreDeleteThrown(t) => free_text(t)
   | ~$SF.StoreDeleteUnexpected(_) => ()
 
-fn f {lb:agz}{n:pos} (name: !$A.borrow(byte, lb, n), n: int n): void = let
+fn f {lb:agz}{lc:agz}{n:pos} (name: !$A.borrow(byte, lb, n), bytes: !$A.borrow(byte, lc, n), n: int n): void = let
   val () = $P.finish<$SF.store_read_answer>($SF.store_file_read(name, n), llam (a) => taken_read(a))
   val () = $P.finish<$SF.store_delete_answer>($SF.store_file_delete(name, n), llam (a) => taken_delete(a))
-  val () = $P.finish<$SF.store_write_answer>($SF.store_file_write(name, n, name, n), llam (a) => taken_write(a))
+  val () = $P.finish<$SF.store_write_answer>($SF.store_file_write(name, n, bytes, n), llam (a) => taken_write(a))
 in $P.finish<$SF.store_list_answer>($SF.store_file_list(), llam (a) => taken_list(a)) end
