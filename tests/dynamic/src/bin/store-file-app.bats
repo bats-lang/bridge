@@ -98,51 +98,105 @@ fn taken_delete (a: $SF.store_delete_answer): void =
   | ~$SF.StoreDeleteUnexpected(code) =>
     (if code = 9 then say("delete: unexpected code 9") else say("delete: unexpected other code"))
 
-fun go_list (next: int): void =
+fn s12 (): void =
   $P.finish<$SF.store_list_answer>($SF.store_file_list(), llam (a) => let
     val () = taken_list(a)
-  in step(next) end)
+  in () end)
 
-and go_read {n:pos | n < 256} (key: string n, next: int): void = let
-  val @(kz, kb) = lit(key)
-  val p = $SF.store_file_read(kb, g1u2i(string1_length(key)))
+fn s11 (): void = let
+  val @(kz, kb) = lit("../x")
+  val p = $SF.store_file_delete(kb, 4)
+  val () = rel(kz, kb)
+in $P.finish<$SF.store_delete_answer>(p, llam (a) => let
+    val () = taken_delete(a)
+  in s12() end) end
+
+fn s10 (): void = let
+  val @(kz, kb) = lit("a b")
+  val p = $SF.store_file_read(kb, 3)
   val () = rel(kz, kb)
 in $P.finish<$SF.store_read_answer>(p, llam (a) => let
     val () = taken_read(a)
-  in step(next) end) end
+  in s11() end) end
 
-and go_write {n:pos | n < 256}{m:pos | m < 256} (key: string n, value: string m, next: int): void = let
-  val @(kz, kb) = lit(key)
-  val @(vz, vb) = lit(value)
-  val p = $SF.store_file_write(kb, g1u2i(string1_length(key)), vb, g1u2i(string1_length(value)))
+fn s9 (): void = let
+  val @(kz, kb) = lit("a b")
+  val p = $SF.store_file_delete(kb, 3)
+  val () = rel(kz, kb)
+in $P.finish<$SF.store_delete_answer>(p, llam (a) => let
+    val () = taken_delete(a)
+  in s10() end) end
+
+fn s8 (): void = let
+  val @(kz, kb) = lit("a b")
+  val p = $SF.store_file_delete(kb, 3)
+  val () = rel(kz, kb)
+in $P.finish<$SF.store_delete_answer>(p, llam (a) => let
+    val () = taken_delete(a)
+  in s9() end) end
+
+fn s7 (): void =
+  $P.finish<$SF.store_list_answer>($SF.store_file_list(), llam (a) => let
+    val () = taken_list(a)
+  in s8() end)
+
+fn s6 (): void = let
+  val @(kz, kb) = lit("a b")
+  val p = $SF.store_file_read(kb, 3)
+  val () = rel(kz, kb)
+in $P.finish<$SF.store_read_answer>(p, llam (a) => let
+    val () = taken_read(a)
+  in s7() end) end
+
+fn s5 (): void = let
+  val @(kz, kb) = lit("a b")
+  val @(vz, vb) = lit("two")
+  val p = $SF.store_file_write(kb, 3, vb, 3)
   val () = rel(vz, vb)
   val () = rel(kz, kb)
 in $P.finish<$SF.store_write_answer>(p, llam (a) => let
     val () = taken_write(a)
-  in step(next) end) end
+  in s6() end) end
 
-and go_delete {n:pos | n < 256} (key: string n, next: int): void = let
-  val @(kz, kb) = lit(key)
-  val p = $SF.store_file_delete(kb, g1u2i(string1_length(key)))
+fn s4 (): void = let
+  val @(kz, kb) = lit("a b")
+  val p = $SF.store_file_read(kb, 3)
   val () = rel(kz, kb)
-in $P.finish<$SF.store_delete_answer>(p, llam (a) => let
-    val () = taken_delete(a)
-  in step(next) end) end
+in $P.finish<$SF.store_read_answer>(p, llam (a) => let
+    val () = taken_read(a)
+  in s5() end) end
 
-and step (i: int): void =
-  if i = 0 then go_list(1)
-  else if i = 1 then go_read("a b", 2)
-  else if i = 2 then go_write("a b", "one", 3)
-  else if i = 3 then go_write("../x", "x", 4)
-  else if i = 4 then go_read("a b", 5)
-  else if i = 5 then go_write("a b", "two", 6)
-  else if i = 6 then go_read("a b", 7)
-  else if i = 7 then go_list(8)
-  else if i = 8 then go_delete("a b", 9)
-  else if i = 9 then go_delete("a b", 10)
-  else if i = 10 then go_read("a b", 11)
-  else if i = 11 then go_delete("../x", 12)
-  else if i = 12 then go_list(13)
-  else ()
+fn s3 (): void = let
+  val @(kz, kb) = lit("../x")
+  val @(vz, vb) = lit("x")
+  val p = $SF.store_file_write(kb, 4, vb, 1)
+  val () = rel(vz, vb)
+  val () = rel(kz, kb)
+in $P.finish<$SF.store_write_answer>(p, llam (a) => let
+    val () = taken_write(a)
+  in s4() end) end
 
-implement main0 () = step(0)
+fn s2 (): void = let
+  val @(kz, kb) = lit("a b")
+  val @(vz, vb) = lit("one")
+  val p = $SF.store_file_write(kb, 3, vb, 3)
+  val () = rel(vz, vb)
+  val () = rel(kz, kb)
+in $P.finish<$SF.store_write_answer>(p, llam (a) => let
+    val () = taken_write(a)
+  in s3() end) end
+
+fn s1 (): void = let
+  val @(kz, kb) = lit("a b")
+  val p = $SF.store_file_read(kb, 3)
+  val () = rel(kz, kb)
+in $P.finish<$SF.store_read_answer>(p, llam (a) => let
+    val () = taken_read(a)
+  in s2() end) end
+
+fn s0 (): void =
+  $P.finish<$SF.store_list_answer>($SF.store_file_list(), llam (a) => let
+    val () = taken_list(a)
+  in s1() end)
+
+implement main0 () = s0()
