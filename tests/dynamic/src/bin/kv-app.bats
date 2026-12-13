@@ -121,7 +121,7 @@ fn s8 (): void = let
   val p = $KV.kv_list_keys(kb, 1)
   val () = rel(kz, kb)
 in $P.finish<$KV.kv_lookup>(p, llam (a) => let
-    val () = taken_lookup("keys "k"", a)
+    val () = taken_lookup("keys with prefix", a)
   in s9() end) end
 
 fn s7 (): void = let
