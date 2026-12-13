@@ -55,6 +55,13 @@ staload "./book_js.bats"
 #pub fun emit_js_all_fonts_families {n:nat | n + 149599 <= $B.BUILDER_CAP}
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 149599] $B.builder(m)): void
 
+(* The bridge with the store files (store_file.bats, bridge#327; keyword:
+   store-file): the outside answer form's JS plus the store files section and
+   its imports, so the bound is larger again. The forms before it are kept
+   beside it *)
+#pub fun emit_js_all_store_file {n:nat | n + 156229 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 156229] $B.builder(m)): void
+
 (* ============================================================
    Per-concept JS emitters
    ============================================================ *)
@@ -2868,6 +2875,166 @@ fn emit_js_speech {n:nat | n + 3940 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"  }\n")
 in end
 
+(* Store files (store_file.bats; keyword: store-file): the writing, reading,
+   listing and deleting of the app's files in store/, JS only writes down codes *)
+fn emit_js_store_file {n:nat | n + 6700 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 6700] $B.builder(m)): void = let
+  val () = $B.bput(b,"\n")
+  val () = $B.bput(b,"  // Store files (store_file.bats, keyword: store-file): the app's Filesystem,\n")
+  val () = $B.bput(b,"  // in store/ of its files directory (DATA). A key is written as a file name\n")
+  val () = $B.bput(b,"  // by percent-escaping every byte but A-Z, a-z, 0-9, '_' and '-'. JS decides\n")
+  val () = $B.bput(b,"  // nothing: it writes down a code, and what a call rejected with or threw as\n")
+  val () = $B.bput(b,"  // text (googleSay's form) kept by the call's number\n")
+  val () = $B.bput(b,"  const storeTexts = new Map();\n")
+  val () = $B.bput(b,"  function storeSaid(id, v, code) {\n")
+  val () = $B.bput(b,"    try {\n")
+  val () = $B.bput(b,"      const [form, text] = googleSay(v);\n")
+  val () = $B.bput(b,"      if (text !== null) storeTexts.set(id, pendBlob(utf8.encode(text)));\n")
+  val () = $B.bput(b,"    } catch (e) {}\n")
+  val () = $B.bput(b,"    return code;\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  function batsJsStoreFileText(id) {\n")
+  val () = $B.bput(b,"    const h = storeTexts.get(id) || 0;\n")
+  val () = $B.bput(b,"    storeTexts.delete(id);\n")
+  val () = $B.bput(b,"    return h;\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  // The store's calls run one after another, in the order they were made\n")
+  val () = $B.bput(b,"  // (keyword: store-queue): a call reads its name and bytes when it is made\n")
+  val () = $B.bput(b,"  // (the caller lets them go when it returns) and starts its work when the\n")
+  val () = $B.bput(b,"  // calls before it have settled, so a listing never sees half of what\n")
+  val () = $B.bput(b,"  // the calls before it did. storeFinish settles a call and lets the next run\n")
+  val () = $B.bput(b,"  const storeWaiting = [];\n")
+  val () = $B.bput(b,"  let storeBusy = false;\n")
+  val () = $B.bput(b,"  function storeNext() {\n")
+  val () = $B.bput(b,"    const run = storeWaiting.shift();\n")
+  val () = $B.bput(b,"    storeBusy = run !== undefined;\n")
+  val () = $B.bput(b,"    if (run) run();\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  function storeEnter(run) {\n")
+  val () = $B.bput(b,"    storeWaiting.push(run);\n")
+  val () = $B.bput(b,"    if (!storeBusy) storeNext();\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  function storeFinish(id, v) {\n")
+  val () = $B.bput(b,"    Promise.resolve().then(() => { instance.exports.bats_on_permission_result(id, v); storeNext(); });\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  const storeName = bytes => Array.from(bytes, c =>\n")
+  val () = $B.bput(b,"    (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c === 95 || c === 45\n")
+  val () = $B.bput(b,"      ? String.fromCharCode(c) : '%' + c.toString(16).toUpperCase().padStart(2, '0')).join('');\n")
+  val () = $B.bput(b,"  function batsJsStoreFileAvailable() { return ")
+  val () = put_plugin_call(b, PluginFilesystem())
+  val () = $B.bput(b," ? 1 : 0; }\n")
+  val () = $B.bput(b,"  // 1 written and renamed, 0 no plugin here, -2 the write rejected, -3\n")
+  val () = $B.bput(b,"  // something threw (the name, the bytes or a call), -4 the rename rejected\n")
+  val () = $B.bput(b,"  function batsJsStoreFileWrite(np, nl, bp, bl, id) {\n")
+  val () = $B.bput(b,"    if (!")
+  val () = put_plugin_call(b, PluginFilesystem())
+  val () = $B.bput(b,") return settle(id, 0);\n")
+  val () = $B.bput(b,"    let name, bytes;\n")
+  val () = $B.bput(b,"    try { name = readBytes(np, nl); bytes = readBytes(bp, bl); } catch (x) { return settle(id, storeSaid(id, x, -3)); }\n")
+  val () = $B.bput(b,"    storeEnter(() => storeWriteNow(name, bytes, id));\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  function storeWriteNow(name, bytes, id) {\n")
+  val () = $B.bput(b,"    const fs = ")
+  val () = put_plugin_call(b, PluginFilesystem())
+  val () = $B.bput(b,";\n")
+  val () = $B.bput(b,"    let p;\n")
+  val () = $B.bput(b,"    try {\n")
+  val () = $B.bput(b,"      const to = 'store/' + storeName(name), from = to + '.tmp', data = base64(bytes);\n")
+  val () = $B.bput(b,"      p = Promise.resolve(fs.writeFile({ path: from, data, directory: 'DATA', recursive: true })).then(\n")
+  val () = $B.bput(b,"        () => Promise.resolve(fs.rename({ from, to, directory: 'DATA', toDirectory: 'DATA' })).then(() => 1, x => storeSaid(id, x, -4)),\n")
+  val () = $B.bput(b,"        x => storeSaid(id, x, -2));\n")
+  val () = $B.bput(b,"    } catch (x) { return storeFinish(id, storeSaid(id, x, -3)); }\n")
+  val () = $B.bput(b,"    p.catch(x => storeSaid(id, x, -3)).then(v => storeFinish(id, v));\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  // whether a name is in a directory's listing: a call for a file or a\n")
+  val () = $B.bput(b,"  // directory that is not there rejects, which the app's console logs\n")
+  val () = $B.bput(b,"  const storeHas = (fs, q, entry, reading) => fs.readdir({ path: q, directory: 'DATA' })\n")
+  val () = $B.bput(b,"    .then(reading(r => (r && r.files || []).some(f => (f && typeof f === 'object' ? f.name : f) === entry)));\n")
+  val () = $B.bput(b,"  // the file's blob (positive), 0 no such file, -1 no plugin here, -2 the\n")
+  val () = $B.bput(b,"  // file holds nothing, -3 the plugin rejected a call, -4 something threw\n")
+  val () = $B.bput(b,"  function batsJsStoreFileRead(np, nl, id) {\n")
+  val () = $B.bput(b,"    if (!")
+  val () = put_plugin_call(b, PluginFilesystem())
+  val () = $B.bput(b,") return settle(id, -1);\n")
+  val () = $B.bput(b,"    let name;\n")
+  val () = $B.bput(b,"    try { name = readBytes(np, nl); } catch (x) { return settle(id, storeSaid(id, x, -4)); }\n")
+  val () = $B.bput(b,"    storeEnter(() => storeReadNow(name, id));\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  function storeReadNow(key, id) {\n")
+  val () = $B.bput(b,"    const fs = ")
+  val () = put_plugin_call(b, PluginFilesystem())
+  val () = $B.bput(b,";\n")
+  val () = $B.bput(b,"    let said = -3, p;\n")
+  val () = $B.bput(b,"    const reading = f => (...a) => { said = -4; const v = f(...a); said = -3; return v; };\n")
+  val () = $B.bput(b,"    try {\n")
+  val () = $B.bput(b,"      const name = storeName(key);\n")
+  val () = $B.bput(b,"      p = storeHas(fs, '', 'store', reading).then(reading(d => d && storeHas(fs, 'store', name, reading))).then(reading(there => !there ? 0 :\n")
+  val () = $B.bput(b,"        fs.readFile({ path: 'store/' + name, directory: 'DATA' }).then(reading(r => {\n")
+  val () = $B.bput(b,"          const s = atob(r.data), u = new Uint8Array(s.length);\n")
+  val () = $B.bput(b,"          for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);\n")
+  val () = $B.bput(b,"          return u.length ? pendBlob(u) : -2;\n")
+  val () = $B.bput(b,"        }))));\n")
+  val () = $B.bput(b,"    } catch (x) { return storeFinish(id, storeSaid(id, x, -4)); }\n")
+  val () = $B.bput(b,"    p.catch(x => storeSaid(id, x, said)).then(v => storeFinish(id, v));\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  // the names' blob (positive), 0 no store/ directory, -1 no plugin here, -2\n")
+  val () = $B.bput(b,"  // an empty directory, -3 the plugin rejected a call, -4 something threw\n")
+  val () = $B.bput(b,"  function batsJsStoreFileList(id) {\n")
+  val () = $B.bput(b,"    if (!")
+  val () = put_plugin_call(b, PluginFilesystem())
+  val () = $B.bput(b,") return settle(id, -1);\n")
+  val () = $B.bput(b,"    storeEnter(() => storeListNow(id));\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  function storeListNow(id) {\n")
+  val () = $B.bput(b,"    const fs = ")
+  val () = put_plugin_call(b, PluginFilesystem())
+  val () = $B.bput(b,";\n")
+  val () = $B.bput(b,"    let said = -3, p;\n")
+  val () = $B.bput(b,"    const reading = f => (...a) => { said = -4; const v = f(...a); said = -3; return v; };\n")
+  val () = $B.bput(b,"    try {\n")
+  val () = $B.bput(b,"      p = storeHas(fs, '', 'store', reading).then(reading(d => !d ? 0 :\n")
+  val () = $B.bput(b,"        fs.readdir({ path: 'store', directory: 'DATA' }).then(reading(r => {\n")
+  val () = $B.bput(b,"          const names = (r && r.files || []).map(f => (f && typeof f === 'object' ? f.name : f));\n")
+  val () = $B.bput(b,"          return names.length ? pendBlob(utf8.encode(names.join('\\n'))) : -2;\n")
+  val () = $B.bput(b,"        }))));\n")
+  val () = $B.bput(b,"    } catch (x) { return storeFinish(id, storeSaid(id, x, -4)); }\n")
+  val () = $B.bput(b,"    p.catch(x => storeSaid(id, x, said)).then(v => storeFinish(id, v));\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  // 1 deleted, 0 no such file, -1 no plugin here, -3 the plugin rejected a\n")
+  val () = $B.bput(b,"  // call, -4 something threw\n")
+  val () = $B.bput(b,"  function batsJsStoreFileDelete(np, nl, id) {\n")
+  val () = $B.bput(b,"    if (!")
+  val () = put_plugin_call(b, PluginFilesystem())
+  val () = $B.bput(b,") return settle(id, -1);\n")
+  val () = $B.bput(b,"    let name;\n")
+  val () = $B.bput(b,"    try { name = readBytes(np, nl); } catch (x) { return settle(id, storeSaid(id, x, -4)); }\n")
+  val () = $B.bput(b,"    storeEnter(() => storeDeleteNow(name, id));\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  function storeDeleteNow(key, id) {\n")
+  val () = $B.bput(b,"    const fs = ")
+  val () = put_plugin_call(b, PluginFilesystem())
+  val () = $B.bput(b,";\n")
+  val () = $B.bput(b,"    let said = -3, p;\n")
+  val () = $B.bput(b,"    const reading = f => (...a) => { said = -4; const v = f(...a); said = -3; return v; };\n")
+  val () = $B.bput(b,"    try {\n")
+  val () = $B.bput(b,"      const name = storeName(key);\n")
+  val () = $B.bput(b,"      p = storeHas(fs, '', 'store', reading).then(reading(d => d && storeHas(fs, 'store', name, reading))).then(reading(there => !there ? 0 :\n")
+  val () = $B.bput(b,"        fs.deleteFile({ path: 'store/' + name, directory: 'DATA' }).then(() => 1)));\n")
+  val () = $B.bput(b,"    } catch (x) { return storeFinish(id, storeSaid(id, x, -4)); }\n")
+  val () = $B.bput(b,"    p.catch(x => storeSaid(id, x, said)).then(v => storeFinish(id, v));\n")
+  val () = $B.bput(b,"  }\n")
+in end
+
+fn emit_js_imports_store_file {n:nat | n + 450 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 450] $B.builder(m)): void = let
+  val () = $B.bput(b,"      bats_js_store_file_available: batsJsStoreFileAvailable,\n")
+  val () = $B.bput(b,"      bats_js_store_file_write: batsJsStoreFileWrite,\n")
+  val () = $B.bput(b,"      bats_js_store_file_read: batsJsStoreFileRead,\n")
+  val () = $B.bput(b,"      bats_js_store_file_list: batsJsStoreFileList,\n")
+  val () = $B.bput(b,"      bats_js_store_file_delete: batsJsStoreFileDelete,\n")
+  val () = $B.bput(b,"      bats_js_store_file_text: batsJsStoreFileText,\n")
+in end
+
 (* The platform's own words: the engine, the operating system and the app
    shell, written down as they are (platform.bats decodes them; bridge#191) *)
 fn emit_js_platform {n:nat | n + 1720 <= $B.BUILDER_CAP}
@@ -3350,6 +3517,39 @@ fn _emit_9_fonts_families {n:nat | n + 12187 <= $B.BUILDER_CAP}
   val () = emit_js_loadwasm_close(b)
 in end
 
+fn _emit_11_store_file {n:nat | n + 71442 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 71442] $B.builder(m)): void = let
+  val () = _emit_11_head(b)
+  val () = emit_js_platform(b)
+  val () = emit_js_image_error(b)
+  val () = emit_js_media_play(b)
+  val () = emit_js_outside(b)
+  val () = emit_js_external_outside(b)
+  val () = emit_js_outside_answer(b)
+  val () = emit_js_fonts_families(b)
+  val () = emit_js_store_file(b)
+  val () = emit_js_book(b)
+in emit_js_speech(b) end
+
+fn _emit_9_store_file {n:nat | n + 12637 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 12637] $B.builder(m)): void = let
+  val () = emit_js_imports(b)
+  val () = emit_js_imports_platform_head(b)
+  val () = emit_js_imports_platform_atom(b)
+  val () = emit_js_import_pair(b, "      bats_js_image_error_available: batsJsImageErrorAvailable,\n",
+    "      bats_js_listen_image_error: batsJsListenImageError,\n")
+  val () = emit_js_import_pair(b, "      bats_js_media_play_available: batsJsMediaPlayAvailable,\n",
+    "      bats_js_listen_media_play: batsJsListenMediaPlay,\n")
+  val () = emit_js_imports_book(b)
+  val () = emit_js_imports_external_outside(b)
+  val () = emit_js_imports_outside_answer(b)
+  val () = emit_js_import_pair(b, "      bats_js_fonts_families_available: batsJsFontsFamiliesAvailable,\n",
+    "      bats_js_listen_fonts_families: batsJsListenFontsFamilies,\n")
+  val () = emit_js_imports_store_file(b)
+  val () = emit_js_imports_platform_tail(b)
+  val () = emit_js_loadwasm_close(b)
+in end
+
 fn _emit_9 {n:nat | n + 10298 <= $B.BUILDER_CAP}
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 10298] $B.builder(m)): void = let
   val () = emit_js_imports(b)
@@ -3432,3 +3632,9 @@ implement emit_js_all_fonts_families(b) = let
   val () = _emit_second_half_shared(b)
   val () = _emit_11_fonts_families(b)
 in _emit_9_fonts_families(b) end
+
+implement emit_js_all_store_file(b) = let
+  val () = _emit_first_half(b)
+  val () = _emit_second_half_shared(b)
+  val () = _emit_11_store_file(b)
+in _emit_9_store_file(b) end
