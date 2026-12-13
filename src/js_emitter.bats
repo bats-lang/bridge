@@ -58,8 +58,8 @@ staload "./book_js.bats"
 (* The bridge with the kv store (kv.bats, bridge#330; keyword: kv): the store
    files form's JS plus the key listing and its import. The forms before it
    are kept beside it *)
-#pub fun emit_js_all_kv {n:nat | n + 156279 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 156279] $B.builder(m)): void
+#pub fun emit_js_all_kv {n:nat | n + 158279 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 158279] $B.builder(m)): void
 
 (* ============================================================
    Per-concept JS emitters
@@ -3035,49 +3035,94 @@ fn emit_js_imports_store_file {n:nat | n + 450 <= $B.BUILDER_CAP}
 in end
 
 (* Keys of the store files (kv.bats; keyword: kv) *)
-fn emit_js_kv {n:nat | n + 2200 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 2200] $B.builder(m)): void = let
+fn emit_js_kv {n:nat | n + 4100 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 4100] $B.builder(m)): void = let
   val () = $B.bput(b,"\n")
-  val () = $B.bput(b,"  // Keys of the store files (kv.bats, keyword: kv): the names in store/ that\n")
-  val () = $B.bput(b,"  // are an escaped key (A-Z, a-z, 0-9, '_', '-' and %XX, which storeName\n")
-  val () = $B.bput(b,"  // writes), each decoded and kept when it starts with the prefix, as a u16\n")
-  val () = $B.bput(b,"  // little-endian length and the key's bytes (idb_list_keys's layout). A name\n")
-  val () = $B.bput(b,"  // that is no escaped key (a temporary file, a stranger) is not a key. The\n")
-  val () = $B.bput(b,"  // keys' blob (positive), 0 none (no store/ or no key with the prefix), -1 no\n")
-  val () = $B.bput(b,"  // plugin here, -3 the plugin rejected a call, -4 something threw\n")
+  val () = $B.bput(b,"  // The store's keys (kv.bats, keyword: kv): the names in store/ that are an\n")
+  val () = $B.bput(b,"  // escaped key (A-Z, a-z, 0-9, '_', '-' and %XX, which storeName writes),\n")
+  val () = $B.bput(b,"  // each decoded and kept when it starts with the prefix, in the order of\n")
+  val () = $B.bput(b,"  // the keys' bytes. A name that is no escaped key (a temporary file, a\n")
+  val () = $B.bput(b,"  // stranger) is not a key. The calls are made through the store's queue,\n")
+  val () = $B.bput(b,"  // so they see the writes made before them whole\n")
+  val () = $B.bput(b,"  const kvEntries = (fs, prefix, reading) => storeHas(fs, '', 'store', reading).then(reading(d => !d ? [] :\n")
+  val () = $B.bput(b,"    fs.readdir({ path: 'store', directory: 'DATA' }).then(reading(r => {\n")
+  val () = $B.bput(b,"      const found = [];\n")
+  val () = $B.bput(b,"      for (const f of (r && r.files || [])) {\n")
+  val () = $B.bput(b,"        const name = f && typeof f === 'object' ? f.name : f;\n")
+  val () = $B.bput(b,"        if (typeof name !== 'string' || !/^([A-Za-z0-9_-]|%[0-9A-F]{2})+$/.test(name)) continue;\n")
+  val () = $B.bput(b,"        const key = Uint8Array.from(name.replace(/%([0-9A-F]{2})/g, (m, h) => String.fromCharCode(parseInt(h, 16))), c => c.charCodeAt(0));\n")
+  val () = $B.bput(b,"        if (key.length > 65535 || key.length < prefix.length || !prefix.every((b, i) => key[i] === b)) continue;\n")
+  val () = $B.bput(b,"        found.push({ name, key });\n")
+  val () = $B.bput(b,"      }\n")
+  val () = $B.bput(b,"      return found.sort((a, b) => {\n")
+  val () = $B.bput(b,"        for (let i = 0; i < Math.min(a.key.length, b.key.length); i++) if (a.key[i] !== b.key[i]) return a.key[i] - b.key[i];\n")
+  val () = $B.bput(b,"        return a.key.length - b.key.length;\n")
+  val () = $B.bput(b,"      });\n")
+  val () = $B.bput(b,"    }))));\n")
+  val () = $B.bput(b,"  // the entries as one blob: for each, a u16 little-endian key length and the\n")
+  val () = $B.bput(b,"  // key, and (values) a u32 little-endian value length and the value\n")
+  val () = $B.bput(b,"  const kvPack = (found, values) => {\n")
+  val () = $B.bput(b,"    const size = found.reduce((n, e, i) => n + 2 + e.key.length + (values ? 4 + values[i].length : 0), 0);\n")
+  val () = $B.bput(b,"    const out = new Uint8Array(size);\n")
+  val () = $B.bput(b,"    let at = 0;\n")
+  val () = $B.bput(b,"    found.forEach((e, i) => {\n")
+  val () = $B.bput(b,"      out[at] = e.key.length & 255; out[at + 1] = e.key.length >> 8; out.set(e.key, at + 2); at += 2 + e.key.length;\n")
+  val () = $B.bput(b,"      if (values) {\n")
+  val () = $B.bput(b,"        const v = values[i], n = v.length;\n")
+  val () = $B.bput(b,"        out[at] = n & 255; out[at + 1] = (n >> 8) & 255; out[at + 2] = (n >> 16) & 255; out[at + 3] = (n >>> 24) & 255;\n")
+  val () = $B.bput(b,"        out.set(v, at + 4); at += 4 + n;\n")
+  val () = $B.bput(b,"      }\n")
+  val () = $B.bput(b,"    });\n")
+  val () = $B.bput(b,"    return pendBlob(out);\n")
+  val () = $B.bput(b,"  };\n")
+  val () = $B.bput(b,"  // the keys' blob (positive), 0 none (no store/ or no key with the prefix), -1\n")
+  val () = $B.bput(b,"  // no plugin here, -3 the plugin rejected a call, -4 something threw\n")
   val () = $B.bput(b,"  function batsJsKvKeys(pp, pl, id) {\n")
+  val () = $B.bput(b,"    if (!")
+  val () = put_plugin_call(b, PluginFilesystem())
+  val () = $B.bput(b,") return settle(id, -1);\n")
+  val () = $B.bput(b,"    let prefix;\n")
+  val () = $B.bput(b,"    try { prefix = readBytes(pp, pl); } catch (x) { return settle(id, storeSaid(id, x, -4)); }\n")
+  val () = $B.bput(b,"    storeEnter(() => kvKeysNow(prefix, id));\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  function kvKeysNow(prefix, id) {\n")
   val () = $B.bput(b,"    const fs = ")
   val () = put_plugin_call(b, PluginFilesystem())
   val () = $B.bput(b,";\n")
-  val () = $B.bput(b,"    if (!fs) return settle(id, -1);\n")
+  val () = $B.bput(b,"    let said = -3, p;\n")
+  val () = $B.bput(b,"    const reading = f => (...a) => { said = -4; const v = f(...a); said = -3; return v; };\n")
+  val () = $B.bput(b,"    try { p = kvEntries(fs, prefix, reading).then(reading(found => found.length ? kvPack(found, null) : 0)); }\n")
+  val () = $B.bput(b,"    catch (x) { return storeFinish(id, storeSaid(id, x, -4)); }\n")
+  val () = $B.bput(b,"    p.catch(x => storeSaid(id, x, said)).then(v => storeFinish(id, v));\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  // the same codes for the entries with their values\n")
+  val () = $B.bput(b,"  function batsJsKvPrefix(pp, pl, id) {\n")
+  val () = $B.bput(b,"    if (!")
+  val () = put_plugin_call(b, PluginFilesystem())
+  val () = $B.bput(b,") return settle(id, -1);\n")
+  val () = $B.bput(b,"    let prefix;\n")
+  val () = $B.bput(b,"    try { prefix = readBytes(pp, pl); } catch (x) { return settle(id, storeSaid(id, x, -4)); }\n")
+  val () = $B.bput(b,"    storeEnter(() => kvPrefixNow(prefix, id));\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  function kvPrefixNow(prefix, id) {\n")
+  val () = $B.bput(b,"    const fs = ")
+  val () = put_plugin_call(b, PluginFilesystem())
+  val () = $B.bput(b,";\n")
   val () = $B.bput(b,"    let said = -3, p;\n")
   val () = $B.bput(b,"    const reading = f => (...a) => { said = -4; const v = f(...a); said = -3; return v; };\n")
   val () = $B.bput(b,"    try {\n")
-  val () = $B.bput(b,"      const prefix = readBytes(pp, pl);\n")
-  val () = $B.bput(b,"      p = storeHas(fs, '', 'store', reading).then(reading(d => !d ? 0 :\n")
-  val () = $B.bput(b,"        fs.readdir({ path: 'store', directory: 'DATA' }).then(reading(r => {\n")
-  val () = $B.bput(b,"          const keys = [];\n")
-  val () = $B.bput(b,"          for (const f of (r && r.files || [])) {\n")
-  val () = $B.bput(b,"            const name = f && typeof f === 'object' ? f.name : f;\n")
-  val () = $B.bput(b,"            if (typeof name !== 'string' || !/^([A-Za-z0-9_-]|%[0-9A-F]{2})+$/.test(name)) continue;\n")
-  val () = $B.bput(b,"            const key = Uint8Array.from(name.replace(/%([0-9A-F]{2})/g, (m, h) => String.fromCharCode(parseInt(h, 16))), c => c.charCodeAt(0));\n")
-  val () = $B.bput(b,"            if (key.length > 65535 || key.length < prefix.length || !prefix.every((b, i) => key[i] === b)) continue;\n")
-  val () = $B.bput(b,"            keys.push(key);\n")
-  val () = $B.bput(b,"          }\n")
-  val () = $B.bput(b,"          if (!keys.length) return 0;\n")
-  val () = $B.bput(b,"          const out = new Uint8Array(keys.reduce((n, k) => n + 2 + k.length, 0));\n")
-  val () = $B.bput(b,"          let at = 0;\n")
-  val () = $B.bput(b,"          for (const k of keys) { out[at] = k.length & 255; out[at + 1] = k.length >> 8; out.set(k, at + 2); at += 2 + k.length; }\n")
-  val () = $B.bput(b,"          return pendBlob(out);\n")
-  val () = $B.bput(b,"        }))));\n")
-  val () = $B.bput(b,"    } catch (x) { return settle(id, storeSaid(id, x, -4)); }\n")
-  val () = $B.bput(b,"    p.catch(x => storeSaid(id, x, said)).then(v => instance.exports.bats_on_permission_result(id, v));\n")
+  val () = $B.bput(b,"      p = kvEntries(fs, prefix, reading).then(reading(found => !found.length ? 0 :\n")
+  val () = $B.bput(b,"        Promise.all(found.map(e => fs.readFile({ path: 'store/' + e.name, directory: 'DATA' }))).then(reading(rs =>\n")
+  val () = $B.bput(b,"          kvPack(found, rs.map(r => Uint8Array.from(atob(r.data), c => c.charCodeAt(0))))))));\n")
+  val () = $B.bput(b,"    } catch (x) { return storeFinish(id, storeSaid(id, x, -4)); }\n")
+  val () = $B.bput(b,"    p.catch(x => storeSaid(id, x, said)).then(v => storeFinish(id, v));\n")
   val () = $B.bput(b,"  }\n")
 in end
 
-fn emit_js_imports_kv {n:nat | n + 100 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 100] $B.builder(m)): void = let
+fn emit_js_imports_kv {n:nat | n + 200 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 200] $B.builder(m)): void = let
   val () = $B.bput(b,"      bats_js_kv_keys: batsJsKvKeys,\n")
+  val () = $B.bput(b,"      bats_js_kv_prefix: batsJsKvPrefix,\n")
 in end
 
 (* The platform's own words: the engine, the operating system and the app
@@ -3519,8 +3564,8 @@ fn _emit_9_store_file {n:nat | n + 12487 <= $B.BUILDER_CAP}
   val () = emit_js_loadwasm_close(b)
 in end
 
-fn _emit_11_kv {n:nat | n + 71542 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 71542] $B.builder(m)): void = let
+fn _emit_11_kv {n:nat | n + 73442 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 73442] $B.builder(m)): void = let
   val () = _emit_11_head(b)
   val () = emit_js_platform(b)
   val () = emit_js_image_error(b)
@@ -3532,8 +3577,8 @@ fn _emit_11_kv {n:nat | n + 71542 <= $B.BUILDER_CAP}
   val () = emit_js_book(b)
 in emit_js_speech(b) end
 
-fn _emit_9_kv {n:nat | n + 12587 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 12587] $B.builder(m)): void = let
+fn _emit_9_kv {n:nat | n + 12687 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 12687] $B.builder(m)): void = let
   val () = emit_js_imports(b)
   val () = emit_js_imports_platform_head(b)
   val () = emit_js_imports_platform_atom(b)

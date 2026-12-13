@@ -16,8 +16,8 @@
    promise's dispose.
 
    This is the first step (bridge#330): put, get, delete and the key
-   listing. The prefix read, the batch and the update are bridge#331 to
-   bridge#333; they stay in idb until then. *)
+   listing. The prefix read is bridge#331; the batch and the update are
+   bridge#332 and bridge#333, and stay in idb until then. *)
 
 #include "share/atspre_staload.hats"
 staload "./decompress.bats"
@@ -89,6 +89,16 @@ staload "./app.bats"
   : {lb:agz}{n:nat}
   (!$A.borrow(byte, lb, n), int n) -> $P.promise(kv_lookup, $P.Chained)
 
+(* Every entry whose key starts with the prefix (an empty prefix: every
+   entry), in key order, KvFound as one blob (idb_get_prefix's layout): for
+   each entry a u16 little-endian key length, the key, a u32 little-endian
+   value length and the value; KvAbsent when there are none. In the app the
+   call runs after the calls before it (store_file.bats's queue), so it sees
+   every put and delete made before it, whole. *)
+#pub fun kv_get_prefix
+  : {lb:agz}{n:nat}
+  (!$A.borrow(byte, lb, n), int n) -> $P.promise(kv_lookup, $P.Chained)
+
 (* ============================================================
    WASM implementation
    ============================================================ *)
@@ -98,11 +108,15 @@ staload "./app.bats"
 $UNSAFE begin
 %{
 extern void bats_js_kv_keys(void*, int, int);
+extern void bats_js_kv_prefix(void*, int, int);
 extern int bats_js_store_file_text(int);
 %}
 extern fun _bats_js_kv_keys
   (key_prefix: ptr, key_prefix_len: int, resolver_id: int)
   : void = "mac#bats_js_kv_keys"
+extern fun _bats_js_kv_prefix
+  (key_prefix: ptr, key_prefix_len: int, resolver_id: int)
+  : void = "mac#bats_js_kv_prefix"
 extern fun _bats_js_store_file_text
   (resolver_id: int): int = "mac#bats_js_store_file_text"
 end
@@ -240,6 +254,19 @@ implement kv_list_keys{lb}{n}(key_prefix, key_prefix_len) =
   else
     $P.and_then<lookup><kv_lookup>(
       idb_list_keys(key_prefix, key_prefix_len), llam (l) =>
+      $P.ret<kv_lookup>(_of_idb_lookup(l)))
+
+implement kv_get_prefix{lb}{n}(key_prefix, key_prefix_len) =
+  if is_native_platform() then let
+    val @(p, r) = $P.create<Int>()
+    val id = $P.stash(r)
+    val () = _bats_js_kv_prefix(
+      $UNSAFE begin $UNSAFE.castvwtp1{ptr}(key_prefix) end, key_prefix_len, id)
+  in $P.and_then<Int><kv_lookup>(p, llam (code) =>
+    $P.ret<kv_lookup>(_of_keys(code, id))) end
+  else
+    $P.and_then<lookup><kv_lookup>(
+      idb_get_prefix(key_prefix, key_prefix_len), llam (l) =>
       $P.ret<kv_lookup>(_of_idb_lookup(l)))
 
 end (* #target wasm *)

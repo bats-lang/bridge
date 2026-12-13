@@ -82,6 +82,34 @@ fn taken_stored {n:pos | n < 256} (label: string n, a: $KV.kv_stored): void =
   | ~$KV.KvWriteUnexpected(code) => let val () = say(label) in
     (if code = 9 then say("not stored: unexpected code 9") else say("not stored: unexpected other code")) end
 
+fn t2 (): void = let
+  val @(kz, kb) = lit("k")
+  val @(vz, vb) = lit("three")
+  val p1 = $KV.kv_put(kb, 1, vb, 5)
+  val p2 = $KV.kv_get_prefix(kb, 1)
+  val () = rel(vz, vb)
+  val () = rel(kz, kb)
+  val () = $P.finish<$KV.kv_stored>(p1, llam (a) => taken_stored("put at once", a))
+in $P.finish<$KV.kv_lookup>(p2, llam (a) => taken_lookup("prefix at once", a)) end
+
+fn t1 (): void = let
+  val @(kz, kb) = lit("x")
+  val @(left, right) = $A.borrow_split<byte>(kz, kb, 0)
+  val p = $KV.kv_get_prefix(left, 0)
+  val () = $A.drop<byte>(kz, $A.borrow_join<byte>(kz, left, right))
+  val () = $A.free<byte>($A.thaw<byte>(kz))
+in $P.finish<$KV.kv_lookup>(p, llam (a) => let
+    val () = taken_lookup("prefix all", a)
+  in t2() end) end
+
+fn t0 (): void = let
+  val @(kz, kb) = lit("k")
+  val p = $KV.kv_get_prefix(kb, 1)
+  val () = rel(kz, kb)
+in $P.finish<$KV.kv_lookup>(p, llam (a) => let
+    val () = taken_lookup("prefix k", a)
+  in t1() end) end
+
 fn s12 (): void = let
   val @(kz, kb) = lit("x")
   val @(left, right) = $A.borrow_split<byte>(kz, kb, 0)
@@ -90,7 +118,7 @@ fn s12 (): void = let
   val () = $A.free<byte>($A.thaw<byte>(kz))
 in $P.finish<$KV.kv_lookup>(p, llam (a) => let
     val () = taken_lookup("keys all", a)
-  in () end) end
+  in t0() end) end
 
 fn s11 (): void = let
   val @(kz, kb) = lit("a b")

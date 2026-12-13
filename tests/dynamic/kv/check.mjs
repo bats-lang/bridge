@@ -17,7 +17,7 @@ import { tmpdir } from 'node:os';
 const src = readFileSync('dist/bridge.js', 'utf-8');
 const BOOT = "\nconst root = document.getElementById('bats-root');";
 if (src.lastIndexOf(BOOT) < 0) throw new Error('bridge.js: boot code not found');
-console.log(`bridge.js within the bound of produce_bridge_app_kv: ${Buffer.byteLength(src) <= 158279}`);
+console.log(`bridge.js within the bound of produce_bridge_app_kv: ${Buffer.byteLength(src) <= 160279}`);
 
 // The bridge.js with the first `from` after `anchor` replaced by `to`
 const rewrite = (anchor, from, to) => {
@@ -114,5 +114,6 @@ await play('the app: the read rejects', { readFile: () => Promise.reject(clean(n
 await play('the app: a file that holds nothing', { readFile: () => Promise.resolve({ data: '' }) });
 await play('the app: the delete rejects', { deleteFile: () => Promise.reject(clean(new Error('busy'))) });
 await play('a browser whose IndexedDB cannot be opened', { browser: true, indexedDB: { open() { throw clean(new Error('no database')); } } });
+await play('the app: a prefix read rejects', { readFile: () => Promise.reject(clean(new Error('unreadable'))) });
 await play('a code JS never gives for the keys', { text: rewrite('function batsJsKvKeys(', 'return pendBlob(out);', 'return 9;') });
 console.log('done');
