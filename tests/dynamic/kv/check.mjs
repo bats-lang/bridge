@@ -115,5 +115,6 @@ await play('the app: a file that holds nothing', { readFile: () => Promise.resol
 await play('the app: the delete rejects', { deleteFile: () => Promise.reject(clean(new Error('busy'))) });
 await play('a browser whose IndexedDB cannot be opened', { browser: true, indexedDB: { open() { throw clean(new Error('no database')); } } });
 await play('the app: a prefix read rejects', { readFile: () => Promise.reject(clean(new Error('unreadable'))) });
-await play('a code JS never gives for the keys', { text: rewrite('function batsJsKvKeys(', 'return pendBlob(out);', 'return 9;') });
+await play('a code JS never gives for the keys', { text: rewrite('function kvKeysNow(', 'found.length ? kvPack(found, null) : 0', '9') });
+await play('a code JS never gives for the prefix', { text: rewrite('function kvPrefixNow(', '!found.length ? 0 :', '9 ||') });
 console.log('done');
