@@ -216,11 +216,11 @@ end (* #target wasm *)
 (* The bridge with the store files (store_file.bats, bridge#327): the outside
    answer form's JS plus the store files section, so the bound is larger
    again. The forms before it are kept beside it *)
-#pub fun produce_bridge_store_file {n:nat | n + 152479 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 152479] $B.builder(m)): void
+#pub fun produce_bridge_store_file {n:nat | n + 153979 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 153979] $B.builder(m)): void
 
-#pub fun produce_bridge_app_store_file {nw:nat | nw < 200}{nr:nat | nr < 100}{n:nat | n + 154479 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 154479] $B.builder(m),
+#pub fun produce_bridge_app_store_file {nw:nat | nw < 200}{nr:nat | nr < 100}{n:nat | n + 155979 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 155979] $B.builder(m),
    wasm_name: string nw, root_id: string nr): void
 
 (* The service worker: the shell is cached when it is installed, and
