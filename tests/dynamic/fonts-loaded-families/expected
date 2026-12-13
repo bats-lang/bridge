@@ -1,0 +1,63 @@
+bridge.js within the bound of produce_bridge_app_fonts_families: true
+bridge.js has the fonts families atom beside the old one: true
+== the documented events
+app: available
+-- every documented status
+app: loaded
+app: Noto Serif
+app: error
+app: Missing
+app: loading
+app: Slow
+app: unloaded
+app: Idle
+-- a non-ASCII and an empty family
+app: loaded
+app: Café
+app: loaded
+app: (none)
+-- an undocumented status, an empty one, a null one and a numeric family
+app: unexpected status
+app: weird
+app: Odd
+app: unexpected status
+app: (none)
+app: Odd
+app: unexpected status
+app: null
+app: 42
+-- the event has no fontfaces
+app: no fontfaces
+-- the event lists no face
+app: no face
+-- reading the faces throws
+app: unreadable
+app: TypeError
+-- reading a face throws
+app: loaded
+app: Before
+app: unreadable
+app: RangeError
+app: loaded
+app: After
+-- a loadingerror is not a load done
+== a code JS never gives
+app: available
+-- a face
+app: unexpected code 9
+app: Noto Serif
+== a code 5 with too few bytes
+app: available
+-- a family of three bytes
+app: unexpected code 5
+app: abc
+== a code 5 whose length runs past the bytes
+app: available
+-- a family of four bytes
+app: unexpected code 5
+app: abcd
+== no bytes at all
+app: available
+-- a face
+app: nothing
+done
