@@ -114,7 +114,7 @@ print('a browser: IndexedDB', browser);
 const whole = await play({ files: seeded() });
 print('the app: a whole run', whole);
 const empty = await play({});
-console.log(`== the app over no files keeps what a browser keeps: ${between(empty.lines, 'state after', 'empty put') === between(browser.lines, 'state after', 'empty put')}`);
+console.log(`== the app over no files keeps what a browser keeps: ${between(empty.lines, 'state after', 'not a batch') === between(browser.lines, 'state after', 'not a batch')}`);
 
 const absent = between(whole.lines, 'state before', 'write all');
 const applied = between(whole.lines, 'state after', 'not a batch');
@@ -135,6 +135,6 @@ const bad = seeded(); bad.set('store/journal.batch', b64('xyz'));
 print('the app: a journal that is no batch', await play({ files: bad }));
 // A journal left by a call that died after its rename is replayed by a read
 const left = seeded();
-await play({ files: left, budget: 7 });
-console.log(`== the journal after the app stopped at 7: ${left.has('store/journal.batch')}`);
+await play({ files: left, budget: 14 });
+console.log(`== the journal is there after the app stopped at 14: ${left.has('store/journal.batch')}; its put of a is ${left.get('store/a') === b64('new-a') ? 'applied' : 'not yet'}`);
 console.log('done');
