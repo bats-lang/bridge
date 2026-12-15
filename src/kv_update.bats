@@ -58,13 +58,6 @@ staload "./app.bats"
   (!$A.borrow(byte, lk, nk), int nk,
    (kv_lookup) -<lincloptr1> kv_writeback) -> $P.promise(kv_updated, $P.Chained)
 
-(* An update's JS has read the key and the closure is run now, with the read's code
-   (store_file's: a blob's handle, 0 nothing there, or a negative code; -9 frees
-   the closure without running it); the bytes it answers are handed back to JS
-   (bats_js_kv_update_write, bats_js_kv_update_batch) before this returns *)
-#pub fun on_kv_update_apply
-  (resolver_id: int, code: Int): void = "ext#bats_kv_update_apply"
-
 (* ============================================================
    WASM implementation
    ============================================================ *)
@@ -74,20 +67,16 @@ staload "./app.bats"
 $UNSAFE begin
 %{
 extern void bats_js_kv_update(void*, int, int);
-extern void bats_js_kv_update_write(int, void*, int);
-extern void bats_js_kv_update_batch(int, void*, int);
+extern void bats_js_kv_update_finish(int, int, void*, int, int);
 extern void bats_idb_update_hold(int, void*);
 extern void *bats_idb_update_take(int);
 %}
 extern fun _bats_js_kv_update
   (key: ptr, key_len: int, resolver_id: int)
   : void = "mac#bats_js_kv_update"
-extern fun _bats_js_kv_update_write
-  (resolver_id: int, data: ptr, len: int)
-  : void = "mac#bats_js_kv_update_write"
-extern fun _bats_js_kv_update_batch
-  (resolver_id: int, data: ptr, len: int)
-  : void = "mac#bats_js_kv_update_batch"
+extern fun _bats_js_kv_update_finish
+  (resolver_id: int, kind: int, data: ptr, len: int, end_id: int)
+  : void = "mac#bats_js_kv_update_finish"
 extern fun _kv_update_hold
   (resolver_id: int, closure: ptr): void = "mac#bats_idb_update_hold"
 extern fun _kv_update_take
@@ -129,41 +118,6 @@ fn _kv_readable (found: !kv_lookup): bool =
   | KvAbsent() => true
   | KvUnreadable(_) => false
 
-(* Runs the closure held under the id, once, with the read's code: what it
-   answers is handed to JS when the read was good, and freed either way; the
-   closure is freed. Code -9: the closure is freed and not run *)
-fn _kv_update_run (id: int, code: Int): void = let
-  val held = _kv_update_take(id)
-in
-  if ptr_isnot_null(held) then let
-    val decide = $UNSAFE begin
-      $UNSAFE.castvwtp0{(kv_lookup) -<lincloptr1> kv_writeback}(held) end
-  in
-    if code = ~9 then
-      cloptr_free($UNSAFE begin $UNSAFE.castvwtp0{cloptr(void)}(decide) end)
-    else let
-      val answer = _of_file_code(code, id)
-      val readable = _kv_readable(answer)
-      val answered = decide(answer)
-      val () = cloptr_free($UNSAFE begin $UNSAFE.castvwtp0{cloptr(void)}(decide) end)
-    in
-      case+ answered of
-      | ~KvKeep() => ()
-      | ~KvWrite(data, len) => let
-          val () = if readable then _bats_js_kv_update_write(id,
-            $UNSAFE begin $UNSAFE.castvwtp1{ptr}(data) end, len)
-        in $A.free<byte>(data) end
-      | ~KvWriteBatch(data, len) => let
-          val () = if readable then _bats_js_kv_update_batch(id,
-            $UNSAFE begin $UNSAFE.castvwtp1{ptr}(data) end, len)
-        in $A.free<byte>(data) end
-    end
-  end
-  else ()
-end
-
-implement on_kv_update_apply(resolver_id, code) = _kv_update_run(resolver_id, code)
-
 (* JS's codes for an update's end: 1 the bytes were kept, 2 nothing was
    written, -101 to -104 the read failed with the code -1 to -4 (as the
    closure was told: no plugin, empty, rejected, threw), -2 to -6 a write
@@ -177,6 +131,45 @@ fn _of_updated (code: Int, resolver_id: int): kv_updated =
   else if code = ~104 then KvUpdateUnreadable(FileThrown(kv_call_text(resolver_id)))
   else if code <= ~2 && code >= ~6 then KvNotUpdated(kv_stored_of_batch_code(code, resolver_id))
   else KvNotUpdated(KvWriteUnexpected(code))
+
+(* The closure held under the id is run, once, with the read's code, and what it
+   answers is handed to JS with a promise of its own for the end (JS writes the
+   bytes, or only ends the update: it holds the store's queue until it does).
+   kind 0 nothing to write, 1 put these bytes, 2 apply this batch. Code -9: the
+   closure is freed and not run. JS reads the bytes before the call returns *)
+fn _kv_update_run (id: int, code: Int): $P.promise(kv_updated, $P.Chained) = let
+  val held = _kv_update_take(id)
+  val @(p, r) = $P.create<Int>()
+  val end_id = $P.stash(r)
+  val () =
+    if ptr_isnot_null(held) then let
+      val decide = $UNSAFE begin
+        $UNSAFE.castvwtp0{(kv_lookup) -<lincloptr1> kv_writeback}(held) end
+    in
+      if code = ~9 then let
+        val () = cloptr_free($UNSAFE begin $UNSAFE.castvwtp0{cloptr(void)}(decide) end)
+      in _bats_js_kv_update_finish(id, 0, the_null_ptr, 0, end_id) end
+      else let
+        val answer = _of_file_code(code, id)
+        val readable = _kv_readable(answer)
+        val answered = decide(answer)
+        val () = cloptr_free($UNSAFE begin $UNSAFE.castvwtp0{cloptr(void)}(decide) end)
+      in
+        case+ answered of
+        | ~KvKeep() => _bats_js_kv_update_finish(id, 0, the_null_ptr, 0, end_id)
+        | ~KvWrite(data, len) => let
+            val () = _bats_js_kv_update_finish(id, (if readable then 1 else 0),
+              $UNSAFE begin $UNSAFE.castvwtp1{ptr}(data) end, len, end_id)
+          in $A.free<byte>(data) end
+        | ~KvWriteBatch(data, len) => let
+            val () = _bats_js_kv_update_finish(id, (if readable then 2 else 0),
+              $UNSAFE begin $UNSAFE.castvwtp1{ptr}(data) end, len, end_id)
+          in $A.free<byte>(data) end
+      end
+    end
+    else _bats_js_kv_update_finish(id, 0, the_null_ptr, 0, end_id)
+in $P.and_then<Int><kv_updated>(p, llam (c2) =>
+  $P.ret<kv_updated>(_of_updated(c2, end_id))) end
 
 fn _idb_writeback (w: kv_writeback): writeback =
   case+ w of
@@ -202,8 +195,7 @@ implement kv_update{lk}{nk}(key, key_len, decide) =
     val () = _kv_update_hold(id, $UNSAFE begin $UNSAFE.castvwtp0{ptr}(decide) end)
     val () = _bats_js_kv_update(
       $UNSAFE begin $UNSAFE.castvwtp1{ptr}(key) end, key_len, id)
-  in $P.and_then<Int><kv_updated>(p, llam (code) =>
-    $P.ret<kv_updated>(_of_updated(code, id))) end
+  in $P.and_then<Int><kv_updated>(p, llam (code) => _kv_update_run(id, code)) end
   else
     $P.and_then<updated><kv_updated>(
       idb_update(key, key_len, llam (l) => let

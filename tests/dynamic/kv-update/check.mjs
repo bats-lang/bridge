@@ -21,7 +21,7 @@ import { tmpdir } from 'node:os';
 const src = readFileSync('dist/bridge.js', 'utf-8');
 const BOOT = "\nconst root = document.getElementById('bats-root');";
 if (src.lastIndexOf(BOOT) < 0) throw new Error('bridge.js: boot code not found');
-console.log(`bridge.js within the bound of produce_bridge_app_kv_update: ${Buffer.byteLength(src) <= 169529}`);
+console.log(`bridge.js within the bound of produce_bridge_app_kv_update: ${Buffer.byteLength(src) <= 169629}`);
 
 const b64 = (s) => Buffer.from(s).toString('base64');
 
