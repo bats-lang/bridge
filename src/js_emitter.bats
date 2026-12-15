@@ -65,8 +65,8 @@ staload "./book_js.bats"
 (* The bridge with the kv store (kv.bats, bridge#330; keyword: kv): the store
    files form's JS plus the key listing and its import. The forms before it
    are kept beside it *)
-#pub fun emit_js_all_kv {n:nat | n + 160529 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 160529] $B.builder(m)): void
+#pub fun emit_js_all_kv {n:nat | n + 164229 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 164229] $B.builder(m)): void
 
 (* ============================================================
    Per-concept JS emitters
@@ -3042,8 +3042,8 @@ fn emit_js_imports_store_file {n:nat | n + 450 <= $B.BUILDER_CAP}
 in end
 
 (* Keys of the store files (kv.bats; keyword: kv) *)
-fn emit_js_kv {n:nat | n + 4100 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 4100] $B.builder(m)): void = let
+fn emit_js_kv {n:nat | n + 7700 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 7700] $B.builder(m)): void = let
   val () = $B.bput(b,"\n")
   val () = $B.bput(b,"  // The store's keys (kv.bats, keyword: kv): the names in store/ that are an\n")
   val () = $B.bput(b,"  // escaped key (A-Z, a-z, 0-9, '_', '-' and %XX, which storeName writes),\n")
@@ -3124,12 +3124,76 @@ fn emit_js_kv {n:nat | n + 4100 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"    } catch (x) { return storeFinish(id, storeSaid(id, x, -4)); }\n")
   val () = $B.bput(b,"    p.catch(x => storeSaid(id, x, said)).then(v => storeFinish(id, v));\n")
   val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  // Batch (keyword: kv-journal, bridge#332): files have no transaction across\n")
+  val () = $B.bput(b,"  // files, so a batch is written whole as ONE file first, store/journal.batch\n")
+  val () = $B.bput(b,"  // (by rename: it is there whole or not at all), its operations are applied\n")
+  val () = $B.bput(b,"  // one by one (a put of the same bytes and a delete of a key that is not\n")
+  val () = $B.bput(b,"  // there can be repeated), and the journal is deleted. A journal that is\n")
+  val () = $B.bput(b,"  // there is replayed first, by every batch and before the first call of a\n")
+  val () = $B.bput(b,"  // page, so a batch ends entirely applied or entirely absent. The name has a\n")
+  val () = $B.bput(b,"  // '.', so it is not a key (kvEntries). A step that failed is [code, what]\n")
+  val () = $B.bput(b,"  const kvJournal = 'journal.batch';\n")
+  val () = $B.bput(b,"  const kvFilesystem = () => ")
+  val () = put_plugin_call(b, PluginFilesystem())
+  val () = $B.bput(b,";\n")
+  val () = $B.bput(b,"  const kvCall = (code, call) => {\n")
+  val () = $B.bput(b,"    let p;\n")
+  val () = $B.bput(b,"    try { p = call(); } catch (x) { return Promise.reject([-3, x]); }\n")
+  val () = $B.bput(b,"    return Promise.resolve(p).catch(x => { throw [code, x]; });\n")
+  val () = $B.bput(b,"  };\n")
+  val () = $B.bput(b,"  const kvSaid = (id, e) => Array.isArray(e) ? (e[0] > -5 ? storeSaid(id, e[1], e[0]) : e[0]) : storeSaid(id, e, -3);\n")
+  val () = $B.bput(b,"  const kvFile = (fs, name, bytes) => {\n")
+  val () = $B.bput(b,"    const to = 'store/' + name, from = to + '.tmp';\n")
+  val () = $B.bput(b,"    return kvCall(-2, () => fs.writeFile({ path: from, data: base64(bytes), directory: 'DATA', recursive: true }))\n")
+  val () = $B.bput(b,"      .then(() => kvCall(-4, () => fs.rename({ from, to, directory: 'DATA', toDirectory: 'DATA' })));\n")
+  val () = $B.bput(b,"  };\n")
+  val () = $B.bput(b,"  const kvThere = (fs, name) => kvCall(-2, () => storeHas(fs, '', 'store', f => f))\n")
+  val () = $B.bput(b,"    .then(d => d && kvCall(-2, () => storeHas(fs, 'store', name, f => f)));\n")
+  val () = $B.bput(b,"  const kvRemove = (fs, name) => kvThere(fs, name)\n")
+  val () = $B.bput(b,"    .then(there => there && kvCall(-2, () => fs.deleteFile({ path: 'store/' + name, directory: 'DATA' })));\n")
+  val () = $B.bput(b,"  const kvRun = (fs, ops) => ops.reduce((p, o) => p.then(() => {\n")
+  val () = $B.bput(b,"    const name = storeName(utf8.encode(o.key));\n")
+  val () = $B.bput(b,"    return o.op === 1 ? kvFile(fs, name, o.value) : kvRemove(fs, name);\n")
+  val () = $B.bput(b,"  }), Promise.resolve()).then(() => kvRemove(fs, kvJournal));\n")
+  val () = $B.bput(b,"  const kvReplay = fs => kvThere(fs, kvJournal).then(there => !there ? 0 :\n")
+  val () = $B.bput(b,"    kvCall(-2, () => fs.readFile({ path: 'store/' + kvJournal, directory: 'DATA' })).then(r => {\n")
+  val () = $B.bput(b,"      const ops = idbBatch(Uint8Array.from(atob(r.data), c => c.charCodeAt(0)));\n")
+  val () = $B.bput(b,"      if (ops === null) throw [-6];\n")
+  val () = $B.bput(b,"      return kvRun(fs, ops);\n")
+  val () = $B.bput(b,"    }));\n")
+  val () = $B.bput(b,"  // before the first call of a page that has a plugin, a journal left by a\n")
+  val () = $B.bput(b,"  // page that died is replayed (a failed replay is tried again at the next call)\n")
+  val () = $B.bput(b,"  let kvChecked = false;\n")
+  val () = $B.bput(b,"  const kvNextPlain = storeNext;\n")
+  val () = $B.bput(b,"  storeNext = function () {\n")
+  val () = $B.bput(b,"    const fs = kvFilesystem();\n")
+  val () = $B.bput(b,"    if (kvChecked || !fs || !storeWaiting.length) return kvNextPlain();\n")
+  val () = $B.bput(b,"    kvChecked = true;\n")
+  val () = $B.bput(b,"    storeBusy = true;\n")
+  val () = $B.bput(b,"    kvReplay(fs).catch(() => { kvChecked = false; }).then(kvNextPlain);\n")
+  val () = $B.bput(b,"  };\n")
+  val () = $B.bput(b,"  // 1 applied, 0 no plugin here, -2 the plugin rejected a call, -3 something\n")
+  val () = $B.bput(b,"  // threw, -4 a rename was rejected, -5 the bytes are no batch (or a put holds\n")
+  val () = $B.bput(b,"  // no bytes, which a file could not give back), -6 the journal is no batch\n")
+  val () = $B.bput(b,"  function batsJsKvWriteAll(bp, bl, id) {\n")
+  val () = $B.bput(b,"    if (!kvFilesystem()) return settle(id, 0);\n")
+  val () = $B.bput(b,"    let bytes, ops;\n")
+  val () = $B.bput(b,"    try { bytes = readBytes(bp, bl); ops = idbBatch(bytes); } catch (x) { return settle(id, storeSaid(id, x, -3)); }\n")
+  val () = $B.bput(b,"    if (ops === null || ops.some(o => o.op === 1 && !o.value.length)) return settle(id, -5);\n")
+  val () = $B.bput(b,"    storeEnter(() => kvWriteAllNow(bytes, ops, id));\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  function kvWriteAllNow(bytes, ops, id) {\n")
+  val () = $B.bput(b,"    const fs = kvFilesystem();\n")
+  val () = $B.bput(b,"    kvReplay(fs).then(() => ops.length ? kvFile(fs, kvJournal, bytes).then(() => kvRun(fs, ops)) : 0)\n")
+  val () = $B.bput(b,"      .then(() => 1, e => kvSaid(id, e)).then(v => storeFinish(id, v));\n")
+  val () = $B.bput(b,"  }\n")
 in end
 
-fn emit_js_imports_kv {n:nat | n + 200 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 200] $B.builder(m)): void = let
+fn emit_js_imports_kv {n:nat | n + 300 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 300] $B.builder(m)): void = let
   val () = $B.bput(b,"      bats_js_kv_keys: batsJsKvKeys,\n")
   val () = $B.bput(b,"      bats_js_kv_prefix: batsJsKvPrefix,\n")
+  val () = $B.bput(b,"      bats_js_kv_write_all: batsJsKvWriteAll,\n")
 in end
 
 (* The platform's own words: the engine, the operating system and the app
@@ -3647,8 +3711,8 @@ fn _emit_9_store_file {n:nat | n + 12637 <= $B.BUILDER_CAP}
   val () = emit_js_loadwasm_close(b)
 in end
 
-fn _emit_11_kv {n:nat | n + 75542 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 75542] $B.builder(m)): void = let
+fn _emit_11_kv {n:nat | n + 79142 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 79142] $B.builder(m)): void = let
   val () = _emit_11_head(b)
   val () = emit_js_platform(b)
   val () = emit_js_image_error(b)
@@ -3662,8 +3726,8 @@ fn _emit_11_kv {n:nat | n + 75542 <= $B.BUILDER_CAP}
   val () = emit_js_book(b)
 in emit_js_speech(b) end
 
-fn _emit_9_kv {n:nat | n + 12837 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 12837] $B.builder(m)): void = let
+fn _emit_9_kv {n:nat | n + 12937 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 12937] $B.builder(m)): void = let
   val () = emit_js_imports(b)
   val () = emit_js_imports_platform_head(b)
   val () = emit_js_imports_platform_atom(b)

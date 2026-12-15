@@ -16,8 +16,8 @@
    promise's dispose.
 
    This is the first step (bridge#330): put, get, delete and the key
-   listing. The prefix read is bridge#331; the batch and the update are
-   bridge#332 and bridge#333, and stay in idb until then. *)
+   listing. The prefix read is bridge#331 and the batch bridge#332; the update
+   is bridge#333, and stays in idb until then. *)
 
 #include "share/atspre_staload.hats"
 staload "./decompress.bats"
@@ -60,6 +60,8 @@ staload "./app.bats"
   | KvWriteRejected of $R.option([n:nat] dblob(n))        (* the plugin rejected the write or the delete *)
   | KvRenameRejected of $R.option([n:nat] dblob(n))       (* the file is written whole, the rename over the old one was rejected *)
   | KvWriteThrown of $R.option([n:nat] dblob(n))          (* something threw *)
+  | KvBatchMalformed                                      (* write_all: the bytes are no batch, or a put holds no bytes in the app; nothing was written *)
+  | KvJournalMalformed                                    (* write_all: the journal a call left is no batch; nothing was written *)
   | KvWriteUnexpected of Int                              (* a code JS never gives *)
 
 #pub fun kv_cause_free (cause: kv_cause): void
@@ -99,6 +101,22 @@ staload "./app.bats"
   : {lb:agz}{n:nat}
   (!$A.borrow(byte, lb, n), int n) -> $P.promise(kv_lookup, $P.Chained)
 
+(* Applies a batch of operations as one, in the layout of idb_write_all (a u8
+   operation, 1 put or 2 delete, a u16le key length that is not 0, the key,
+   and for a put a u32le value length and the value). In a browser it is
+   idb_write_all, one transaction. In the app files have no transaction across
+   files (keyword: kv-journal): the batch is written whole as one file,
+   store/journal.batch, by rename, its operations are applied one by one
+   (a put of the same bytes and a delete of a key that is not there can be
+   repeated), and the journal is deleted. A journal that is there (the app
+   died between) is replayed first, by every batch and before the first call
+   of a page, so the batch ends entirely applied or entirely absent. A batch
+   of no bytes is KvStored; bytes that are no batch are KvBatchMalformed (the
+   app also refuses a put of no bytes, which it could not read back). *)
+#pub fun kv_write_all
+  : {lb:agz}{n:nat}
+  (!$A.borrow(byte, lb, n), int n) -> $P.promise(kv_stored, $P.Chained)
+
 (* ============================================================
    WASM implementation
    ============================================================ *)
@@ -109,6 +127,7 @@ $UNSAFE begin
 %{
 extern void bats_js_kv_keys(void*, int, int);
 extern void bats_js_kv_prefix(void*, int, int);
+extern void bats_js_kv_write_all(void*, int, int);
 extern int bats_js_store_file_text(int);
 %}
 extern fun _bats_js_kv_keys
@@ -117,6 +136,9 @@ extern fun _bats_js_kv_keys
 extern fun _bats_js_kv_prefix
   (key_prefix: ptr, key_prefix_len: int, resolver_id: int)
   : void = "mac#bats_js_kv_prefix"
+extern fun _bats_js_kv_write_all
+  (batch: ptr, batch_len: int, resolver_id: int)
+  : void = "mac#bats_js_kv_write_all"
 extern fun _bats_js_store_file_text
   (resolver_id: int): int = "mac#bats_js_store_file_text"
 end
@@ -158,6 +180,8 @@ implement $P.dispose<kv_stored>(stored) =
   | ~KvWriteRejected(t) => _free_text(t)
   | ~KvRenameRejected(t) => _free_text(t)
   | ~KvWriteThrown(t) => _free_text(t)
+  | ~KvBatchMalformed() => ()
+  | ~KvJournalMalformed() => ()
   | ~KvWriteUnexpected(_) => ()
 
 (* The app's answers, as kv's *)
@@ -212,6 +236,19 @@ fn _of_keys (code: Int, resolver_id: int): kv_lookup =
   else if code = ~3 then KvUnreadable(FileRejected(store_file_text(resolver_id)))
   else if code = ~4 then KvUnreadable(FileThrown(store_file_text(resolver_id)))
   else KvUnreadable(FileUnexpected(code))
+
+(* JS's codes for a batch: 1 applied, 0 no plugin here, -2 the plugin rejected
+   a call, -3 something threw, -4 a rename was rejected (the text kept by the
+   call's number), -5 the bytes are no batch, -6 the journal is no batch *)
+fn _of_batch (code: Int, resolver_id: int): kv_stored =
+  if code = 1 then KvStored()
+  else if code = 0 then KvWriteNotHere()
+  else if code = ~2 then KvWriteRejected(store_file_text(resolver_id))
+  else if code = ~3 then KvWriteThrown(store_file_text(resolver_id))
+  else if code = ~4 then KvRenameRejected(store_file_text(resolver_id))
+  else if code = ~5 then KvBatchMalformed()
+  else if code = ~6 then KvJournalMalformed()
+  else KvWriteUnexpected(code)
 
 implement kv_put{lk}{nk}{lv}{nv}(key, key_len, value, value_len) =
   if is_native_platform() then
@@ -268,5 +305,18 @@ implement kv_get_prefix{lb}{n}(key_prefix, key_prefix_len) =
     $P.and_then<lookup><kv_lookup>(
       idb_get_prefix(key_prefix, key_prefix_len), llam (l) =>
       $P.ret<kv_lookup>(_of_idb_lookup(l)))
+
+implement kv_write_all{lb}{n}(batch, batch_len) =
+  if is_native_platform() then let
+    val @(p, r) = $P.create<Int>()
+    val id = $P.stash(r)
+    val () = _bats_js_kv_write_all(
+      $UNSAFE begin $UNSAFE.castvwtp1{ptr}(batch) end, batch_len, id)
+  in $P.and_then<Int><kv_stored>(p, llam (code) =>
+    $P.ret<kv_stored>(_of_batch(code, id))) end
+  else
+    $P.and_then<stored><kv_stored>(
+      idb_write_all(batch, batch_len), llam (s) =>
+      $P.ret<kv_stored>(_of_idb_stored(s)))
 
 end (* #target wasm *)
