@@ -16,6 +16,7 @@ staload "./google_account.bats"
 staload "./backup_file.bats"
 staload "./store_file.bats"
 staload "./kv.bats"
+staload "./kv_update.bats"
 staload "./stash.bats"
 staload "./decompress.bats"
 staload "./event.bats"
@@ -244,7 +245,7 @@ end (* #target wasm *)
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 166229] $B.builder(m),
    wasm_name: string nw, root_id: string nr): void
 
-(* The bridge with the kv update (kv.bats kv_update, bridge#333): the kv form's JS
+(* The bridge with the kv update (kv_update.bats, bridge#333): the kv form's JS
    plus the update's section, so the bound is larger again. The kv forms are
    kept beside it *)
 #pub fun produce_bridge_kv_update {n:nat | n + 167529 <= $B.BUILDER_CAP}

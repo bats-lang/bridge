@@ -15,8 +15,9 @@
    own. Linear, taken apart with case+ ~; one nobody takes is freed by
    promise's dispose.
 
-   Put, get, delete and the key listing (bridge#330), the prefix read
-   (bridge#331), the batch (bridge#332) and the update (bridge#333). *)
+   This is the first step (bridge#330): put, get, delete and the key
+   listing. The prefix read is bridge#331 and the batch bridge#332; the update
+   is bridge#333, and stays in idb until then. *)
 
 #include "share/atspre_staload.hats"
 staload "./decompress.bats"
@@ -64,6 +65,15 @@ staload "./app.bats"
   | KvWriteUnexpected of Int                              (* a code JS never gives *)
 
 #pub fun kv_cause_free (cause: kv_cause): void
+
+(* The decoders of JS's answers, for kv_update.bats (bridge#333; keyword:
+   kv-update): a batch's code (_of_batch's), a lookup of IndexedDB, and the
+   text kept under a call's number *)
+#pub fun kv_stored_of_batch_code (code: Int, resolver_id: int): kv_stored
+
+#pub fun kv_lookup_of_idb (found: lookup): kv_lookup
+
+#pub fun kv_call_text (resolver_id: int): $R.option([n:nat] dblob(n))
 
 (* Stores the value under the key (a value of no bytes is not storable: a
    file that holds nothing reads as KvUnreadable(FileEmpty)) *)
@@ -116,48 +126,6 @@ staload "./app.bats"
   : {lb:agz}{n:nat}
   (!$A.borrow(byte, lb, n), int n) -> $P.promise(kv_stored, $P.Chained)
 
-(* What an update writes, decided from what it read (idb.bats's writeback). KvWrite
-   puts the bytes under the key that was read. KvWriteBatch applies a batch in
-   kv_write_all's layout as kv_write_all does, so what it writes (the key read,
-   other keys, or both) is kept together or not at all; the key need not appear
-   in it. Neither writes after a read that failed. Linear: the bytes are freed
-   after they are handed over (or, when nothing may be written, without). *)
-#pub datavtype kv_writeback =
-  | KvKeep                                                      (* write nothing *)
-  | {l:agz}{n:nat} KvWrite of ($A.arr(byte, l, n), int n)       (* put these bytes under the key *)
-  | {l:agz}{n:nat} KvWriteBatch of ($A.arr(byte, l, n), int n)  (* apply this batch *)
-
-(* How an update ended (keyword: kv-update). KvNotUpdated carries why nothing
-   was written after a good read, as a kv_stored that is never KvStored: a write
-   that failed, bytes that are no batch (KvBatchMalformed), or a journal that could not be replayed (KvJournalMalformed, and the
-   closure is then not run: nothing was read). *)
-#pub datavtype kv_updated =
-  | KvUpdated                                 (* the closure's bytes were kept *)
-  | KvKeptAsRead                              (* nothing was written (KvKeep) *)
-  | KvUpdateUnreadable of (kv_cause)          (* the key could not be read: the closure was told, and nothing was written *)
-  | KvNotUpdated of (kv_stored)               (* the read was fine and the write was not kept *)
-
-(* Read, decide and write with no other write between (idb_update's shape, over
-   the store's queue: the calls run one after another, so what the closure is
-   given is what the call before it left). The closure is given what the key
-   holds (KvAbsent, KvFound, or KvUnreadable(cause)) and answers at once with
-   what to write; two updates of one key never overwrite each other's change:
-   the second reads what the first wrote. The closure runs exactly once and is
-   freed, even when the read failed (it is then told KvUnreadable and nothing is
-   written, whatever it answers), except when a journal that is there cannot be
-   replayed. It must not wait. In a browser it is idb_update, one transaction. *)
-#pub fun kv_update
-  : {lk:agz}{nk:pos}
-  (!$A.borrow(byte, lk, nk), int nk,
-   (kv_lookup) -<lincloptr1> kv_writeback) -> $P.promise(kv_updated, $P.Chained)
-
-(* An update's JS has read the key and the closure is run now, with the read's code
-   (store_file's: a blob's handle, 0 nothing there, or a negative code; -9 frees
-   the closure without running it); the bytes it answers are handed back to JS
-   (bats_js_kv_update_write, bats_js_kv_update_batch) before this returns *)
-#pub fun on_kv_update_apply
-  (resolver_id: int, code: Int): void = "ext#bats_kv_update_apply"
-
 (* ============================================================
    WASM implementation
    ============================================================ *)
@@ -169,11 +137,6 @@ $UNSAFE begin
 extern void bats_js_kv_keys(void*, int, int);
 extern void bats_js_kv_prefix(void*, int, int);
 extern void bats_js_kv_write_all(void*, int, int);
-extern void bats_js_kv_update(void*, int, int);
-extern void bats_js_kv_update_write(int, void*, int);
-extern void bats_js_kv_update_batch(int, void*, int);
-extern void bats_idb_update_hold(int, void*);
-extern void *bats_idb_update_take(int);
 extern int bats_js_store_file_text(int);
 %}
 extern fun _bats_js_kv_keys
@@ -187,19 +150,6 @@ extern fun _bats_js_kv_write_all
   : void = "mac#bats_js_kv_write_all"
 extern fun _bats_js_store_file_text
   (resolver_id: int): int = "mac#bats_js_store_file_text"
-extern fun _bats_js_kv_update
-  (key: ptr, key_len: int, resolver_id: int)
-  : void = "mac#bats_js_kv_update"
-extern fun _bats_js_kv_update_write
-  (resolver_id: int, data: ptr, len: int)
-  : void = "mac#bats_js_kv_update_write"
-extern fun _bats_js_kv_update_batch
-  (resolver_id: int, data: ptr, len: int)
-  : void = "mac#bats_js_kv_update_batch"
-extern fun _kv_update_hold
-  (resolver_id: int, closure: ptr): void = "mac#bats_idb_update_hold"
-extern fun _kv_update_take
-  (resolver_id: int): ptr = "mac#bats_idb_update_take"
 end
 
 fn _claimed (code: int): $R.option([n:nat] dblob(n)) =
@@ -309,12 +259,11 @@ fn _of_batch (code: Int, resolver_id: int): kv_stored =
   else if code = ~6 then KvJournalMalformed()
   else KvWriteUnexpected(code)
 
-implement $P.dispose<kv_updated>(outcome) =
-  case+ outcome of
-  | ~KvUpdated() => ()
-  | ~KvKeptAsRead() => ()
-  | ~KvUpdateUnreadable(cause) => kv_cause_free(cause)
-  | ~KvNotUpdated(stored) => $P.dispose<kv_stored>(stored)
+implement kv_stored_of_batch_code (code, resolver_id) = _of_batch(code, resolver_id)
+
+implement kv_lookup_of_idb (found) = _of_idb_lookup(found)
+
+implement kv_call_text (resolver_id) = store_file_text(resolver_id)
 
 implement kv_put{lk}{nk}{lv}{nv}(key, key_len, value, value_len) =
   if is_native_platform() then
@@ -384,113 +333,5 @@ implement kv_write_all{lb}{n}(batch, batch_len) =
     $P.and_then<stored><kv_stored>(
       idb_write_all(batch, batch_len), llam (s) =>
       $P.ret<kv_stored>(_of_idb_stored(s)))
-
-(* ---- update (bridge#333, keyword: kv-update) ---- *)
-
-(* JS's codes for what the key held when the closure is run: the file's blob
-   (positive), 0 no such file, -1 no plugin here, -2 the file holds nothing,
-   -3 the plugin rejected a call, -4 something threw (the text kept by the
-   call's number) *)
-fn _of_file_code (code: Int, resolver_id: int): kv_lookup =
-  if code > 0 then (case+ _claimed(code) of
-    | ~$R.some(blob) =>
-      if blob_len(blob) > 0 then KvFound(blob)
-      else let val () = blob_free(blob) in KvUnreadable(FileUnexpected(code)) end
-    | ~$R.none() => KvUnreadable(FileUnexpected(code)))
-  else if code = 0 then KvAbsent()
-  else if code = ~1 then KvUnreadable(FileNotHere())
-  else if code = ~2 then KvUnreadable(FileEmpty())
-  else if code = ~3 then KvUnreadable(FileRejected(store_file_text(resolver_id)))
-  else if code = ~4 then KvUnreadable(FileThrown(store_file_text(resolver_id)))
-  else KvUnreadable(FileUnexpected(code))
-
-fn _kv_readable (found: !kv_lookup): bool =
-  case+ found of
-  | KvFound(_) => true
-  | KvAbsent() => true
-  | KvUnreadable(_) => false
-
-(* Runs the closure held under the id, once, with the read's code: what it
-   answers is handed to JS when the read was good, and freed either way; the
-   closure is freed. Code -9: the closure is freed and not run *)
-fn _kv_update_run (id: int, code: Int): void = let
-  val held = _kv_update_take(id)
-in
-  if ptr_isnot_null(held) then let
-    val decide = $UNSAFE begin
-      $UNSAFE.castvwtp0{(kv_lookup) -<lincloptr1> kv_writeback}(held) end
-  in
-    if code = ~9 then
-      cloptr_free($UNSAFE begin $UNSAFE.castvwtp0{cloptr(void)}(decide) end)
-    else let
-      val answer = _of_file_code(code, id)
-      val readable = _kv_readable(answer)
-      val answered = decide(answer)
-      val () = cloptr_free($UNSAFE begin $UNSAFE.castvwtp0{cloptr(void)}(decide) end)
-    in
-      case+ answered of
-      | ~KvKeep() => ()
-      | ~KvWrite(data, len) => let
-          val () = if readable then _bats_js_kv_update_write(id,
-            $UNSAFE begin $UNSAFE.castvwtp1{ptr}(data) end, len)
-        in $A.free<byte>(data) end
-      | ~KvWriteBatch(data, len) => let
-          val () = if readable then _bats_js_kv_update_batch(id,
-            $UNSAFE begin $UNSAFE.castvwtp1{ptr}(data) end, len)
-        in $A.free<byte>(data) end
-    end
-  end
-  else ()
-end
-
-implement on_kv_update_apply(resolver_id, code) = _kv_update_run(resolver_id, code)
-
-(* JS's codes for an update's end: 1 the bytes were kept, 2 nothing was
-   written, -101 to -104 the read failed with the code -1 to -4 (as the
-   closure was told: no plugin, empty, rejected, threw), -2 to -6 a write
-   failed as a batch's does (_of_batch) *)
-fn _of_updated (code: Int, resolver_id: int): kv_updated =
-  if code = 1 then KvUpdated()
-  else if code = 2 then KvKeptAsRead()
-  else if code = ~101 then KvUpdateUnreadable(FileNotHere())
-  else if code = ~102 then KvUpdateUnreadable(FileEmpty())
-  else if code = ~103 then KvUpdateUnreadable(FileRejected(store_file_text(resolver_id)))
-  else if code = ~104 then KvUpdateUnreadable(FileThrown(store_file_text(resolver_id)))
-  else if code <= ~2 && code >= ~6 then KvNotUpdated(_of_batch(code, resolver_id))
-  else KvNotUpdated(KvWriteUnexpected(code))
-
-fn _idb_writeback (w: kv_writeback): writeback =
-  case+ w of
-  | ~KvKeep() => Keep()
-  | ~KvWrite(data, len) => Write(data, len)
-  | ~KvWriteBatch(data, len) => WriteBatch(data, len)
-
-fn _of_idb_updated (u: updated): kv_updated =
-  case+ u of
-  | ~Updated() => KvUpdated()
-  | ~KeptAsRead() => KvKeptAsRead()
-  | ~UpdateUnreadable(c) => KvUpdateUnreadable(ViaIdb(c))
-  | ~NotUpdated(f) => (case+ f of
-    | ~BadBatch() => KvNotUpdated(KvBatchMalformed())
-    | ~WriteNoDatabase() => KvNotUpdated(KvNotStoredIdb())
-    | ~WriteAborted() => KvNotUpdated(KvNotStoredIdb())
-    | ~WriteUnexpected(_, _) => KvNotUpdated(KvNotStoredIdb()))
-
-implement kv_update{lk}{nk}(key, key_len, decide) =
-  if is_native_platform() then let
-    val @(p, r) = $P.create<Int>()
-    val id = $P.stash(r)
-    val () = _kv_update_hold(id, $UNSAFE begin $UNSAFE.castvwtp0{ptr}(decide) end)
-    val () = _bats_js_kv_update(
-      $UNSAFE begin $UNSAFE.castvwtp1{ptr}(key) end, key_len, id)
-  in $P.and_then<Int><kv_updated>(p, llam (code) =>
-    $P.ret<kv_updated>(_of_updated(code, id))) end
-  else
-    $P.and_then<updated><kv_updated>(
-      idb_update(key, key_len, llam (l) => let
-        val answered = decide(_of_idb_lookup(l))
-        val () = cloptr_free($UNSAFE begin $UNSAFE.castvwtp0{cloptr(void)}(decide) end)
-      in _idb_writeback(answered) end), llam (u) =>
-      $P.ret<kv_updated>(_of_idb_updated(u)))
 
 end (* #target wasm *)

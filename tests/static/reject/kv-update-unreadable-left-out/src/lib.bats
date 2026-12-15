@@ -5,6 +5,7 @@
 #use wasm.bats-packages.dev/bridge as B
 staload DC = "wasm.bats-packages.dev/bridge/src/decompress.sats"
 staload KV = "wasm.bats-packages.dev/bridge/src/kv.sats"
+staload KU = "wasm.bats-packages.dev/bridge/src/kv_update.sats"
 staload IDB = "wasm.bats-packages.dev/bridge/src/idb.sats"
 
 fn free_text (t: $R.option([k:nat] $DC.dblob(k))): void =
@@ -38,13 +39,13 @@ fn taken_lookup (a: $KV.kv_lookup): void =
   | ~$KV.KvUnreadable(c) => taken_cause(c)
 
 (* An update's answer with the unreadable key left out: the app would not say why nothing was written *)
-fn f (a: $KV.kv_updated): void =
+fn f (a: $KU.kv_updated): void =
   case+ a of
-  | ~$KV.KvUpdated() => ()
-  | ~$KV.KvKeptAsRead() => ()
-  | ~$KV.KvNotUpdated(w) => taken_stored(w)
+  | ~$KU.KvUpdated() => ()
+  | ~$KU.KvKeptAsRead() => ()
+  | ~$KU.KvNotUpdated(w) => taken_stored(w)
 
 fn g {lk:agz}{nk:pos} (key: !$A.borrow(byte, lk, nk), n: int nk): void =
-  $P.finish<$KV.kv_updated>($KV.kv_update(key, n, llam (a) => let
+  $P.finish<$KU.kv_updated>($KU.kv_update(key, n, llam (a) => let
     val () = taken_lookup(a)
-  in $KV.KvKeep() end), llam (u) => f(u))
+  in $KU.KvKeep() end), llam (u) => f(u))

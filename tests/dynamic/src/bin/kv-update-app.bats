@@ -5,6 +5,7 @@
 #use result as R
 #use wasm.bats-packages.dev/bridge as B
 staload KV = "wasm.bats-packages.dev/bridge/src/kv.bats"
+staload KU = "wasm.bats-packages.dev/bridge/src/kv_update.bats"
 staload IDB = "wasm.bats-packages.dev/bridge/src/idb.bats"
 staload DC = "wasm.bats-packages.dev/bridge/src/decompress.bats"
 staload WI = "wasm.bats-packages.dev/bridge/src/window.bats"
@@ -91,12 +92,12 @@ fn taken_stored {n:pos | n < 256} (label: string n, a: $KV.kv_stored): void =
     (if code = 9 then say("not stored: unexpected code 9") else say("not stored: unexpected other code")) end
 
 
-fn taken_updated {n:pos | n < 256} (label: string n, a: $KV.kv_updated): void =
+fn taken_updated {n:pos | n < 256} (label: string n, a: $KU.kv_updated): void =
   case+ a of
-  | ~$KV.KvUpdated() => let val () = say(label) in say("updated") end
-  | ~$KV.KvKeptAsRead() => let val () = say(label) in say("kept as read") end
-  | ~$KV.KvUpdateUnreadable(c) => let val () = say(label) in taken_cause(c) end
-  | ~$KV.KvNotUpdated(w) => let val () = say(label) in taken_stored("not updated", w) end
+  | ~$KU.KvUpdated() => let val () = say(label) in say("updated") end
+  | ~$KU.KvKeptAsRead() => let val () = say(label) in say("kept as read") end
+  | ~$KU.KvUpdateUnreadable(c) => let val () = say(label) in taken_cause(c) end
+  | ~$KU.KvNotUpdated(w) => let val () = say(label) in taken_stored("not updated", w) end
 
 
 (* The batch's bytes: a u8 operation (1 put, 2 delete), a u16le key length, the
@@ -157,11 +158,11 @@ fn s9 (): void = say("done")
 (* an update of a key whose file the stand-in cannot read: the closure is told, and its write is not made *)
 fn s7 (): void = let
   val @(kz, kb) = lit("r")
-  val p = $KV.kv_update(kb, 1, llam (a) => let
+  val p = $KU.kv_update(kb, 1, llam (a) => let
     val () = taken_lookup("closure given", a)
-  in $KV.KvWrite(exact("lost"), 4) end)
+  in $KU.KvWrite(exact("lost"), 4) end)
   val () = rel(kz, kb)
-in $P.finish<$KV.kv_updated>(p, llam (u) => let
+in $P.finish<$KU.kv_updated>(p, llam (u) => let
     val () = taken_updated("update unreadable", u)
   in s9() end) end
 
@@ -170,22 +171,22 @@ fn s6 (): void = state("state after", s7)
 (* an update whose closure answers a batch, applied as kv_write_all applies one *)
 fn s5 (): void = let
   val @(kz, kb) = lit("a")
-  val p = $KV.kv_update(kb, 1, llam (a) => let
+  val p = $KU.kv_update(kb, 1, llam (a) => let
     val () = taken_lookup("closure given", a)
-  in $KV.KvWriteBatch(four_ops(), 43) end)
+  in $KU.KvWriteBatch(four_ops(), 43) end)
   val () = rel(kz, kb)
-in $P.finish<$KV.kv_updated>(p, llam (u) => let
+in $P.finish<$KU.kv_updated>(p, llam (u) => let
     val () = taken_updated("update batch", u)
   in s6() end) end
 
 (* an update that keeps what it read *)
 fn s4 (): void = let
   val @(kz, kb) = lit("a")
-  val p = $KV.kv_update(kb, 1, llam (a) => let
+  val p = $KU.kv_update(kb, 1, llam (a) => let
     val () = taken_lookup("closure given", a)
-  in $KV.KvKeep() end)
+  in $KU.KvKeep() end)
   val () = rel(kz, kb)
-in $P.finish<$KV.kv_updated>(p, llam (u) => let
+in $P.finish<$KU.kv_updated>(p, llam (u) => let
     val () = taken_updated("update keep", u)
   in s5() end) end
 
@@ -200,16 +201,16 @@ in $P.finish<$KV.kv_lookup>(p, llam (a) => let
 (* two updates of one key begun in the same tick: the second reads what the first wrote *)
 fn s2 (): void = let
   val @(kz, kb) = lit("k")
-  val first = $KV.kv_update(kb, 1, llam (a) => let
+  val first = $KU.kv_update(kb, 1, llam (a) => let
     val () = taken_lookup("first closure given", a)
-  in $KV.KvWrite(exact("one"), 3) end)
-  val second = $KV.kv_update(kb, 1, llam (a) => let
+  in $KU.KvWrite(exact("one"), 3) end)
+  val second = $KU.kv_update(kb, 1, llam (a) => let
     val () = taken_lookup("second closure given", a)
-  in $KV.KvWrite(exact("two"), 3) end)
+  in $KU.KvWrite(exact("two"), 3) end)
   val () = rel(kz, kb)
-in $P.finish<$KV.kv_updated>(first, llam (u) => let
+in $P.finish<$KU.kv_updated>(first, llam (u) => let
     val () = taken_updated("update 1", u)
-  in $P.finish<$KV.kv_updated>(second, llam (u2) => let
+  in $P.finish<$KU.kv_updated>(second, llam (u2) => let
       val () = taken_updated("update 2", u2)
     in s3() end) end) end
 

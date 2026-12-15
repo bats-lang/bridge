@@ -68,7 +68,7 @@ staload "./book_js.bats"
 #pub fun emit_js_all_kv {n:nat | n + 164229 <= $B.BUILDER_CAP}
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 164229] $B.builder(m)): void
 
-(* The bridge with the kv update (kv.bats kv_update, bridge#333; keyword:
+(* The bridge with the kv update (kv_update.bats, bridge#333; keyword:
    kv-update): the kv form's JS plus the update's section and its three
    imports, so the bound is larger again. The kv form is kept beside it *)
 #pub fun emit_js_all_kv_update {n:nat | n + 167529 <= $B.BUILDER_CAP}
@@ -3209,7 +3209,7 @@ fn emit_js_imports_kv {n:nat | n + 300 <= $B.BUILDER_CAP}
     "      bats_js_kv_prefix: batsJsKvPrefix,\n")
 in $B.bput(b,"      bats_js_kv_write_all: batsJsKvWriteAll,\n") end
 
-(* The kv store's update (kv.bats kv_update, bridge#333; keyword: kv-update): the
+(* The kv store's update (kv_update.bats, bridge#333; keyword: kv-update): the
    closure is run in wasm with what JS read, and what it answers is written down *)
 fn emit_js_kv_update {n:nat | n + 3100 <= $B.BUILDER_CAP}
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 3100] $B.builder(m)): void = let
@@ -3264,12 +3264,6 @@ fn emit_js_kv_update {n:nat | n + 3100 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"    return ops.length ? kvFile(fs, kvJournal, w.bytes).then(() => kvRun(fs, ops)).then(() => 1) : 1;\n")
   val () = $B.bput(b,"  });\n")
 in end
-
-fn emit_js_imports_kv_update {n:nat | n + 200 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 200] $B.builder(m)): void = let
-  val () = emit_js_import_pair(b, "      bats_js_kv_update: batsJsKvUpdate,\n",
-    "      bats_js_kv_update_write: batsJsKvUpdateWrite,\n")
-in $B.bput(b,"      bats_js_kv_update_batch: batsJsKvUpdateBatch,\n") end
 
 (* The platform's own words: the engine, the operating system and the app
    shell, written down as they are (platform.bats decodes them; bridge#191) *)
@@ -3845,7 +3839,9 @@ fn _emit_9_kv_update {n:nat | n + 13137 <= $B.BUILDER_CAP}
     "      bats_js_listen_fonts_families: batsJsListenFontsFamilies,\n")
   val () = emit_js_imports_store_file(b)
   val () = emit_js_imports_kv(b)
-  val () = emit_js_imports_kv_update(b)
+  val () = emit_js_import_pair(b, "      bats_js_kv_update: batsJsKvUpdate,\n",
+    "      bats_js_kv_update_write: batsJsKvUpdateWrite,\n")
+  val () = $B.bput(b, "      bats_js_kv_update_batch: batsJsKvUpdateBatch,\n")
   val () = emit_js_imports_platform_tail(b)
   val () = emit_js_loadwasm_close(b)
 in end
