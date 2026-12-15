@@ -27,7 +27,7 @@ const b64 = (s) => Buffer.from(s).toString('base64');
 
 // A Filesystem that keeps its files in a map, as the plugin answers. It stops
 // after `budget` calls: every call after that rejects, and has no effect
-function filesystem(log, files, budget) {
+function filesystem(log, files, budget, rejectRead) {
   let made = 0;
   const note = (call, o) => log.push(`${call} ${o.path !== undefined ? JSON.stringify(o.path) : o.from + ' -> ' + o.to}`);
   const stops = (call, o) => {
@@ -59,7 +59,7 @@ function filesystem(log, files, budget) {
     readFile: (o) => {
       const e = stops('readFile', o);
       if (e) return Promise.reject(e);
-      if (o.path === 'store/r') return Promise.reject(new Error('the file cannot be read'));
+      if (rejectRead && o.path === 'store/r') return Promise.reject(new Error('the file cannot be read'));
       return files.has(o.path) ? Promise.resolve({ data: files.get(o.path) }) : Promise.reject(new Error('File does not exist'));
     },
     deleteFile: (o) => {
@@ -74,7 +74,7 @@ function filesystem(log, files, budget) {
 
 let n = 0;
 // Plays the app once; its log lines, and the calls it made, when it says done
-async function play({ files = new Map(), budget = Infinity, browser = false } = {}) {
+async function play({ files = new Map(), budget = Infinity, browser = false, rejectRead = false } = {}) {
   const dom = new JSDOM(
     '<!DOCTYPE html><html><body><div id="bats-root"></div></body></html>',
     { url: 'http://localhost/', pretendToBeVisual: true });
@@ -84,7 +84,7 @@ async function play({ files = new Map(), budget = Infinity, browser = false } = 
   globalThis.indexedDB = new IDBFactory();
   globalThis.Capacitor = browser ? undefined : {
     isNativePlatform: () => true,
-    Plugins: { Filesystem: filesystem(calls, files, budget) },
+    Plugins: { Filesystem: filesystem(calls, files, budget, rejectRead) },
   };
   const lines = [];
   const consoleLog = console.log;
@@ -105,8 +105,8 @@ async function play({ files = new Map(), budget = Infinity, browser = false } = 
   return { lines, calls, files };
 }
 
-// The files of an app that has kept a, c, and r (which the stand-in cannot read)
-const seeded = () => new Map([['store/a', b64('old-a')], ['store/c', b64('old-c')], ['store/r', b64('old-r')]]);
+// The files of an app that has kept a, c, and r, a file that holds nothing
+const seeded = () => new Map([['store/a', b64('old-a')], ['store/c', b64('old-c')], ['store/r', b64('')]]);
 const between = (lines, from, to) => lines.slice(lines.indexOf(from) + 1, lines.indexOf(to)).join(' | ');
 const print = (title, run) => { console.log(`== ${title}`); for (const l of run.lines) console.log(l); console.log(`calls: ${run.calls.join('; ') || 'none'}`); };
 
@@ -114,7 +114,8 @@ const browser = await play({ browser: true });
 print('a browser: IndexedDB', browser);
 const whole = await play({ files: seeded() });
 print('the app: a whole run', whole);
-const empty = await play({ files: new Map([['store/r', b64('old-r')]]) });
+print('the app: a file the plugin cannot read', await play({ files: seeded(), rejectRead: true }));
+const empty = await play({});
 const shared = (run) => between(run.lines, 'update 1', 'state after');
 console.log(`== the app over no files gives a browser's answers for the updates: ${shared(empty) === shared(browser)}`);
 console.log(`== the second update was given what the first wrote: ${whole.lines.join('|').includes('second closure given|found|one')}`);
