@@ -68,6 +68,12 @@ staload "./book_js.bats"
 #pub fun emit_js_all_kv {n:nat | n + 164229 <= $B.BUILDER_CAP}
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 164229] $B.builder(m)): void
 
+(* The bridge with the kv update (kv_update.bats, bridge#333; keyword:
+   kv-update): the kv form's JS plus the update's section and its two
+   imports, so the bound is larger again. The kv form is kept beside it *)
+#pub fun emit_js_all_kv_update {n:nat | n + 167629 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 167629] $B.builder(m)): void
+
 (* ============================================================
    Per-concept JS emitters
    ============================================================ *)
@@ -3203,6 +3209,60 @@ fn emit_js_imports_kv {n:nat | n + 300 <= $B.BUILDER_CAP}
     "      bats_js_kv_prefix: batsJsKvPrefix,\n")
 in $B.bput(b,"      bats_js_kv_write_all: batsJsKvWriteAll,\n") end
 
+(* The kv store's update (kv_update.bats, bridge#333; keyword: kv-update): the
+   closure is run in wasm with what JS read, and what it answers is written down *)
+fn emit_js_kv_update {n:nat | n + 3200 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 3200] $B.builder(m)): void = let
+  val () = $B.bput(b,"\n")
+  val () = $B.bput(b,"  // Update (keyword: kv-update, bridge#333): read, decide and write with no other\n")
+  val () = $B.bput(b,"  // write between. The call is one entry of the store's queue, so the calls\n")
+  val () = $B.bput(b,"  // before it have settled and the ones after wait; the queue is held from the\n")
+  val () = $B.bput(b,"  // read to the end. A journal that is there is replayed first (when it cannot\n")
+  val () = $B.bput(b,"  // be, the closure is freed unrun: the read's code is -9). The key is read as a\n")
+  val () = $B.bput(b,"  // read does, and the read's code settles the call's first promise, which makes\n")
+  val () = $B.bput(b,"  // wasm run the closure; wasm then calls bats_js_kv_update_finish with what the\n")
+  val () = $B.bput(b,"  // closure answered (0 nothing, 1 a put, 2 a batch) and a second promise for\n")
+  val () = $B.bput(b,"  // the end. That is 1 kept, 2 nothing written, -101 to -104 the read failed\n")
+  val () = $B.bput(b,"  // (the code the closure was told, less 100), -2 to -6 a write failed as a\n")
+  val () = $B.bput(b,"  // batch's does. JS decides nothing: it writes down codes\n")
+  val () = $B.bput(b,"  const kvUpdates = new Map();\n")
+  val () = $B.bput(b,"  // the code a read that failed gives the closure, with the error kept as text\n")
+  val () = $B.bput(b,"  const kvReadSaid = (id, e) => Array.isArray(e) ? storeSaid(id, e[1], e[0] === -2 ? -3 : -4) : storeSaid(id, e, -4);\n")
+  val () = $B.bput(b,"  function batsJsKvUpdate(kp, kl, id) {\n")
+  val () = $B.bput(b,"    if (!kvFilesystem()) { kvUpdates.set(id, { queued: false, code: -1 }); return settle(id, -1); }\n")
+  val () = $B.bput(b,"    let key;\n")
+  val () = $B.bput(b,"    try { key = readBytes(kp, kl); } catch (x) { kvUpdates.set(id, { queued: false, code: kvReadSaid(id, x), e: x }); return settle(id, kvUpdates.get(id).code); }\n")
+  val () = $B.bput(b,"    storeEnter(() => kvUpdateNow(key, id));\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  function kvUpdateNow(key, id) {\n")
+  val () = $B.bput(b,"    const fs = kvFilesystem(), name = storeName(key);\n")
+  val () = $B.bput(b,"    const failed = e => { kvUpdates.set(id, { queued: true, failed: kvSaid(id, e) }); settle(id, -9); };\n")
+  val () = $B.bput(b,"    kvReplay(fs).then(() => kvUpdateRead(fs, name).then(code => ({ code, e: null }), e => ({ code: kvReadSaid(id, e), e }))\n")
+  val () = $B.bput(b,"      .then(r => { kvUpdates.set(id, { queued: true, fs, name, code: r.code, e: r.e }); settle(id, r.code); }), failed)\n")
+  val () = $B.bput(b,"      .catch(e => { if (!kvUpdates.has(id)) failed(e); });\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  const kvUpdateRead = (fs, name) => kvThere(fs, name).then(there => !there ? 0 :\n")
+  val () = $B.bput(b,"    kvCall(-2, () => fs.readFile({ path: 'store/' + name, directory: 'DATA' })).then(r => {\n")
+  val () = $B.bput(b,"      const u = Uint8Array.from(atob(r.data), c => c.charCodeAt(0));\n")
+  val () = $B.bput(b,"      return u.length ? pendBlob(u) : -2;\n")
+  val () = $B.bput(b,"    }));\n")
+  val () = $B.bput(b,"  function batsJsKvUpdateFinish(id, kind, ptr, len, endId) {\n")
+  val () = $B.bput(b,"    const st = kvUpdates.get(id);\n")
+  val () = $B.bput(b,"    kvUpdates.delete(id);\n")
+  val () = $B.bput(b,"    const end = v => { if (st.queued) storeFinish(endId, v); else settle(endId, v); };\n")
+  val () = $B.bput(b,"    if (st.failed !== undefined) return end(st.failed);\n")
+  val () = $B.bput(b,"    if (st.code < 0) { if (st.e) kvReadSaid(endId, st.e); return end(st.code - 100); }\n")
+  val () = $B.bput(b,"    if (kind === 0) return end(2);\n")
+  val () = $B.bput(b,"    let bytes, ops = null;\n")
+  val () = $B.bput(b,"    try { bytes = readBytes(ptr, len); if (kind === 2) ops = idbBatch(bytes); } catch (x) { return end(storeSaid(endId, x, -3)); }\n")
+  val () = $B.bput(b,"    let p;\n")
+  val () = $B.bput(b,"    if (kind === 1) p = bytes.length ? kvFile(st.fs, st.name, bytes).then(() => 1) : Promise.resolve(-5);\n")
+  val () = $B.bput(b,"    else if (ops === null || ops.some(o => o.op === 1 && !o.value.length)) p = Promise.resolve(-5);\n")
+  val () = $B.bput(b,"    else p = ops.length ? kvFile(st.fs, kvJournal, bytes).then(() => kvRun(st.fs, ops)).then(() => 1) : Promise.resolve(1);\n")
+  val () = $B.bput(b,"    p.catch(e => kvSaid(endId, e)).then(end);\n")
+  val () = $B.bput(b,"  }\n")
+in end
+
 (* The platform's own words: the engine, the operating system and the app
    shell, written down as they are (platform.bats decodes them; bridge#191) *)
 fn emit_js_platform {n:nat | n + 1720 <= $B.BUILDER_CAP}
@@ -3745,6 +3805,44 @@ fn _emit_9_kv {n:nat | n + 12937 <= $B.BUILDER_CAP}
   val () = emit_js_loadwasm_close(b)
 in end
 
+fn _emit_11_kv_update {n:nat | n + 82342 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 82342] $B.builder(m)): void = let
+  val () = _emit_11_head(b)
+  val () = emit_js_platform(b)
+  val () = emit_js_image_error(b)
+  val () = emit_js_media_play(b)
+  val () = emit_js_outside(b)
+  val () = emit_js_external_outside(b)
+  val () = emit_js_outside_answer(b)
+  val () = emit_js_fonts_families(b)
+  val () = emit_js_store_file(b)
+  val () = emit_js_kv(b)
+  val () = emit_js_kv_update(b)
+  val () = emit_js_book(b)
+in emit_js_speech(b) end
+
+fn _emit_9_kv_update {n:nat | n + 13137 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 13137] $B.builder(m)): void = let
+  val () = emit_js_imports(b)
+  val () = emit_js_imports_platform_head(b)
+  val () = emit_js_imports_platform_atom(b)
+  val () = emit_js_import_pair(b, "      bats_js_image_error_available: batsJsImageErrorAvailable,\n",
+    "      bats_js_listen_image_error: batsJsListenImageError,\n")
+  val () = emit_js_import_pair(b, "      bats_js_media_play_available: batsJsMediaPlayAvailable,\n",
+    "      bats_js_listen_media_play: batsJsListenMediaPlay,\n")
+  val () = emit_js_imports_book(b)
+  val () = emit_js_imports_external_outside(b)
+  val () = emit_js_imports_outside_answer(b)
+  val () = emit_js_import_pair(b, "      bats_js_fonts_families_available: batsJsFontsFamiliesAvailable,\n",
+    "      bats_js_listen_fonts_families: batsJsListenFontsFamilies,\n")
+  val () = emit_js_imports_store_file(b)
+  val () = emit_js_imports_kv(b)
+  val () = emit_js_import_pair(b, "      bats_js_kv_update: batsJsKvUpdate,\n",
+    "      bats_js_kv_update_finish: batsJsKvUpdateFinish,\n")
+  val () = emit_js_imports_platform_tail(b)
+  val () = emit_js_loadwasm_close(b)
+in end
+
 fn _emit_9 {n:nat | n + 10298 <= $B.BUILDER_CAP}
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 10298] $B.builder(m)): void = let
   val () = emit_js_imports(b)
@@ -3839,3 +3937,9 @@ implement emit_js_all_kv(b) = let
   val () = _emit_second_half_shared(b)
   val () = _emit_11_kv(b)
 in _emit_9_kv(b) end
+
+implement emit_js_all_kv_update(b) = let
+  val () = _emit_first_half(b)
+  val () = _emit_second_half_shared(b)
+  val () = _emit_11_kv_update(b)
+in _emit_9_kv_update(b) end

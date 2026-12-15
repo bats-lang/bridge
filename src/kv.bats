@@ -66,6 +66,15 @@ staload "./app.bats"
 
 #pub fun kv_cause_free (cause: kv_cause): void
 
+(* The decoders of JS's answers, for kv_update.bats (bridge#333; keyword:
+   kv-update): a batch's code (_of_batch's), a lookup of IndexedDB, and the
+   text kept under a call's number *)
+#pub fun kv_stored_of_batch_code (code: Int, resolver_id: int): kv_stored
+
+#pub fun kv_lookup_of_idb (found: lookup): kv_lookup
+
+#pub fun kv_call_text (resolver_id: int): $R.option([n:nat] dblob(n))
+
 (* Stores the value under the key (a value of no bytes is not storable: a
    file that holds nothing reads as KvUnreadable(FileEmpty)) *)
 #pub fun kv_put
@@ -249,6 +258,12 @@ fn _of_batch (code: Int, resolver_id: int): kv_stored =
   else if code = ~5 then KvBatchMalformed()
   else if code = ~6 then KvJournalMalformed()
   else KvWriteUnexpected(code)
+
+implement kv_stored_of_batch_code (code, resolver_id) = _of_batch(code, resolver_id)
+
+implement kv_lookup_of_idb (found) = _of_idb_lookup(found)
+
+implement kv_call_text (resolver_id) = store_file_text(resolver_id)
 
 implement kv_put{lk}{nk}{lv}{nv}(key, key_len, value, value_len) =
   if is_native_platform() then
