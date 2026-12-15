@@ -2,7 +2,7 @@
 // produce_bridge_app_kv_update, in jsdom (bridge#333). The app reads the store,
 // begins two updates of one key in the same tick, an update that keeps what it
 // read, an update whose closure answers a batch of four operations, reads the
-// store again, and updates a key whose file the stand-in cannot read; each
+// store again, and updates a key whose file holds nothing (and, in a run of its own, a key whose file the plugin cannot read); each
 // closure logs what it was given and each answer is logged. The second of two
 // updates begun together must be given what the first wrote. The stand-in
 // Filesystem stops after its n-th call, for each n from 0 to the number of
