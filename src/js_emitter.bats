@@ -3189,12 +3189,19 @@ fn emit_js_kv {n:nat | n + 7700 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"  }\n")
 in end
 
+(* The import lines of one atom: its availability and its listener (image_error,
+   media_play, fonts_families), the two lines given, so the three are one function *)
+fn emit_js_import_pair {la,lc:nat}{n:nat | n + la + lc <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> $B.builder(n + la + lc), first: string la, second: string lc): void = let
+  val () = $B.bput(b, first)
+  val () = $B.bput(b, second)
+in end
+
 fn emit_js_imports_kv {n:nat | n + 300 <= $B.BUILDER_CAP}
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 300] $B.builder(m)): void = let
-  val () = $B.bput(b,"      bats_js_kv_keys: batsJsKvKeys,\n")
-  val () = $B.bput(b,"      bats_js_kv_prefix: batsJsKvPrefix,\n")
-  val () = $B.bput(b,"      bats_js_kv_write_all: batsJsKvWriteAll,\n")
-in end
+  val () = emit_js_import_pair(b, "      bats_js_kv_keys: batsJsKvKeys,\n",
+    "      bats_js_kv_prefix: batsJsKvPrefix,\n")
+in $B.bput(b,"      bats_js_kv_write_all: batsJsKvWriteAll,\n") end
 
 (* The platform's own words: the engine, the operating system and the app
    shell, written down as they are (platform.bats decodes them; bridge#191) *)
@@ -3352,14 +3359,6 @@ fn emit_js_media_play {n:nat | n + 1000 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"      fireBytes(mediaPlayListener, out);\n")
   val () = $B.bput(b,"    }, true);\n")
   val () = $B.bput(b,"  }\n")
-in end
-
-(* The import lines of one atom: its availability and its listener (image_error,
-   media_play, fonts_families), the two lines given, so the three are one function *)
-fn emit_js_import_pair {la,lc:nat}{n:nat | n + la + lc <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> $B.builder(n + la + lc), first: string la, second: string lc): void = let
-  val () = $B.bput(b, first)
-  val () = $B.bput(b, second)
 in end
 
 fn emit_js_imports_platform_atom {n:nat | n + 155 <= $B.BUILDER_CAP}
