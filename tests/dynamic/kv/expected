@@ -31,6 +31,17 @@ absent
 keys all
 found
 <2><0>k2
+prefix k
+found
+<2><0>k2<3><0><0><0>two
+prefix all
+found
+<2><0>k2<3><0><0><0>two
+put at once
+stored
+prefix at once
+found
+<1><0>k<5><0><0><0>three<2><0>k2<3><0><0><0>two
 calls: none
 == the app: files, the same answers
 keys all
@@ -64,7 +75,18 @@ absent
 keys all
 found
 <2><0>k2
-calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/k2.tmp"; rename store/k2.tmp -> store/k2; readdir ""; readdir "store"; readFile "store/a%20b"; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir "store"; readFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; deleteFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"
+prefix k
+found
+<2><0>k2<3><0><0><0>two
+prefix all
+found
+<2><0>k2<3><0><0><0>two
+put at once
+stored
+prefix at once
+found
+<1><0>k<5><0><0><0>three<2><0>k2<3><0><0><0>two
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/k2.tmp"; rename store/k2.tmp -> store/k2; readdir ""; readdir "store"; readFile "store/a%20b"; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir "store"; readFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; deleteFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/k2"; readdir ""; readdir "store"; readFile "store/k2"; writeFile "store/k.tmp"; rename store/k.tmp -> store/k; readdir ""; readdir "store"; readFile "store/k"; readFile "store/k2"
 == the app has no Filesystem plugin
 keys all
 unreadable: file not here
@@ -91,6 +113,14 @@ not stored: not here
 get
 unreadable: file not here
 keys all
+unreadable: file not here
+prefix k
+unreadable: file not here
+prefix all
+unreadable: file not here
+put at once
+not stored: not here
+prefix at once
 unreadable: file not here
 calls: none
 == the app: the plugin rejects the write
@@ -123,7 +153,16 @@ get
 absent
 keys all
 absent
-calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; writeFile "store/k2.tmp"; readdir ""; writeFile "store/a%20b.tmp"; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""
+prefix k
+absent
+prefix all
+absent
+put at once
+not stored: rejected
+{"name":"Error","message":"disk full"}
+prefix at once
+absent
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; writeFile "store/k2.tmp"; readdir ""; writeFile "store/a%20b.tmp"; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; writeFile "store/k.tmp"; readdir ""
 == the app: the plugin rejects the rename
 keys all
 absent
@@ -154,7 +193,16 @@ get
 absent
 keys all
 absent
-calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/k2.tmp"; rename store/k2.tmp -> store/k2; readdir ""; readdir "store"; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"
+prefix k
+absent
+prefix all
+absent
+put at once
+not stored: rename rejected
+{"name":"Error","message":"exists"}
+prefix at once
+absent
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/k2.tmp"; rename store/k2.tmp -> store/k2; readdir ""; readdir "store"; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; writeFile "store/k.tmp"; rename store/k.tmp -> store/k; readdir ""; readdir "store"
 == the app: the listing rejects
 keys all
 unreadable: file rejected
@@ -192,7 +240,18 @@ unreadable: file rejected
 keys all
 unreadable: file rejected
 {"name":"Error","message":"denied"}
-calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/k2.tmp"; rename store/k2.tmp -> store/k2; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""
+prefix k
+unreadable: file rejected
+{"name":"Error","message":"denied"}
+prefix all
+unreadable: file rejected
+{"name":"Error","message":"denied"}
+put at once
+stored
+prefix at once
+unreadable: file rejected
+{"name":"Error","message":"denied"}
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/k2.tmp"; rename store/k2.tmp -> store/k2; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; writeFile "store/k.tmp"; rename store/k.tmp -> store/k; readdir ""
 == the app: the read rejects
 keys all
 absent
@@ -225,7 +284,18 @@ absent
 keys all
 found
 <2><0>k2
-calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/k2.tmp"; rename store/k2.tmp -> store/k2; readdir ""; readdir "store"; readFile "store/a%20b"; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir "store"; readFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; deleteFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"
+prefix k
+unreadable: file rejected
+{"name":"Error","message":"unreadable"}
+prefix all
+unreadable: file rejected
+{"name":"Error","message":"unreadable"}
+put at once
+stored
+prefix at once
+unreadable: file rejected
+{"name":"Error","message":"unreadable"}
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/k2.tmp"; rename store/k2.tmp -> store/k2; readdir ""; readdir "store"; readFile "store/a%20b"; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir "store"; readFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; deleteFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/k2"; readdir ""; readdir "store"; readFile "store/k2"; writeFile "store/k.tmp"; rename store/k.tmp -> store/k; readdir ""; readdir "store"; readFile "store/k"; readFile "store/k2"
 == the app: a file that holds nothing
 keys all
 absent
@@ -256,7 +326,18 @@ absent
 keys all
 found
 <2><0>k2
-calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/k2.tmp"; rename store/k2.tmp -> store/k2; readdir ""; readdir "store"; readFile "store/a%20b"; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir "store"; readFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; deleteFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"
+prefix k
+found
+<2><0>k2<0><0><0><0>
+prefix all
+found
+<2><0>k2<0><0><0><0>
+put at once
+stored
+prefix at once
+found
+<1><0>k<0><0><0><0><2><0>k2<0><0><0><0>
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/k2.tmp"; rename store/k2.tmp -> store/k2; readdir ""; readdir "store"; readFile "store/a%20b"; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir "store"; readFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; deleteFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/k2"; readdir ""; readdir "store"; readFile "store/k2"; writeFile "store/k.tmp"; rename store/k.tmp -> store/k; readdir ""; readdir "store"; readFile "store/k"; readFile "store/k2"
 == the app: the delete rejects
 keys all
 absent
@@ -292,7 +373,18 @@ three
 keys all
 found
 <3><0>a b<2><0>k2
-calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/k2.tmp"; rename store/k2.tmp -> store/k2; readdir ""; readdir "store"; readFile "store/a%20b"; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir "store"; readFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; deleteFile "store/a%20b"; readdir ""; readdir "store"; deleteFile "store/a%20b"; readdir ""; readdir "store"; readFile "store/a%20b"; readdir ""; readdir "store"
+prefix k
+found
+<2><0>k2<3><0><0><0>two
+prefix all
+found
+<3><0>a b<5><0><0><0>three<2><0>k2<3><0><0><0>two
+put at once
+stored
+prefix at once
+found
+<1><0>k<5><0><0><0>three<2><0>k2<3><0><0><0>two
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/k2.tmp"; rename store/k2.tmp -> store/k2; readdir ""; readdir "store"; readFile "store/a%20b"; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir "store"; readFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; deleteFile "store/a%20b"; readdir ""; readdir "store"; deleteFile "store/a%20b"; readdir ""; readdir "store"; readFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/k2"; readdir ""; readdir "store"; readFile "store/a%20b"; readFile "store/k2"; writeFile "store/k.tmp"; rename store/k.tmp -> store/k; readdir ""; readdir "store"; readFile "store/k"; readFile "store/k2"
 == a browser whose IndexedDB cannot be opened
 keys all
 unreadable: idb
@@ -320,10 +412,62 @@ get
 unreadable: idb
 keys all
 unreadable: idb
+prefix k
+unreadable: idb
+prefix all
+unreadable: idb
+put at once
+not stored: idb
+prefix at once
+unreadable: idb
 calls: none
-== a code JS never gives for the keys
+== the app: a prefix read rejects
 keys all
 absent
+get
+absent
+put
+stored
+put
+stored
+get
+unreadable: file rejected
+{"name":"Error","message":"unreadable"}
+put
+stored
+get
+unreadable: file rejected
+{"name":"Error","message":"unreadable"}
+keys all
+found
+<3><0>a b<2><0>k2
+keys with prefix
+found
+<2><0>k2
+delete
+stored
+delete
+stored
+get
+absent
+keys all
+found
+<2><0>k2
+prefix k
+unreadable: file rejected
+{"name":"Error","message":"unreadable"}
+prefix all
+unreadable: file rejected
+{"name":"Error","message":"unreadable"}
+put at once
+stored
+prefix at once
+unreadable: file rejected
+{"name":"Error","message":"unreadable"}
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/k2.tmp"; rename store/k2.tmp -> store/k2; readdir ""; readdir "store"; readFile "store/a%20b"; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir "store"; readFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; deleteFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/k2"; readdir ""; readdir "store"; readFile "store/k2"; writeFile "store/k.tmp"; rename store/k.tmp -> store/k; readdir ""; readdir "store"; readFile "store/k"; readFile "store/k2"
+== a code JS never gives for the keys
+keys all
+unreadable: unexpected code 9
 get
 absent
 put
@@ -350,5 +494,57 @@ get
 absent
 keys all
 unreadable: unexpected code 9
-calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/k2.tmp"; rename store/k2.tmp -> store/k2; readdir ""; readdir "store"; readFile "store/a%20b"; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir "store"; readFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; deleteFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"
+prefix k
+found
+<2><0>k2<3><0><0><0>two
+prefix all
+found
+<2><0>k2<3><0><0><0>two
+put at once
+stored
+prefix at once
+found
+<1><0>k<5><0><0><0>three<2><0>k2<3><0><0><0>two
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/k2.tmp"; rename store/k2.tmp -> store/k2; readdir ""; readdir "store"; readFile "store/a%20b"; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir "store"; readFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; deleteFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/k2"; readdir ""; readdir "store"; readFile "store/k2"; writeFile "store/k.tmp"; rename store/k.tmp -> store/k; readdir ""; readdir "store"; readFile "store/k"; readFile "store/k2"
+== a code JS never gives for the prefix
+keys all
+absent
+get
+absent
+put
+stored
+put
+stored
+get
+found
+one
+put
+stored
+get
+found
+three
+keys all
+found
+<3><0>a b<2><0>k2
+keys with prefix
+found
+<2><0>k2
+delete
+stored
+delete
+stored
+get
+absent
+keys all
+found
+<2><0>k2
+prefix k
+unreadable: unexpected code 9
+prefix all
+unreadable: unexpected code 9
+put at once
+stored
+prefix at once
+unreadable: unexpected code 9
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/k2.tmp"; rename store/k2.tmp -> store/k2; readdir ""; readdir "store"; readFile "store/a%20b"; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir "store"; readFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; deleteFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; writeFile "store/k.tmp"; rename store/k.tmp -> store/k; readdir ""; readdir "store"
 done
