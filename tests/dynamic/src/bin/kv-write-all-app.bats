@@ -114,7 +114,7 @@ fn delete_op {l:agz}{offset,nk:nat | nk < 256; offset + 3 + nk <= BATCH_SIZE}
 in put_text(buffer, offset + 3, key) end
 
 fn four_ops (): [l:agz] $A.arr(byte, l, BATCH_SIZE) = let
-  val buffer = $A.alloc<byte>(BATCH_SIZE)
+  val buffer = $A.alloc<byte>(43)
   val at = put_op(buffer, 0, "a", "new-a")
   val at = put_op(buffer, at, "b", "new-b")
   val at = delete_op(buffer, at, "c")
@@ -145,7 +145,7 @@ fn s6 (): void = say("done")
 
 (* a put of no bytes: the app does not keep what it cannot read back *)
 fn s5 (): void = let
-  val buffer = $A.alloc<byte>(BATCH_SIZE)
+  val buffer = $A.alloc<byte>(43)
   val _ = put_op(buffer, 0, "e", "")
   val @(fz, b) = $A.freeze<byte>(buffer)
   val @(left, right) = $A.borrow_split<byte>(fz, b, 8)
@@ -158,7 +158,7 @@ in $P.finish<$KV.kv_stored>(p, llam (a) => let
 
 (* bytes that are no batch: an operation 9 *)
 fn s4 (): void = let
-  val buffer = $A.alloc<byte>(BATCH_SIZE)
+  val buffer = $A.alloc<byte>(43)
   val () = $A.write_byte(buffer, 0, 9)
   val () = $A.write_u16le(buffer, 1, 1)
   val _ = put_text(buffer, 3, "z")
@@ -175,7 +175,7 @@ fn s3 (): void = state("state after", s4)
 
 fn s2 (): void = let
   val @(fz, b) = $A.freeze<byte>(four_ops())
-  val p = $KV.kv_write_all(b, BATCH_SIZE)
+  val p = $KV.kv_write_all(b, 43)
   val () = $A.drop<byte>(fz, b)
   val () = $A.free<byte>($A.thaw<byte>(fz))
 in $P.finish<$KV.kv_stored>(p, llam (a) => let
