@@ -1,0 +1,195 @@
+bridge.js within the bound of produce_bridge_app_kv_update: true
+== a browser: IndexedDB
+state before
+get b
+absent
+entries
+absent
+first closure given
+absent
+update 1
+updated
+second closure given
+found
+one
+update 2
+updated
+get k
+found
+two
+closure given
+absent
+update keep
+kept as read
+closure given
+absent
+update batch
+updated
+state after
+get b
+found
+new-b
+entries
+found
+<1><0>a<5><0><0><0>new-a<1><0>b<5><0><0><0>new-b<1><0>d<5><0><0><0>new-d<1><0>k<3><0><0><0>two
+closure given
+absent
+update unreadable
+updated
+done
+calls: none
+== the app: a whole run
+state before
+get b
+absent
+entries
+found
+<1><0>a<5><0><0><0>old-a<1><0>c<5><0><0><0>old-c<1><0>r<0><0><0><0>
+first closure given
+absent
+update 1
+updated
+second closure given
+found
+one
+update 2
+updated
+get k
+found
+two
+closure given
+found
+old-a
+update keep
+kept as read
+closure given
+found
+old-a
+update batch
+updated
+state after
+get b
+found
+new-b
+entries
+found
+<1><0>a<5><0><0><0>new-a<1><0>b<5><0><0><0>new-b<1><0>d<5><0><0><0>new-d<1><0>k<3><0><0><0>two<1><0>r<0><0><0><0>
+closure given
+unreadable: file empty
+update unreadable
+unreadable: file empty
+done
+calls: readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/a"; readFile "store/c"; readFile "store/r"; readdir ""; readdir "store"; readdir ""; readdir "store"; writeFile "store/k.tmp"; rename store/k.tmp -> store/k; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/k"; writeFile "store/k.tmp"; rename store/k.tmp -> store/k; readdir ""; readdir "store"; readFile "store/k"; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/a"; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/a"; writeFile "store/journal.batch.tmp"; rename store/journal.batch.tmp -> store/journal.batch; writeFile "store/a.tmp"; rename store/a.tmp -> store/a; writeFile "store/b.tmp"; rename store/b.tmp -> store/b; readdir ""; readdir "store"; deleteFile "store/c"; writeFile "store/d.tmp"; rename store/d.tmp -> store/d; readdir ""; readdir "store"; deleteFile "store/journal.batch"; readdir ""; readdir "store"; readFile "store/b"; readdir ""; readdir "store"; readFile "store/a"; readFile "store/b"; readFile "store/d"; readFile "store/k"; readFile "store/r"; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/r"
+== the app: a file the plugin cannot read
+state before
+get b
+absent
+entries
+unreadable: file rejected
+{"name":"Error","message":"the file cannot be read"}
+first closure given
+absent
+update 1
+updated
+second closure given
+found
+one
+update 2
+updated
+get k
+found
+two
+closure given
+found
+old-a
+update keep
+kept as read
+closure given
+found
+old-a
+update batch
+updated
+state after
+get b
+found
+new-b
+entries
+unreadable: file rejected
+{"name":"Error","message":"the file cannot be read"}
+closure given
+unreadable: file rejected
+{"name":"Error","message":"the file cannot be read"}
+update unreadable
+unreadable: file rejected
+{"name":"Error","message":"the file cannot be read"}
+done
+calls: readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/a"; readFile "store/c"; readFile "store/r"; readdir ""; readdir "store"; readdir ""; readdir "store"; writeFile "store/k.tmp"; rename store/k.tmp -> store/k; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/k"; writeFile "store/k.tmp"; rename store/k.tmp -> store/k; readdir ""; readdir "store"; readFile "store/k"; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/a"; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/a"; writeFile "store/journal.batch.tmp"; rename store/journal.batch.tmp -> store/journal.batch; writeFile "store/a.tmp"; rename store/a.tmp -> store/a; writeFile "store/b.tmp"; rename store/b.tmp -> store/b; readdir ""; readdir "store"; deleteFile "store/c"; writeFile "store/d.tmp"; rename store/d.tmp -> store/d; readdir ""; readdir "store"; deleteFile "store/journal.batch"; readdir ""; readdir "store"; readFile "store/b"; readdir ""; readdir "store"; readFile "store/a"; readFile "store/b"; readFile "store/d"; readFile "store/k"; readFile "store/r"; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/r"
+== the app over no files gives a browser's answers for the updates: true
+== the second update was given what the first wrote: true
+== the app stopped after each of its 64 calls, then played again over the same files
+stop 0: absent
+stop 1: absent
+stop 2: absent
+stop 3: absent
+stop 4: absent
+stop 5: absent
+stop 6: absent
+stop 7: absent
+stop 8: absent
+stop 9: absent
+stop 10: absent
+stop 11: absent
+stop 12: absent
+stop 13: absent
+stop 14: absent
+stop 15: absent
+stop 16: absent
+stop 17: absent
+stop 18: absent
+stop 19: absent
+stop 20: absent
+stop 21: absent
+stop 22: absent
+stop 23: absent
+stop 24: absent
+stop 25: absent
+stop 26: absent
+stop 27: absent
+stop 28: absent
+stop 29: absent
+stop 30: absent
+stop 31: absent
+stop 32: absent
+stop 33: absent
+stop 34: absent
+stop 35: absent
+stop 36: absent
+stop 37: applied
+stop 38: applied
+stop 39: applied
+stop 40: applied
+stop 41: applied
+stop 42: applied
+stop 43: applied
+stop 44: applied
+stop 45: applied
+stop 46: applied
+stop 47: applied
+stop 48: applied
+stop 49: applied
+stop 50: applied
+stop 51: applied
+stop 52: applied
+stop 53: applied
+stop 54: applied
+stop 55: applied
+stop 56: applied
+stop 57: applied
+stop 58: applied
+stop 59: applied
+stop 60: applied
+stop 61: applied
+stop 62: applied
+stop 63: applied
+stop 64: applied
+done
