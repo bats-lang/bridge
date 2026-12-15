@@ -79,6 +79,8 @@ fn taken_stored {n:pos | n < 256} (label: string n, a: $KV.kv_stored): void =
   | ~$KV.KvWriteRejected(t) => let val () = say(label) in say_text("not stored: rejected", t) end
   | ~$KV.KvRenameRejected(t) => let val () = say(label) in say_text("not stored: rename rejected", t) end
   | ~$KV.KvWriteThrown(t) => let val () = say(label) in say_text("not stored: thrown", t) end
+  | ~$KV.KvBatchMalformed() => let val () = say(label) in say("not stored: batch malformed") end
+  | ~$KV.KvJournalMalformed() => let val () = say(label) in say("not stored: journal malformed") end
   | ~$KV.KvWriteUnexpected(code) => let val () = say(label) in
     (if code = 9 then say("not stored: unexpected code 9") else say("not stored: unexpected other code")) end
 
