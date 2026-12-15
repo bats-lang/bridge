@@ -1,0 +1,354 @@
+bridge.js within the bound of produce_bridge_app_kv: true
+== a browser: IndexedDB
+keys all
+absent
+get
+absent
+put
+stored
+put
+stored
+get
+found
+one
+put
+stored
+get
+found
+three
+keys all
+found
+<3><0>a b<2><0>k2
+keys with prefix
+found
+<2><0>k2
+delete
+stored
+delete
+stored
+get
+absent
+keys all
+found
+<2><0>k2
+calls: none
+== the app: files, the same answers
+keys all
+absent
+get
+absent
+put
+stored
+put
+stored
+get
+found
+one
+put
+stored
+get
+found
+three
+keys all
+found
+<3><0>a b<2><0>k2
+keys with prefix
+found
+<2><0>k2
+delete
+stored
+delete
+stored
+get
+absent
+keys all
+found
+<2><0>k2
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/k2.tmp"; rename store/k2.tmp -> store/k2; readdir ""; readdir "store"; readFile "store/a%20b"; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir "store"; readFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; deleteFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"
+== the app has no Filesystem plugin
+keys all
+unreadable: file not here
+get
+unreadable: file not here
+put
+not stored: not here
+put
+not stored: not here
+get
+unreadable: file not here
+put
+not stored: not here
+get
+unreadable: file not here
+keys all
+unreadable: file not here
+keys with prefix
+unreadable: file not here
+delete
+not stored: not here
+delete
+not stored: not here
+get
+unreadable: file not here
+keys all
+unreadable: file not here
+calls: none
+== the app: the plugin rejects the write
+keys all
+absent
+get
+absent
+put
+not stored: rejected
+{"name":"Error","message":"disk full"}
+put
+not stored: rejected
+{"name":"Error","message":"disk full"}
+get
+absent
+put
+not stored: rejected
+{"name":"Error","message":"disk full"}
+get
+absent
+keys all
+absent
+keys with prefix
+absent
+delete
+stored
+delete
+stored
+get
+absent
+keys all
+absent
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; writeFile "store/k2.tmp"; readdir ""; writeFile "store/a%20b.tmp"; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""
+== the app: the plugin rejects the rename
+keys all
+absent
+get
+absent
+put
+not stored: rename rejected
+{"name":"Error","message":"exists"}
+put
+not stored: rename rejected
+{"name":"Error","message":"exists"}
+get
+absent
+put
+not stored: rename rejected
+{"name":"Error","message":"exists"}
+get
+absent
+keys all
+absent
+keys with prefix
+absent
+delete
+stored
+delete
+stored
+get
+absent
+keys all
+absent
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/k2.tmp"; rename store/k2.tmp -> store/k2; readdir ""; readdir "store"; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"
+== the app: the listing rejects
+keys all
+unreadable: file rejected
+{"name":"Error","message":"denied"}
+get
+unreadable: file rejected
+{"name":"Error","message":"denied"}
+put
+stored
+put
+stored
+get
+unreadable: file rejected
+{"name":"Error","message":"denied"}
+put
+stored
+get
+unreadable: file rejected
+{"name":"Error","message":"denied"}
+keys all
+unreadable: file rejected
+{"name":"Error","message":"denied"}
+keys with prefix
+unreadable: file rejected
+{"name":"Error","message":"denied"}
+delete
+not stored: rejected
+{"name":"Error","message":"denied"}
+delete
+not stored: rejected
+{"name":"Error","message":"denied"}
+get
+unreadable: file rejected
+{"name":"Error","message":"denied"}
+keys all
+unreadable: file rejected
+{"name":"Error","message":"denied"}
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/k2.tmp"; rename store/k2.tmp -> store/k2; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""
+== the app: the read rejects
+keys all
+absent
+get
+absent
+put
+stored
+put
+stored
+get
+unreadable: file rejected
+{"name":"Error","message":"unreadable"}
+put
+stored
+get
+unreadable: file rejected
+{"name":"Error","message":"unreadable"}
+keys all
+found
+<3><0>a b<2><0>k2
+keys with prefix
+found
+<2><0>k2
+delete
+stored
+delete
+stored
+get
+absent
+keys all
+found
+<2><0>k2
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/k2.tmp"; rename store/k2.tmp -> store/k2; readdir ""; readdir "store"; readFile "store/a%20b"; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir "store"; readFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; deleteFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"
+== the app: a file that holds nothing
+keys all
+absent
+get
+absent
+put
+stored
+put
+stored
+get
+unreadable: file empty
+put
+stored
+get
+unreadable: file empty
+keys all
+found
+<3><0>a b<2><0>k2
+keys with prefix
+found
+<2><0>k2
+delete
+stored
+delete
+stored
+get
+absent
+keys all
+found
+<2><0>k2
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/k2.tmp"; rename store/k2.tmp -> store/k2; readdir ""; readdir "store"; readFile "store/a%20b"; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir "store"; readFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; deleteFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"
+== the app: the delete rejects
+keys all
+absent
+get
+absent
+put
+stored
+put
+stored
+get
+found
+one
+put
+stored
+get
+found
+three
+keys all
+found
+<3><0>a b<2><0>k2
+keys with prefix
+found
+<2><0>k2
+delete
+not stored: rejected
+{"name":"Error","message":"busy"}
+delete
+not stored: rejected
+{"name":"Error","message":"busy"}
+get
+found
+three
+keys all
+found
+<3><0>a b<2><0>k2
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/k2.tmp"; rename store/k2.tmp -> store/k2; readdir ""; readdir "store"; readFile "store/a%20b"; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir "store"; readFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; deleteFile "store/a%20b"; readdir ""; readdir "store"; deleteFile "store/a%20b"; readdir ""; readdir "store"; readFile "store/a%20b"; readdir ""; readdir "store"
+== a browser whose IndexedDB cannot be opened
+keys all
+unreadable: idb
+get
+unreadable: idb
+put
+not stored: idb
+put
+not stored: idb
+get
+unreadable: idb
+put
+not stored: idb
+get
+unreadable: idb
+keys all
+unreadable: idb
+keys with prefix
+unreadable: idb
+delete
+not stored: idb
+delete
+not stored: idb
+get
+unreadable: idb
+keys all
+unreadable: idb
+calls: none
+== a code JS never gives for the keys
+keys all
+absent
+get
+absent
+put
+stored
+put
+stored
+get
+found
+one
+put
+stored
+get
+found
+three
+keys all
+unreadable: unexpected code 9
+keys with prefix
+unreadable: unexpected code 9
+delete
+stored
+delete
+stored
+get
+absent
+keys all
+unreadable: unexpected code 9
+calls: readdir ""; readdir ""; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; writeFile "store/k2.tmp"; rename store/k2.tmp -> store/k2; readdir ""; readdir "store"; readFile "store/a%20b"; writeFile "store/a%20b.tmp"; rename store/a%20b.tmp -> store/a%20b; readdir ""; readdir "store"; readFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; deleteFile "store/a%20b"; readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"
+done

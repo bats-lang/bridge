@@ -15,6 +15,7 @@ staload "./plugins.bats"
 staload "./google_account.bats"
 staload "./backup_file.bats"
 staload "./store_file.bats"
+staload "./kv.bats"
 staload "./stash.bats"
 staload "./decompress.bats"
 staload "./event.bats"
@@ -233,6 +234,16 @@ end (* #target wasm *)
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 158229] $B.builder(m),
    wasm_name: string nw, root_id: string nr): void
 
+(* The bridge with the kv store (kv.bats, bridge#330): the store files form's
+   JS plus the key listing, so the bound is larger again. The forms before it
+   are kept beside it *)
+#pub fun produce_bridge_kv {n:nat | n + 158529 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 158529] $B.builder(m)): void
+
+#pub fun produce_bridge_app_kv {nw:nat | nw < 200}{nr:nat | nr < 100}{n:nat | n + 160529 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 160529] $B.builder(m),
+   wasm_name: string nw, root_id: string nr): void
+
 (* The service worker: the shell is cached when it is installed, and
    every same-origin GET of a file directly in its scope goes to the
    network first (so a new build is used as soon as it is served), its
@@ -369,6 +380,13 @@ implement produce_bridge_store_file(b) = emit_js_all_store_file(b)
 
 implement produce_bridge_app_store_file (b, wasm_name, root_id) = let
   val () = emit_js_all_store_file(b)
+  val () = _produce_app_tail(b, wasm_name, root_id)
+in end
+
+implement produce_bridge_kv(b) = emit_js_all_kv(b)
+
+implement produce_bridge_app_kv (b, wasm_name, root_id) = let
+  val () = emit_js_all_kv(b)
   val () = _produce_app_tail(b, wasm_name, root_id)
 in end
 
