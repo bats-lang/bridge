@@ -1,0 +1,102 @@
+bridge.js within the bound of produce_bridge_app_kv: true
+== a browser: IndexedDB
+state before
+get b
+absent
+entries
+absent
+write all
+stored
+state after
+get b
+found
+new-b
+entries
+found
+<1><0>a<5><0><0><0>new-a<1><0>b<5><0><0><0>new-b<1><0>d<5><0><0><0>new-d
+not a batch
+not stored: idb
+empty put
+stored
+done
+calls: none
+== the app: a whole run
+state before
+get b
+absent
+entries
+found
+<1><0>a<5><0><0><0>old-a<1><0>c<5><0><0><0>old-c
+write all
+stored
+state after
+get b
+found
+new-b
+entries
+found
+<1><0>a<5><0><0><0>new-a<1><0>b<5><0><0><0>new-b<1><0>d<5><0><0><0>new-d
+not a batch
+not stored: batch malformed
+empty put
+not stored: batch malformed
+done
+calls: readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/a"; readFile "store/c"; readdir ""; readdir "store"; writeFile "store/journal.batch.tmp"; rename store/journal.batch.tmp -> store/journal.batch; writeFile "store/a.tmp"; rename store/a.tmp -> store/a; writeFile "store/b.tmp"; rename store/b.tmp -> store/b; readdir ""; readdir "store"; deleteFile "store/c"; writeFile "store/d.tmp"; rename store/d.tmp -> store/d; readdir ""; readdir "store"; deleteFile "store/journal.batch"; readdir ""; readdir "store"; readFile "store/b"; readdir ""; readdir "store"; readFile "store/a"; readFile "store/b"; readFile "store/d"
+== the app over no files keeps what a browser keeps: true
+== the app stopped after each of its 32 calls, then played again over the same files
+stop 0: absent
+stop 1: absent
+stop 2: absent
+stop 3: absent
+stop 4: absent
+stop 5: absent
+stop 6: absent
+stop 7: absent
+stop 8: absent
+stop 9: absent
+stop 10: absent
+stop 11: absent
+stop 12: applied
+stop 13: applied
+stop 14: applied
+stop 15: applied
+stop 16: applied
+stop 17: applied
+stop 18: applied
+stop 19: applied
+stop 20: applied
+stop 21: applied
+stop 22: applied
+stop 23: applied
+stop 24: applied
+stop 25: applied
+stop 26: applied
+stop 27: applied
+stop 28: applied
+stop 29: applied
+stop 30: applied
+stop 31: applied
+stop 32: applied
+== the app: a journal that is no batch
+state before
+get b
+absent
+entries
+found
+<1><0>a<5><0><0><0>old-a<1><0>c<5><0><0><0>old-c
+write all
+not stored: journal malformed
+state after
+get b
+absent
+entries
+found
+<1><0>a<5><0><0><0>old-a<1><0>c<5><0><0><0>old-c
+not a batch
+not stored: batch malformed
+empty put
+not stored: batch malformed
+done
+calls: readdir ""; readdir "store"; readFile "store/journal.batch"; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/journal.batch"; readdir ""; readdir "store"; readFile "store/a"; readFile "store/c"; readdir ""; readdir "store"; readFile "store/journal.batch"; readdir ""; readdir "store"; readFile "store/journal.batch"; readdir ""; readdir "store"; readFile "store/journal.batch"; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/journal.batch"; readdir ""; readdir "store"; readFile "store/a"; readFile "store/c"
+== the journal is there after the app stopped at 14: true; its put of a is applied
+done

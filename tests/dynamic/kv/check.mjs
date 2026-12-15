@@ -17,7 +17,7 @@ import { tmpdir } from 'node:os';
 const src = readFileSync('dist/bridge.js', 'utf-8');
 const BOOT = "\nconst root = document.getElementById('bats-root');";
 if (src.lastIndexOf(BOOT) < 0) throw new Error('bridge.js: boot code not found');
-console.log(`bridge.js within the bound of produce_bridge_app_kv: ${Buffer.byteLength(src) <= 162529}`);
+console.log(`bridge.js within the bound of produce_bridge_app_kv: ${Buffer.byteLength(src) <= 166229}`);
 
 // The bridge.js with the first `from` after `anchor` replaced by `to`
 const rewrite = (anchor, from, to) => {

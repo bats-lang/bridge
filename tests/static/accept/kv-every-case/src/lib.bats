@@ -35,6 +35,8 @@ fn taken_stored (a: $KV.kv_stored): void =
   | ~$KV.KvWriteRejected(t) => free_text(t)
   | ~$KV.KvRenameRejected(t) => free_text(t)
   | ~$KV.KvWriteThrown(t) => free_text(t)
+  | ~$KV.KvBatchMalformed() => ()
+  | ~$KV.KvJournalMalformed() => ()
   | ~$KV.KvWriteUnexpected(_) => ()
 
 fn f {lb:agz}{lc:agz}{n:pos} (key: !$A.borrow(byte, lb, n), value: !$A.borrow(byte, lc, n), n: int n): void = let
@@ -42,4 +44,5 @@ fn f {lb:agz}{lc:agz}{n:pos} (key: !$A.borrow(byte, lb, n), value: !$A.borrow(by
   val () = $P.finish<$KV.kv_lookup>($KV.kv_get(key, n), llam (a) => taken_lookup(a))
   val () = $P.finish<$KV.kv_stored>($KV.kv_delete(key, n), llam (a) => taken_stored(a))
 val () = $P.finish<$KV.kv_lookup>($KV.kv_get_prefix(key, n), llam (a) => taken_lookup(a))
+  val () = $P.finish<$KV.kv_stored>($KV.kv_write_all(key, n), llam (a) => taken_stored(a))
 in $P.finish<$KV.kv_lookup>($KV.kv_list_keys(key, n), llam (a) => taken_lookup(a)) end
