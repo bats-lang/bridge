@@ -59,7 +59,7 @@ function filesystem(log, files, budget, rejectRead) {
     readFile: (o) => {
       const e = stops('readFile', o);
       if (e) return Promise.reject(e);
-      if (rejectRead && o.path === 'store/r') return Promise.reject(new Error('the file cannot be read'));
+      if (rejectRead && o.path === 'store/r') return Promise.reject({ name: 'Error', message: 'the file cannot be read' });
       return files.has(o.path) ? Promise.resolve({ data: files.get(o.path) }) : Promise.reject(new Error('File does not exist'));
     },
     deleteFile: (o) => {
