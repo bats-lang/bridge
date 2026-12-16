@@ -81,6 +81,13 @@ staload "./book_js.bats"
 #pub fun emit_js_all_store_outside {n:nat | n + 171409 <= $B.BUILDER_CAP}
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 171409] $B.builder(m)): void
 
+(* The bridge with the keys of bats-outside listed (outside_keys.bats,
+   bridge#341; keyword: outside-keys): the store outside form's JS plus the
+   section and its import, so the bound is larger again. The store outside
+   form is kept beside it *)
+#pub fun emit_js_all_outside_keys {n:nat | n + 174081 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 174081] $B.builder(m)): void
+
 (* ============================================================
    Per-concept JS emitters
    ============================================================ *)
@@ -3329,6 +3336,56 @@ fn emit_js_store_outside {n:nat | n + 3600 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"  }\n")
 in end
 
+(* The keys of bats-outside (outside_keys.bats, bridge#341; keyword:
+   outside-keys): its own open, and every key of files *)
+fn emit_js_outside_keys {n:nat | n + 2600 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 2600] $B.builder(m)): void = let
+  val () = $B.bput(b,"\n")
+  val () = $B.bput(b,"  // The keys of bats-outside (outside_keys.bats, keyword: outside-keys,\n")
+  val () = $B.bput(b,"  // bridge#341): an open of its own, with openOutsideDB's name, version and\n")
+  val () = $B.bput(b,"  // store, which writes down whether the database was there (an upgrade from\n")
+  val () = $B.bput(b,"  // version 0 made it now), then every key of files. JS decides nothing: a\n")
+  val () = $B.bput(b,"  // code, the keys as kvPack writes them (a u16 little-endian length, then\n")
+  val () = $B.bput(b,"  // the key, as idb_list_keys), a key with no such length as text (googleSay's form),\n")
+  val () = $B.bput(b,"  // an error as idbFailure writes it\n")
+  val () = $B.bput(b,"  function outsideKeyText(k) {\n")
+  val () = $B.bput(b,"    try { const t = googleSay(k)[1]; return t === null ? 0 : pendBlob(utf8.encode(t)); } catch (e) { return 0; }\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  // the keys' blob (positive), 0 no key, -3 no database was there, and\n")
+  val () = $B.bput(b,"  // -(kind + 8 * h): 1 the open failed, 2 the read failed (h the error), 4 a\n")
+  val () = $B.bput(b,"  // key that is not a string or is over 65535 bytes (h that key as text)\n")
+  val () = $B.bput(b,"  function batsJsFileIdbListKeysOutside(resolverId) {\n")
+  val () = $B.bput(b,"    const answer = idbOnce(code => settle(resolverId, code));\n")
+  val () = $B.bput(b,"    let made = false, req;\n")
+  val () = $B.bput(b,"    try { req = indexedDB.open('bats-outside', 1); } catch (e) { return answer(() => idbFailure(1, e)); }\n")
+  val () = $B.bput(b,"    req.onupgradeneeded = (e) => { made = e.oldVersion === 0; req.result.createObjectStore('files'); };\n")
+  val () = $B.bput(b,"    req.onerror = () => answer(() => idbFailure(1, req.error));\n")
+  val () = $B.bput(b,"    req.onsuccess = () => {\n")
+  val () = $B.bput(b,"      const db = req.result;\n")
+  val () = $B.bput(b,"      let keys;\n")
+  val () = $B.bput(b,"      try {\n")
+  val () = $B.bput(b,"        const tx = db.transaction('files', 'readonly');\n")
+  val () = $B.bput(b,"        tx.oncomplete = () => db.close();\n")
+  val () = $B.bput(b,"        tx.onabort = () => { db.close(); answer(() => idbFailure(2, tx.error)); };\n")
+  val () = $B.bput(b,"        keys = tx.objectStore('files').getAllKeys();\n")
+  val () = $B.bput(b,"      } catch (e) { db.close(); return answer(() => idbFailure(2, e)); }\n")
+  val () = $B.bput(b,"      keys.onerror = () => answer(() => idbFailure(2, keys.error));\n")
+  val () = $B.bput(b,"      keys.onsuccess = () => {\n")
+  val () = $B.bput(b,"        try {\n")
+  val () = $B.bput(b,"          const encoder = new TextEncoder(), found = [];\n")
+  val () = $B.bput(b,"          for (const k of keys.result) {\n")
+  val () = $B.bput(b,"            const key = typeof k === 'string' ? encoder.encode(k) : null;\n")
+  val () = $B.bput(b,"            if (key === null || key.length > 65535) return answer(() => -(4 + 8 * outsideKeyText(k)));\n")
+  val () = $B.bput(b,"            found.push({ key });\n")
+  val () = $B.bput(b,"          }\n")
+  val () = $B.bput(b,"          if (!found.length) return answer(made ? -3 : 0);\n")
+  val () = $B.bput(b,"          answer(() => kvPack(found, null));\n")
+  val () = $B.bput(b,"        } catch (e) { answer(() => idbFailure(2, e)); }\n")
+  val () = $B.bput(b,"      };\n")
+  val () = $B.bput(b,"    };\n")
+  val () = $B.bput(b,"  }\n")
+in end
+
 (* The platform's own words: the engine, the operating system and the app
    shell, written down as they are (platform.bats decodes them; bridge#191) *)
 fn emit_js_platform {n:nat | n + 1720 <= $B.BUILDER_CAP}
@@ -3909,8 +3966,11 @@ fn _emit_9_kv_update {n:nat | n + 13137 <= $B.BUILDER_CAP}
   val () = emit_js_loadwasm_close(b)
 in end
 
-fn _emit_9_store_outside {n:nat | n + 13317 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 13317] $B.builder(m)): void = let
+(* The store outside form's imports with extra after them, then the platform's
+   tail: the store outside form passes none, the outside keys form its own
+   (outside_keys.bats, bridge#341) *)
+fn _emit_9_store_outside {k:nat}{n:nat | n + 13317 + k <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 13317 + k] $B.builder(m), extra: string k): void = let
   val () = emit_js_imports(b)
   val () = emit_js_imports_platform_head(b)
   val () = emit_js_imports_platform_atom(b)
@@ -3930,6 +3990,7 @@ fn _emit_9_store_outside {n:nat | n + 13317 <= $B.BUILDER_CAP}
   val () = emit_js_import_pair(b, "      bats_js_store_outside_write: batsJsStoreOutsideWrite,\n",
     "      bats_js_store_outside_read: batsJsStoreOutsideRead,\n")
   val () = $B.bput(b, "      bats_js_store_outside_delete: batsJsStoreOutsideDelete,\n")
+  val () = $B.bput(b, extra)
   val () = emit_js_imports_platform_tail(b)
   val () = emit_js_loadwasm_close(b)
 in end
@@ -4040,4 +4101,12 @@ implement emit_js_all_store_outside(b) = let
   val () = _emit_second_half_shared(b)
   val () = _emit_11_kv_update(b)
   val () = emit_js_store_outside(b)
-in _emit_9_store_outside(b) end
+in _emit_9_store_outside(b, "") end
+
+implement emit_js_all_outside_keys(b) = let
+  val () = _emit_first_half(b)
+  val () = _emit_second_half_shared(b)
+  val () = _emit_11_kv_update(b)
+  val () = emit_js_store_outside(b)
+  val () = emit_js_outside_keys(b)
+in _emit_9_store_outside(b, "      bats_js_file_idb_list_keys_outside: batsJsFileIdbListKeysOutside,\n") end
