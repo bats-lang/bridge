@@ -1,0 +1,105 @@
+bridge.js within the bound of produce_bridge_app_outside_keys: true
+== no database: the first listing makes it, the second finds it empty
+keys: absent
+keys: empty
+done
+bats-outside: version 1, stores files
+== keys as file_idb_put_outside writes them, in IndexedDB order
+keys: found
+<0><0><1><0>a<6><0>book/1<2><0>é
+keys: found
+<0><0><1><0>a<6><0>book/1<2><0>é
+done
+bats-outside: version 1, stores files
+== an empty store
+keys: empty
+keys: empty
+done
+bats-outside: version 1, stores files
+== a key that is a number
+keys: unfit key
+7
+keys: unfit key
+7
+done
+bats-outside: version 1, stores files
+== a key that is an array
+keys: unfit key
+[1,"x"]
+keys: unfit key
+[1,"x"]
+done
+bats-outside: version 1, stores files
+== a key over 65535 bytes
+keys: unfit key
+text: long
+keys: unfit key
+text: long
+done
+bats-outside: version 1, stores files
+== the open throws
+keys: no database
+reason: storage blocked
+keys: no database
+reason: storage blocked
+done
+bats-outside: none
+== the database is of a newer version
+keys: no database
+reason: newer version
+keys: no database
+reason: newer version
+done
+bats-outside: version 2, stores files
+== the database has no store files
+keys: read failed
+reason: unexpected
+NotFoundError<10>No objectStore named files in this database
+keys: read failed
+reason: unexpected
+NotFoundError<10>No objectStore named files in this database
+done
+bats-outside: version 1, stores other
+== the read throws
+keys: read failed
+reason: transient
+keys: read failed
+reason: transient
+done
+bats-outside: version 1, stores files
+== the transaction aborts during the read
+keys: read failed
+reason: aborted
+keys: read failed
+reason: aborted
+done
+bats-outside: version 1, stores files
+== the read fails with no error
+keys: read failed
+reason: no error given
+keys: read failed
+reason: no error given
+done
+bats-outside: version 1, stores files
+== a code JS never gives
+keys: unexpected code
+code -5
+keys: unexpected code
+code -5
+done
+bats-outside: version 1, stores files
+== the kind of no database with a handle JS never gives with it
+keys: unexpected code
+code -11
+keys: unexpected code
+code other
+done
+bats-outside: version 1, stores files
+== a handle JS did not hand out
+keys: unexpected handle
+code 4242
+keys: unexpected handle
+code 4242
+done
+bats-outside: version 1, stores files
+done
