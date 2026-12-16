@@ -91,6 +91,12 @@ staload "./decompress.bats"
 
 #pub fun write_failure_free (cause: write_failure): void
 
+(* The reason JS wrote down under a handle (idbFailure's), decoded as a read's
+   failure is, for bridge's own IndexedDB atoms in other modules
+   (outside_keys.bats, bridge#341): none written down is NoErrorGiven; none
+   when the handle is not a blob JS handed out *)
+#pub fun browser_reason_of_handle (handle: int): $R.option(browser_reason)
+
 (* Stores the value under the key *)
 #pub fun idb_put
   : {lk:agz}{nk:pos}{lv:agz}{nv:nat}
@@ -404,6 +410,8 @@ fn _reason_of_handle (handle: int): $R.option(browser_reason) =
   else (case+ _claimed_blob(handle) of
     | ~$R.some(blob) => $R.some(_reason_of_blob(blob))
     | ~$R.none() => $R.none())
+
+implement browser_reason_of_handle(handle) = _reason_of_handle(handle)
 
 (* A blob JS handed out with a code bridge does not take apart is not
    left pending: it is claimed and freed *)

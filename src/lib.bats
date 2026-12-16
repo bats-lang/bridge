@@ -18,6 +18,7 @@ staload "./store_file.bats"
 staload "./kv.bats"
 staload "./kv_update.bats"
 staload "./store_outside.bats"
+staload "./outside_keys.bats"
 staload "./stash.bats"
 staload "./decompress.bats"
 staload "./event.bats"
@@ -266,6 +267,16 @@ end (* #target wasm *)
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 173409] $B.builder(m),
    wasm_name: string nw, root_id: string nr): void
 
+(* The bridge with the keys of bats-outside listed (outside_keys.bats,
+   bridge#341): the store outside form's JS plus their section, so the bound
+   is larger again. The store outside forms are kept beside it *)
+#pub fun produce_bridge_outside_keys {n:nat | n + 174081 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 174081] $B.builder(m)): void
+
+#pub fun produce_bridge_app_outside_keys {nw:nat | nw < 200}{nr:nat | nr < 100}{n:nat | n + 176081 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 176081] $B.builder(m),
+   wasm_name: string nw, root_id: string nr): void
+
 (* The service worker: the shell is cached when it is installed, and
    every same-origin GET of a file directly in its scope goes to the
    network first (so a new build is used as soon as it is served), its
@@ -423,6 +434,13 @@ implement produce_bridge_store_outside(b) = emit_js_all_store_outside(b)
 
 implement produce_bridge_app_store_outside (b, wasm_name, root_id) = let
   val () = emit_js_all_store_outside(b)
+  val () = _produce_app_tail(b, wasm_name, root_id)
+in end
+
+implement produce_bridge_outside_keys(b) = emit_js_all_outside_keys(b)
+
+implement produce_bridge_app_outside_keys (b, wasm_name, root_id) = let
+  val () = emit_js_all_outside_keys(b)
   val () = _produce_app_tail(b, wasm_name, root_id)
 in end
 
