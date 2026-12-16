@@ -122,7 +122,7 @@ await play('the kind of no database with a handle JS never gives with it', {
   before: (f) => made(f, 1, { files: [] }),
 });
 await play('a handle JS did not hand out', {
-  text: rewrite(LIST, 'answer(() => idbHandle(out))', 'answer(4242)'),
+  text: rewrite(LIST, 'answer(() => kvPack(found, null))', 'answer(4242)'),
   before: (f) => made(f, 1, { files: [['a', bytes('x')]] }),
 });
 console.log('done');
