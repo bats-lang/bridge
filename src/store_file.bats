@@ -91,6 +91,15 @@ staload "./decompress.bats"
   (name: !$A.borrow(byte, ln, nn), name_len: int nn)
   : $P.promise(store_delete_answer, $P.Chained)
 
+(* A write's and a delete's promise of JS's code, decoded with the call's
+   number, for the store's outside files (store_outside.bats, bridge#339;
+   keyword: store-outside), whose writes and deletes end in the same ways *)
+#pub fun store_write_decode
+  (p: $P.promise(Int, $P.Pending), resolver_id: int): $P.promise(store_write_answer, $P.Chained)
+
+#pub fun store_delete_decode
+  (p: $P.promise(Int, $P.Pending), resolver_id: int): $P.promise(store_delete_answer, $P.Chained)
+
 (* ============================================================
    WASM implementation
    ============================================================ *)
@@ -261,5 +270,13 @@ implement store_file_delete{ln}{nn}(name, name_len) = let
     $UNSAFE begin $UNSAFE.castvwtp1{ptr}(name) end, name_len, id)
 in $P.and_then<Int><store_delete_answer>(p, llam (code) =>
   $P.ret<store_delete_answer>(_delete_answer(code, id))) end
+
+implement store_write_decode(p, resolver_id) =
+  $P.and_then<Int><store_write_answer>(p, llam (code) =>
+    $P.ret<store_write_answer>(_write_answer(code, resolver_id)))
+
+implement store_delete_decode(p, resolver_id) =
+  $P.and_then<Int><store_delete_answer>(p, llam (code) =>
+    $P.ret<store_delete_answer>(_delete_answer(code, resolver_id)))
 
 end (* #target wasm *)
