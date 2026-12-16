@@ -1,0 +1,195 @@
+bridge.js within the bound of produce_bridge_app_store_outside: true
+== the plugin works: a write replaces the file, a key is escaped, the bytes come back as outside bytes
+read: none
+write: done
+read: found
+hello
+read: kept again as outside bytes
+write: done
+delete: done
+delete: none
+read: none
+done
+calls: readdir ""; readdir ""; writeFile "outside/a%20b.tmp"; rename outside/a%20b.tmp -> outside/a%20b; readdir ""; readdir "outside"; readFile "outside/a%20b"; writeFile "outside/%2E%2E%2Fx.tmp"; rename outside/%2E%2E%2Fx.tmp -> outside/%2E%2E%2Fx; readdir ""; readdir "outside"; deleteFile "outside/a%20b"; readdir ""; readdir "outside"; readdir ""; readdir "outside"
+== there is no Filesystem plugin
+read: not here
+write: not here
+read: not here
+write: not here
+delete: not here
+delete: not here
+read: not here
+done
+calls: none
+== the plugin rejects the write
+read: none
+write: rejected
+{"name":"Error","message":"disk full"}
+read: none
+write: rejected
+{"name":"Error","message":"disk full"}
+delete: none
+delete: none
+read: none
+done
+calls: readdir ""; readdir ""; writeFile "outside/a%20b.tmp"; readdir ""; writeFile "outside/%2E%2E%2Fx.tmp"; readdir ""; readdir ""; readdir ""
+== the plugin rejects the rename
+read: none
+write: rename rejected
+{"name":"Error","message":"exists"}
+read: none
+write: rename rejected
+{"name":"Error","message":"exists"}
+delete: none
+delete: none
+read: none
+done
+calls: readdir ""; readdir ""; writeFile "outside/a%20b.tmp"; rename outside/a%20b.tmp -> outside/a%20b; readdir ""; readdir "outside"; writeFile "outside/%2E%2E%2Fx.tmp"; rename outside/%2E%2E%2Fx.tmp -> outside/%2E%2E%2Fx; readdir ""; readdir "outside"; readdir ""; readdir "outside"; readdir ""; readdir "outside"
+== the write throws as it is called
+read: none
+write: thrown
+{"name":"Error","message":"threw"}
+read: none
+write: thrown
+{"name":"Error","message":"threw"}
+delete: none
+delete: none
+read: none
+done
+calls: readdir ""; readdir ""; writeFile "outside/a%20b.tmp"; readdir ""; writeFile "outside/%2E%2E%2Fx.tmp"; readdir ""; readdir ""; readdir ""
+== the plugin rejects with nothing
+read: none
+write: rejected
+text: none
+read: none
+write: rejected
+text: none
+delete: none
+delete: none
+read: none
+done
+calls: readdir ""; readdir ""; writeFile "outside/a%20b.tmp"; readdir ""; writeFile "outside/%2E%2E%2Fx.tmp"; readdir ""; readdir ""; readdir ""
+== the listing of the directory rejects
+read: rejected
+{"name":"Error","message":"denied"}
+write: done
+read: rejected
+{"name":"Error","message":"denied"}
+write: done
+delete: rejected
+{"name":"Error","message":"denied"}
+delete: rejected
+{"name":"Error","message":"denied"}
+read: rejected
+{"name":"Error","message":"denied"}
+done
+calls: readdir ""; readdir ""; readdir ""; writeFile "outside/a%20b.tmp"; rename outside/a%20b.tmp -> outside/a%20b; readdir ""; readdir ""; readdir ""; writeFile "outside/%2E%2E%2Fx.tmp"; rename outside/%2E%2E%2Fx.tmp -> outside/%2E%2E%2Fx; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""
+== the listing throws as it is called
+read: thrown
+{"name":"Error","message":"threw"}
+write: done
+read: thrown
+{"name":"Error","message":"threw"}
+write: done
+delete: thrown
+{"name":"Error","message":"threw"}
+delete: thrown
+{"name":"Error","message":"threw"}
+read: thrown
+{"name":"Error","message":"threw"}
+done
+calls: readdir ""; readdir ""; readdir ""; writeFile "outside/a%20b.tmp"; rename outside/a%20b.tmp -> outside/a%20b; readdir ""; readdir ""; readdir ""; writeFile "outside/%2E%2E%2Fx.tmp"; rename outside/%2E%2E%2Fx.tmp -> outside/%2E%2E%2Fx; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""; readdir ""
+== the read rejects
+read: none
+write: done
+read: rejected
+{"name":"Error","message":"unreadable"}
+write: done
+delete: done
+delete: none
+read: none
+done
+calls: readdir ""; readdir ""; writeFile "outside/a%20b.tmp"; rename outside/a%20b.tmp -> outside/a%20b; readdir ""; readdir "outside"; readFile "outside/a%20b"; writeFile "outside/%2E%2E%2Fx.tmp"; rename outside/%2E%2E%2Fx.tmp -> outside/%2E%2E%2Fx; readdir ""; readdir "outside"; deleteFile "outside/a%20b"; readdir ""; readdir "outside"; readdir ""; readdir "outside"
+== a file that holds nothing
+read: none
+write: done
+read: found
+read: no bytes
+write: done
+delete: done
+delete: none
+read: none
+done
+calls: readdir ""; readdir ""; writeFile "outside/a%20b.tmp"; rename outside/a%20b.tmp -> outside/a%20b; readdir ""; readdir "outside"; readFile "outside/a%20b"; writeFile "outside/%2E%2E%2Fx.tmp"; rename outside/%2E%2E%2Fx.tmp -> outside/%2E%2E%2Fx; readdir ""; readdir "outside"; deleteFile "outside/a%20b"; readdir ""; readdir "outside"; readdir ""; readdir "outside"
+== a read whose answer cannot be read
+read: none
+write: done
+read: thrown
+{"name":"Error","message":"no data"}
+write: done
+delete: done
+delete: none
+read: none
+done
+calls: readdir ""; readdir ""; writeFile "outside/a%20b.tmp"; rename outside/a%20b.tmp -> outside/a%20b; readdir ""; readdir "outside"; readFile "outside/a%20b"; writeFile "outside/%2E%2E%2Fx.tmp"; rename outside/%2E%2E%2Fx.tmp -> outside/%2E%2E%2Fx; readdir ""; readdir "outside"; deleteFile "outside/a%20b"; readdir ""; readdir "outside"; readdir ""; readdir "outside"
+== the delete rejects
+read: none
+write: done
+read: found
+hello
+read: kept again as outside bytes
+write: done
+delete: rejected
+{"name":"Error","message":"busy"}
+delete: rejected
+{"name":"Error","message":"busy"}
+read: found
+hello
+read: kept again as outside bytes
+done
+calls: readdir ""; readdir ""; writeFile "outside/a%20b.tmp"; rename outside/a%20b.tmp -> outside/a%20b; readdir ""; readdir "outside"; readFile "outside/a%20b"; writeFile "outside/%2E%2E%2Fx.tmp"; rename outside/%2E%2E%2Fx.tmp -> outside/%2E%2E%2Fx; readdir ""; readdir "outside"; deleteFile "outside/a%20b"; readdir ""; readdir "outside"; deleteFile "outside/a%20b"; readdir ""; readdir "outside"; readFile "outside/a%20b"
+== a code JS never gives for a write
+read: none
+write: unexpected code 9
+read: none
+write: unexpected code 9
+delete: none
+delete: none
+read: none
+done
+calls: readdir ""; readdir ""; writeFile "outside/a%20b.tmp"; readdir ""; writeFile "outside/%2E%2E%2Fx.tmp"; readdir ""; readdir ""; readdir ""
+== a code JS never gives for a read
+read: unexpected code 9
+write: done
+read: found
+hello
+read: kept again as outside bytes
+write: done
+delete: done
+delete: none
+read: unexpected code 9
+done
+calls: readdir ""; readdir ""; writeFile "outside/a%20b.tmp"; rename outside/a%20b.tmp -> outside/a%20b; readdir ""; readdir "outside"; readFile "outside/a%20b"; writeFile "outside/%2E%2E%2Fx.tmp"; rename outside/%2E%2E%2Fx.tmp -> outside/%2E%2E%2Fx; readdir ""; readdir "outside"; deleteFile "outside/a%20b"; readdir ""; readdir "outside"; readdir ""; readdir "outside"
+== a handle JS did not hand out for a read
+read: none
+write: done
+read: unexpected handle 4242
+write: done
+delete: done
+delete: none
+read: none
+done
+calls: readdir ""; readdir ""; writeFile "outside/a%20b.tmp"; rename outside/a%20b.tmp -> outside/a%20b; readdir ""; readdir "outside"; readFile "outside/a%20b"; writeFile "outside/%2E%2E%2Fx.tmp"; rename outside/%2E%2E%2Fx.tmp -> outside/%2E%2E%2Fx; readdir ""; readdir "outside"; deleteFile "outside/a%20b"; readdir ""; readdir "outside"; readdir ""; readdir "outside"
+== a code JS never gives for a delete
+read: none
+write: done
+read: found
+hello
+read: kept again as outside bytes
+write: done
+delete: unexpected code 9
+delete: none
+read: none
+done
+calls: readdir ""; readdir ""; writeFile "outside/a%20b.tmp"; rename outside/a%20b.tmp -> outside/a%20b; readdir ""; readdir "outside"; readFile "outside/a%20b"; writeFile "outside/%2E%2E%2Fx.tmp"; rename outside/%2E%2E%2Fx.tmp -> outside/%2E%2E%2Fx; readdir ""; readdir "outside"; deleteFile "outside/a%20b"; readdir ""; readdir "outside"; readdir ""; readdir "outside"
+done

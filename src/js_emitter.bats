@@ -74,6 +74,13 @@ staload "./book_js.bats"
 #pub fun emit_js_all_kv_update {n:nat | n + 167629 <= $B.BUILDER_CAP}
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 167629] $B.builder(m)): void
 
+(* The bridge with the outside files kept in the app's files (store_outside.bats,
+   bridge#339; keyword: store-outside): the kv update form's JS plus the
+   section and its three imports, so the bound is larger again. The kv update
+   form is kept beside it *)
+#pub fun emit_js_all_store_outside {n:nat | n + 171409 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 171409] $B.builder(m)): void
+
 (* ============================================================
    Per-concept JS emitters
    ============================================================ *)
@@ -3263,6 +3270,65 @@ fn emit_js_kv_update {n:nat | n + 3200 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"  }\n")
 in end
 
+(* Outside files kept in the app's files (store_outside.bats, bridge#339; keyword:
+   store-outside): the store's queue and names, in outside/ *)
+fn emit_js_store_outside {n:nat | n + 3600 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 3600] $B.builder(m)): void = let
+  val () = $B.bput(b,"\n")
+  val () = $B.bput(b,"  // Outside files in the app's files (store_outside.bats, keyword: store-outside,\n")
+  val () = $B.bput(b,"  // bridge#339): outside/ of the files directory (DATA), a key's file name as\n")
+  val () = $B.bput(b,"  // storeName writes it, each call one entry of the store's queue. Only these\n")
+  val () = $B.bput(b,"  // calls write outside/, and only an outside file's bytes, so a read gives\n")
+  val () = $B.bput(b,"  // them back into the outside table. JS decides nothing: it writes down a code,\n")
+  val () = $B.bput(b,"  // and what a call rejected with or threw as text (storeSaid)\n")
+  val () = $B.bput(b,"  const outsideFs = () => ")
+  val () = put_plugin_call(b, PluginFilesystem())
+  val () = $B.bput(b,";\n")
+  val () = $B.bput(b,"  // the call, once the plugin is here and its name (and a write's bytes) are\n")
+  val () = $B.bput(b,"  // read; else its code at once: none, no plugin here; thrown, a throw\n")
+  val () = $B.bput(b,"  function storeOutsideEnter(np, nl, id, none, thrown, bytesOf, now) {\n")
+  val () = $B.bput(b,"    if (!outsideFs()) return settle(id, none);\n")
+  val () = $B.bput(b,"    let name, data;\n")
+  val () = $B.bput(b,"    try { name = storeName(readBytes(np, nl)); data = bytesOf(); } catch (x) { return settle(id, storeSaid(id, x, thrown)); }\n")
+  val () = $B.bput(b,"    storeEnter(() => {\n")
+  val () = $B.bput(b,"      let said = -3, p;\n")
+  val () = $B.bput(b,"      const reading = f => (...a) => { said = -4; const v = f(...a); said = -3; return v; };\n")
+  val () = $B.bput(b,"      try { p = now(outsideFs(), 'outside/' + name, name, data, reading); } catch (x) { return storeFinish(id, storeSaid(id, x, thrown)); }\n")
+  val () = $B.bput(b,"      p.catch(x => storeSaid(id, x, said)).then(v => storeFinish(id, v));\n")
+  val () = $B.bput(b,"    });\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  const storeOutsideThere = (fs, name, reading) => storeHas(fs, '', 'outside', reading)\n")
+  val () = $B.bput(b,"    .then(reading(d => d && storeHas(fs, 'outside', name, reading)));\n")
+  val () = $B.bput(b,"  // 1 written and renamed, 0 no plugin here, -2 the write rejected, -3\n")
+  val () = $B.bput(b,"  // something threw (the name, the bytes or a call), -4 the rename rejected\n")
+  val () = $B.bput(b,"  function batsJsStoreOutsideWrite(np, nl, h, id) {\n")
+  val () = $B.bput(b,"    storeOutsideEnter(np, nl, id, 0, -3, () => base64(outsideFiles.get(h)), (fs, to, name, data) => {\n")
+  val () = $B.bput(b,"      const from = to + '.tmp';\n")
+  val () = $B.bput(b,"      return Promise.resolve(fs.writeFile({ path: from, data, directory: 'DATA', recursive: true })).then(\n")
+  val () = $B.bput(b,"        () => Promise.resolve(fs.rename({ from, to, directory: 'DATA', toDirectory: 'DATA' })).then(() => 1, x => storeSaid(id, x, -4)),\n")
+  val () = $B.bput(b,"        x => storeSaid(id, x, -2));\n")
+  val () = $B.bput(b,"    });\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  // the file's handle in the outside table (positive), 0 no such file, -1 no\n")
+  val () = $B.bput(b,"  // plugin here, -3 the plugin rejected a call, -4 something threw\n")
+  val () = $B.bput(b,"  function batsJsStoreOutsideRead(np, nl, id) {\n")
+  val () = $B.bput(b,"    storeOutsideEnter(np, nl, id, -1, -4, () => null, (fs, path, name, data, reading) =>\n")
+  val () = $B.bput(b,"      storeOutsideThere(fs, name, reading).then(reading(there => !there ? 0 :\n")
+  val () = $B.bput(b,"        fs.readFile({ path, directory: 'DATA' }).then(reading(r => {\n")
+  val () = $B.bput(b,"          const h = nextOutside++;\n")
+  val () = $B.bput(b,"          outsideFilesPending.set(h, Uint8Array.from(atob(r.data), c => c.charCodeAt(0)));\n")
+  val () = $B.bput(b,"          return h;\n")
+  val () = $B.bput(b,"        })))));\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  // 1 deleted, 0 no such file, -1 no plugin here, -3 the plugin rejected a\n")
+  val () = $B.bput(b,"  // call, -4 something threw\n")
+  val () = $B.bput(b,"  function batsJsStoreOutsideDelete(np, nl, id) {\n")
+  val () = $B.bput(b,"    storeOutsideEnter(np, nl, id, -1, -4, () => null, (fs, path, name, data, reading) =>\n")
+  val () = $B.bput(b,"      storeOutsideThere(fs, name, reading).then(reading(there => !there ? 0 :\n")
+  val () = $B.bput(b,"        fs.deleteFile({ path, directory: 'DATA' }).then(() => 1))));\n")
+  val () = $B.bput(b,"  }\n")
+in end
+
 (* The platform's own words: the engine, the operating system and the app
    shell, written down as they are (platform.bats decodes them; bridge#191) *)
 fn emit_js_platform {n:nat | n + 1720 <= $B.BUILDER_CAP}
@@ -3843,6 +3909,31 @@ fn _emit_9_kv_update {n:nat | n + 13137 <= $B.BUILDER_CAP}
   val () = emit_js_loadwasm_close(b)
 in end
 
+fn _emit_9_store_outside {n:nat | n + 13317 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 13317] $B.builder(m)): void = let
+  val () = emit_js_imports(b)
+  val () = emit_js_imports_platform_head(b)
+  val () = emit_js_imports_platform_atom(b)
+  val () = emit_js_import_pair(b, "      bats_js_image_error_available: batsJsImageErrorAvailable,\n",
+    "      bats_js_listen_image_error: batsJsListenImageError,\n")
+  val () = emit_js_import_pair(b, "      bats_js_media_play_available: batsJsMediaPlayAvailable,\n",
+    "      bats_js_listen_media_play: batsJsListenMediaPlay,\n")
+  val () = emit_js_imports_book(b)
+  val () = emit_js_imports_external_outside(b)
+  val () = emit_js_imports_outside_answer(b)
+  val () = emit_js_import_pair(b, "      bats_js_fonts_families_available: batsJsFontsFamiliesAvailable,\n",
+    "      bats_js_listen_fonts_families: batsJsListenFontsFamilies,\n")
+  val () = emit_js_imports_store_file(b)
+  val () = emit_js_imports_kv(b)
+  val () = emit_js_import_pair(b, "      bats_js_kv_update: batsJsKvUpdate,\n",
+    "      bats_js_kv_update_finish: batsJsKvUpdateFinish,\n")
+  val () = emit_js_import_pair(b, "      bats_js_store_outside_write: batsJsStoreOutsideWrite,\n",
+    "      bats_js_store_outside_read: batsJsStoreOutsideRead,\n")
+  val () = $B.bput(b, "      bats_js_store_outside_delete: batsJsStoreOutsideDelete,\n")
+  val () = emit_js_imports_platform_tail(b)
+  val () = emit_js_loadwasm_close(b)
+in end
+
 fn _emit_9 {n:nat | n + 10298 <= $B.BUILDER_CAP}
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 10298] $B.builder(m)): void = let
   val () = emit_js_imports(b)
@@ -3943,3 +4034,10 @@ implement emit_js_all_kv_update(b) = let
   val () = _emit_second_half_shared(b)
   val () = _emit_11_kv_update(b)
 in _emit_9_kv_update(b) end
+
+implement emit_js_all_store_outside(b) = let
+  val () = _emit_first_half(b)
+  val () = _emit_second_half_shared(b)
+  val () = _emit_11_kv_update(b)
+  val () = emit_js_store_outside(b)
+in _emit_9_store_outside(b) end

@@ -16,7 +16,8 @@ staload "./idb.bats"
    by bridge's JS. The sources are a file the user picked or dropped, a file
    handed to the app from outside it (external_next_outside), the body of an
    http(s) GET, the browser's decompression of outside bytes, and JS's
-   own copies of those (the second IndexedDB database, bats-outside). Bytes the
+   own copies of those (the second IndexedDB database, bats-outside, and the
+   app's files under outside/, store_outside.bats). Bytes the
    program wrote never have it: file_store and decompress of a plain borrow,
    file_idb_get from kv, a page read, the clipboard, an event's payload and a
    value of idb_put keep their ordinary handles. The one place that makes the
@@ -163,6 +164,17 @@ staload "./idb.bats"
 #pub fun file_size_outside {n:nat} (f: !infile_outside(n)): int n
 
 #pub fun file_close_outside {n:nat} (f: infile_outside(n)): void
+
+(* The number JS keeps the file under, for bridge's own atoms in other modules
+   (store_outside.bats, bridge#339). A number is no file: nothing makes an
+   infile_outside from one *)
+#pub fun file_handle_outside {n:nat} (f: !infile_outside(n)): int
+
+(* The file JS answered a call with, by its number, as the outside atoms here
+   take one (store_outside.bats). Only bridge's JS hands out a number of the
+   outside table, and only for outside bytes; a number it did not hand out, or
+   one already taken, is none *)
+#pub fun file_claim_outside (code: int): $R.option([n:nat] infile_outside(n))
 
 (* The name the file had where it came from, as a blob; none when it has none *)
 #pub fun file_name_outside {n:nat} (f: !infile_outside(n)): $R.option([k:nat] dblob(k))
@@ -343,6 +355,10 @@ in _opened_outside_promise(p) end
 implement file_size_outside{n}(f) = f.1
 
 implement file_close_outside{n}(f) = _bats_js_file_close_outside(f.0)
+
+implement file_handle_outside{n}(f) = f.0
+
+implement file_claim_outside(code) = _claimed_file_outside(code)
 
 implement file_name_outside{n}(f) = _claimed_blob(_bats_js_file_name_outside(f.0))
 
