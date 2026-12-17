@@ -92,8 +92,8 @@ staload "./book_js.bats"
    keyword: storage-estimate): the outside keys form's JS plus the section and
    its three imports, so the bound is larger again. The outside keys form is
    kept beside it *)
-#pub fun emit_js_all_storage_estimate {n:nat | n + 176674 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 176674] $B.builder(m)): void
+#pub fun emit_js_all_storage_estimate {n:nat | n + 177274 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 177274] $B.builder(m)): void
 
 (* ============================================================
    Per-concept JS emitters
@@ -3395,15 +3395,11 @@ in end
 
 (* The storage's estimate (storage_estimate.bats, bridge#343; keyword:
    storage-estimate): navigator.storage.estimate() as it is *)
-fn emit_js_storage_estimate {n:nat | n + 2400 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 2400] $B.builder(m)): void = let
+fn emit_js_storage_estimate {n:nat | n + 3000 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 3000] $B.builder(m)): void = let
   val () = $B.bput(b,"\n")
-  val () = $B.bput(b,"  // The storage's estimate (storage_estimate.bats, keyword: storage-estimate,\n  // bridge#343): navigator.storage.estimate() as it is. JS decides nothing: as\n  // text (googleKeep's form) under the call's number what it rejected with or\n")
-  val () = $B.bput(b,"  // threw (slot 0), or the answer (slot 0) and its usage (slot 1) and quota\n  // (slot 2), or what threw as one was read; in the code, where the call was\n")
-  val () = $B.bput(b,"  function batsJsStorageEstimateAvailable() {\n")
-  val () = $B.bput(b,"    const s = navigator.storage;\n")
-  val () = $B.bput(b,"    return (s && s.estimate) ? 1 : 0;\n")
-  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  // The storage's estimate (storage_estimate.bats, keyword: storage-estimate,\n  // bridge#343): navigator.storage.estimate() as it is. JS decides nothing: as\n  // text (googleKeep's form) under the call's number what it rejected with,\n")
+  val () = $B.bput(b,"  // threw or gave (slot 0), or the answer (slot 0) and its usage (slot 1) and\n  // quota (slot 2), or what threw as one was read; in the code, where the call was\n")
   val () = $B.bput(b,"  const estimateTexts = new Map();\n")
   val () = $B.bput(b,"  const estimateTypes = ['undefined', 'object', 'boolean', 'number', 'bigint', 'string', 'symbol', 'function'];\n")
   val () = $B.bput(b,"  // A value's text kept in a slot, and two digits: the form of the text\n  // (googleKeep's, 1 to 6) and the number of its typeof (9 one not listed)\n")
@@ -3416,25 +3412,32 @@ fn emit_js_storage_estimate {n:nat | n + 2400 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"      estimateTexts.set(id * 3 + slot, pendBlob(utf8.encode(typeof v)));\n")
   val () = $B.bput(b,"      return 50 + kind;\n")
   val () = $B.bput(b,"    } catch (e) { return 60 + kind; }\n")
+  val () = $B.bput(b,"  }\n  // 1 there, 2 not there, 3 the lookup threw (what, under the number -1)\n")
+  val () = $B.bput(b,"  function batsJsStorageEstimateAvailable() {\n")
+  val () = $B.bput(b,"    try { const s = navigator.storage; return (s && s.estimate) ? 1 : 2; }\n")
+  val () = $B.bput(b,"    catch (e) { return 3 + 10 * estimateKeep(-1, 0, e); }\n")
   val () = $B.bput(b,"  }\n")
   val () = $B.bput(b,"  function batsJsStorageEstimateText(id, slot) {\n")
   val () = $B.bput(b,"    const h = estimateTexts.get(id * 3 + slot) || 0;\n")
   val () = $B.bput(b,"    estimateTexts.delete(id * 3 + slot);\n")
   val () = $B.bput(b,"    return h;\n")
   val () = $B.bput(b,"  }\n")
-  val () = $B.bput(b,"  // The code: 1 answered, 2 rejected, 3 the call threw, 4 reading usage threw,\n  // 5 reading quota threw; plus 10, 1000 and 100000 times slot 0's, 1's and 2's digits\n")
+  val () = $B.bput(b,"  // The code: 1 answered, 2 rejected, 3 the lookup threw, 4 the call threw, 5 no\n  // promise, 6 reading usage threw, 7 reading quota threw; plus 10, 1000 and\n  // 100000 times the digits of slots 0, 1 and 2\n")
   val () = $B.bput(b,"  function estimateAnswered(id, v) {\n")
   val () = $B.bput(b,"    const answer = 10 * estimateKeep(id, 0, v);\n")
   val () = $B.bput(b,"    let usage, quota;\n")
-  val () = $B.bput(b,"    try { usage = v.usage; } catch (e) { return 4 + answer + 1000 * estimateKeep(id, 1, e); }\n")
+  val () = $B.bput(b,"    try { usage = v.usage; } catch (e) { return 6 + answer + 1000 * estimateKeep(id, 1, e); }\n")
   val () = $B.bput(b,"    const used = 1000 * estimateKeep(id, 1, usage);\n")
-  val () = $B.bput(b,"    try { quota = v.quota; } catch (e) { return 5 + answer + used + 100000 * estimateKeep(id, 2, e); }\n")
+  val () = $B.bput(b,"    try { quota = v.quota; } catch (e) { return 7 + answer + used + 100000 * estimateKeep(id, 2, e); }\n")
   val () = $B.bput(b,"    return 1 + answer + used + 100000 * estimateKeep(id, 2, quota);\n")
   val () = $B.bput(b,"  }\n")
   val () = $B.bput(b,"  function batsJsStorageEstimate(id) {\n")
-  val () = $B.bput(b,"    let p;\n")
-  val () = $B.bput(b,"    try { p = navigator.storage.estimate(); } catch (e) { return settle(id, 3 + 10 * estimateKeep(id, 0, e)); }\n")
-  val () = $B.bput(b,"    Promise.resolve(p).then(v => estimateAnswered(id, v), e => 2 + 10 * estimateKeep(id, 0, e))\n")
+  val () = $B.bput(b,"    let s, f, p, promised = false;\n")
+  val () = $B.bput(b,"    try { s = navigator.storage; f = s.estimate; } catch (e) { return settle(id, 3 + 10 * estimateKeep(id, 0, e)); }\n")
+  val () = $B.bput(b,"    try { p = f.call(s); } catch (e) { return settle(id, 4 + 10 * estimateKeep(id, 0, e)); }\n")
+  val () = $B.bput(b,"    try { promised = p instanceof Promise; } catch (e) {}\n")
+  val () = $B.bput(b,"    if (!promised) return settle(id, 5 + 10 * estimateKeep(id, 0, p));\n")
+  val () = $B.bput(b,"    Promise.resolve().then(() => p).then(v => estimateAnswered(id, v), e => 2 + 10 * estimateKeep(id, 0, e))\n")
   val () = $B.bput(b,"      .then(v => instance.exports.bats_on_permission_result(id, v));\n")
   val () = $B.bput(b,"  }\n")
 in end

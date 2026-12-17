@@ -5,15 +5,17 @@
    estimates them (StorageManager.estimate(): a promise of a StorageEstimate,
    whose usage and quota are numbers of bytes). JS writes down what came back
    and decides nothing: each value as text in googleKeep's form, and, in the
-   code, the form of each text and the typeof of each value. Bats decodes it
-   once, here: a usage and a quota whose typeof is number and whose JSON is
+   code, where the call was, the form of each text and the typeof of each
+   value. Bats decodes it once, here (a text over 1 MiB kept as its length
+   and its first 1 MiB): a usage and a quota whose typeof is number and whose JSON is
    digits (a whole number, at least 0) are the estimate, given as their
    digits, since bytes go past 2^31, with the answer (so a field the atom does
    not read, Chromium's usageDetails, is not dropped). Any other answer (with
    the answer, its usage and its quota as JS wrote them), a rejection, a throw
-   of the call, a throw while the usage or the quota is read and a code JS
-   never gives are each their own outcome, each with every value JS wrote
-   down. What is done with the numbers (quire#1479's failure report) is the
+   of the lookup of estimate, a throw of the call, a call that gives no
+   promise, a throw while the usage or the quota is read and a code JS never
+   gives are each their own outcome, each with every value JS wrote down; so
+   is a presence check whose lookup throws. What is done with the numbers (quire#1479's failure report) is the
    app's.
 
    A module of its own, beside storage.bats, because it adds imports to the
@@ -38,20 +40,28 @@ staload "./decompress.bats"
   | TypeUndefined | TypeObject | TypeBoolean | TypeNumber | TypeBigint
   | TypeString | TypeSymbol | TypeFunction | TypeOther
 
-(* A value's text, in the form JS wrote it (googleKeep's): its JSON; String of
-   it when JSON gave no text; its typeof when String threw; no text for
-   undefined; its typeof when its text could not be kept; nothing when that
-   could not be kept either *)
+(* The form JS wrote a text in (googleKeep's): its JSON; String of it when JSON
+   gave no text; its typeof when String threw; its typeof when its text could
+   not be kept *)
+#pub datatype estimate_form = FormJson | FormString | FormType | FormTypeKept
+
+(* A value's text: whole when it is at most 1 MiB, else its length and its
+   first 1 MiB; no text for undefined; nothing when not even its typeof could
+   be kept *)
 #pub datavtype estimate_text =
-  | TextJson of [n:nat] dblob(n)
-  | TextString of [n:nat] dblob(n)
-  | TextType of [n:nat] dblob(n)
+  | TextWhole of (estimate_form, [n:nat | n <= 1048576] dblob(n))
+  | TextCut of (estimate_form, [t:int | t > 1048576] int t, [l:agz] $A.arr(byte, l, 1048576))
   | TextUndefined
-  | TextTypeKept of [n:nat] dblob(n)
   | TextNotKept
 
 (* A value JS wrote down: its typeof and its text *)
 #pub datavtype estimate_value = EstimateValue of (estimate_type, estimate_text)
+
+(* A text JS kept with a code it never gives, in no form known: whole when it
+   is at most 1 MiB, else its length and its first 1 MiB *)
+#pub datavtype estimate_raw =
+  | RawWhole of [n:nat | n <= 1048576] dblob(n)
+  | RawCut of ([t:int | t > 1048576] int t, [l:agz] $A.arr(byte, l, 1048576))
 
 (* What the estimate came back as, each outcome its own. Linear (the digits,
    the texts): one consumer takes it apart with case+ ~; one no consumer takes
@@ -62,8 +72,12 @@ staload "./decompress.bats"
          answer *)
   | EstimateRefused of estimate_value
       (* the promise rejected: with what *)
+  | EstimateLookupThrown of estimate_value
+      (* looking navigator.storage.estimate up threw: what *)
   | EstimateThrown of estimate_value
       (* the call threw: what *)
+  | EstimateNoPromise of estimate_value
+      (* the call gave something that is not a promise: what *)
   | EstimateAnswerOdd of (estimate_value, estimate_value, estimate_value)
       (* an answer whose usage or quota is not a number that JSON writes as
          digits: the answer, its usage and its quota *)
@@ -73,16 +87,28 @@ staload "./decompress.bats"
   | EstimateQuotaThrown of (estimate_value, estimate_value, estimate_value)
       (* reading the answer's quota threw: the answer, its usage, and what
          threw *)
-  | EstimateUnexpected of (Int, $R.option([n:nat] dblob(n)), $R.option([n:nat] dblob(n)), $R.option([n:nat] dblob(n)))
+  | EstimateUnexpected of (Int, $R.option(estimate_raw), $R.option(estimate_raw), $R.option(estimate_raw))
       (* a code JS never gives, and the texts JS kept with it under the call's
          number, in slots 0, 1 and 2, as it kept them *)
+
+(* Whether there is navigator.storage.estimate, each answer its own *)
+#pub datavtype estimate_presence =
+  | EstimateAvailable
+  | EstimateNotAvailable
+  | EstimatePresenceThrown of estimate_value
+      (* looking navigator.storage or its estimate up threw: what *)
+  | EstimatePresenceUnexpected of (Int, $R.option(estimate_raw))
+      (* a code JS never gives, and the text JS kept with it *)
 
 (* A value let go: its text freed *)
 #pub fn estimate_value_free (value: estimate_value): void
 
-(* Whether there is navigator.storage.estimate: in browsers and in the
-   app's WebView (Chromium) *)
-#pub fun storage_estimate_available(): bool
+(* A text kept with a code JS never gives, let go *)
+#pub fn estimate_raw_free (raw: estimate_raw): void
+
+(* Whether there is navigator.storage.estimate: in browsers and in the app's
+   WebView (Chromium) *)
+#pub fun storage_estimate_available(): estimate_presence
 
 (* The storage's estimate: navigator.storage.estimate(), each outcome its own *)
 #pub fun storage_estimate_answer(): $P.promise(estimate_answer, $P.Chained)
@@ -100,7 +126,7 @@ extern void bats_js_storage_estimate(int);
 extern int bats_js_storage_estimate_text(int, int);
 %}
 extern fun _bats_js_storage_estimate_available
-  (): int = "mac#bats_js_storage_estimate_available"
+  (): [v:int] int v = "mac#bats_js_storage_estimate_available"
 extern fun _bats_js_storage_estimate
   (resolver_id: int): void = "mac#bats_js_storage_estimate"
 extern fun _bats_js_storage_estimate_text
@@ -108,9 +134,10 @@ extern fun _bats_js_storage_estimate_text
 end
 
 (* What JS kept as text under the call's number in a slot (0 the answer, or
-   what the call rejected with or threw; 1 the answer's usage, or what threw
-   as it was read; 2 its quota, or what threw as it was read), none when it
-   kept nothing there *)
+   what the call rejected with, threw or gave; 1 the answer's usage, or what
+   threw as it was read; 2 its quota, or what threw as it was read), none when
+   it kept nothing there. The presence check keeps its text under the number
+   -1 *)
 fn _text (resolver_id: int, slot: int): $R.option([n:nat] dblob(n)) = let
   val handle = _bats_js_storage_estimate_text(resolver_id, slot)
 in
@@ -118,23 +145,56 @@ in
   else blob_claim($UNSAFE begin $UNSAFE.cast{blob_handle}(handle) end)
 end
 
-fn _free_text (text: $R.option([n:nat] dblob(n))): void =
-  case+ text of ~$R.some(blob) => blob_free(blob) | ~$R.none() => ()
+fn _first {n:nat} (n: int n): [count:nat | count <= n; count <= 1048576] int count =
+  if n >= 1048576 then 1048576 else n
+
+(* A text over 1 MiB: its first 1 MiB, the blob freed *)
+fn _cut {n:nat | n > 1048576} (blob: dblob(n)): [l:agz] $A.arr(byte, l, 1048576) = let
+  val n = blob_len(blob)
+  val bytes = $A.alloc<byte>(1048576)
+  val () = blob_read(blob, 0, bytes, _first(n))
+  val () = blob_free(blob)
+in bytes end
+
+(* A kept text as a raw one, cut over 1 MiB *)
+fn _raw_of (text: $R.option([n:nat] dblob(n))): $R.option(estimate_raw) =
+  case+ text of
+  | ~$R.none() => $R.none()
+  | ~$R.some(blob) => let
+      val n = blob_len(blob)
+    in
+      if n <= 1048576 then $R.some(RawWhole(blob))
+      else $R.some(RawCut(n, _cut(blob)))
+    end
+
+(* A text in its form, cut over 1 MiB *)
+fn _text_of {n:nat} (form: estimate_form, blob: dblob(n)): estimate_text = let
+  val n = blob_len(blob)
+in
+  if n <= 1048576 then TextWhole(form, blob)
+  else TextCut(form, n, _cut(blob))
+end
+
+implement estimate_raw_free(raw) =
+  case+ raw of
+  | ~RawWhole(blob) => blob_free(blob)
+  | ~RawCut(_, bytes) => $A.free<byte>(bytes)
+
+fn _raw_free (raw: $R.option(estimate_raw)): void =
+  case+ raw of ~$R.some(text) => estimate_raw_free(text) | ~$R.none() => ()
 
 (* The text of a value, as JS kept it, none when it kept none *)
-fn _kept (value: estimate_value): $R.option([n:nat] dblob(n)) = let
+fn _kept (value: estimate_value): $R.option(estimate_raw) = let
   val ~EstimateValue(_, text) = value
 in
   case+ text of
-  | ~TextJson(blob) => $R.some(blob)
-  | ~TextString(blob) => $R.some(blob)
-  | ~TextType(blob) => $R.some(blob)
+  | ~TextWhole(_, blob) => $R.some(RawWhole(blob))
+  | ~TextCut(_, n, bytes) => $R.some(RawCut(n, bytes))
   | ~TextUndefined() => $R.none()
-  | ~TextTypeKept(blob) => $R.some(blob)
   | ~TextNotKept() => $R.none()
 end
 
-implement estimate_value_free(value) = _free_text(_kept(value))
+implement estimate_value_free(value) = _raw_free(_kept(value))
 
 (* JS's number of a typeof (1 to 8; 9 one of no name here) *)
 fn _type (kind: int): estimate_type =
@@ -149,24 +209,25 @@ fn _type (kind: int): estimate_type =
   else TypeOther()
 
 (* A value from its two digits in the code (the form of its text, 1 to 6, and
-   its typeof, 1 to 9) and the text JS kept: a form with a text (1, 2, 3, 5)
-   comes with one, a form without (4, 6) with none; anything else is what JS
-   never gives, kept as it came *)
+   its typeof, 1 to 9) and the text JS kept: a form with a text (1 JSON, 2
+   String, 3 typeof, 5 typeof kept) comes with one, a form without (4
+   undefined, 6 nothing kept) with none; anything else is what JS never
+   gives, kept as it came *)
 fn _value (fact: int, text: $R.option([n:nat] dblob(n)))
-  : $R.result(estimate_value, $R.option([n:nat] dblob(n))) = let
+  : $R.result(estimate_value, $R.option(estimate_raw)) = let
   val form = fact / 10
   val kind = fact - form * 10
 in
-  if form < 1 then $R.err(text)
-  else if form > 6 then $R.err(text)
-  else if kind < 1 then $R.err(text)
+  if form < 1 then $R.err(_raw_of(text))
+  else if form > 6 then $R.err(_raw_of(text))
+  else if kind < 1 then $R.err(_raw_of(text))
   else case+ text of
     | ~$R.some(blob) =>
-      if form = 1 then $R.ok(EstimateValue(_type(kind), TextJson(blob)))
-      else if form = 2 then $R.ok(EstimateValue(_type(kind), TextString(blob)))
-      else if form = 3 then $R.ok(EstimateValue(_type(kind), TextType(blob)))
-      else if form = 5 then $R.ok(EstimateValue(_type(kind), TextTypeKept(blob)))
-      else $R.err($R.some(blob))
+      if form = 1 then $R.ok(EstimateValue(_type(kind), _text_of(FormJson(), blob)))
+      else if form = 2 then $R.ok(EstimateValue(_type(kind), _text_of(FormString(), blob)))
+      else if form = 3 then $R.ok(EstimateValue(_type(kind), _text_of(FormType(), blob)))
+      else if form = 5 then $R.ok(EstimateValue(_type(kind), _text_of(FormTypeKept(), blob)))
+      else $R.err(_raw_of($R.some(blob)))
     | ~$R.none() =>
       if form = 4 then $R.ok(EstimateValue(_type(kind), TextUndefined()))
       else if form = 6 then $R.ok(EstimateValue(_type(kind), TextNotKept()))
@@ -174,7 +235,7 @@ in
 end
 
 (* A slot as JS kept it: its text, decoded or not *)
-fn _raw (slot: $R.result(estimate_value, $R.option([n:nat] dblob(n)))): $R.option([n:nat] dblob(n)) =
+fn _raw (slot: $R.result(estimate_value, $R.option(estimate_raw))): $R.option(estimate_raw) =
   case+ slot of ~$R.ok(value) => _kept(value) | ~$R.err(text) => text
 
 (* Whether a[i, m) are all digits *)
@@ -211,24 +272,27 @@ fn _is_number (kind: estimate_type): bool =
   | TypeNumber() => true | TypeBigint() => false | TypeString() => false
   | TypeSymbol() => false | TypeFunction() => false | TypeOther() => false
 
+fn _is_json (form: estimate_form): bool =
+  case+ form of
+  | FormJson() => true | FormString() => false | FormType() => false | FormTypeKept() => false
+
 (* A number of bytes: the digits of a value whose typeof is number and whose
-   JSON is digits, else the value *)
+   text is its JSON, all digits; else the value *)
 datavtype bytes_read =
-  | {n:pos} BytesAre of dblob(n)
+  | {n:pos | n <= 1048576} BytesAre of dblob(n)
   | BytesNot of estimate_value
 
 fn _bytes (value: estimate_value): bytes_read = let
   val ~EstimateValue(kind, text) = value
 in
   case+ text of
-  | ~TextJson(blob) =>
-    if _is_number(kind) then (if _is_digits(blob) then BytesAre(blob)
-      else BytesNot(EstimateValue(kind, TextJson(blob))))
-    else BytesNot(EstimateValue(kind, TextJson(blob)))
-  | ~TextString(blob) => BytesNot(EstimateValue(kind, TextString(blob)))
-  | ~TextType(blob) => BytesNot(EstimateValue(kind, TextType(blob)))
+  | ~TextWhole(form, blob) =>
+    if _is_number(kind) then (if _is_json(form) then (if _is_digits(blob) then BytesAre(blob)
+        else BytesNot(EstimateValue(kind, TextWhole(form, blob))))
+      else BytesNot(EstimateValue(kind, TextWhole(form, blob))))
+    else BytesNot(EstimateValue(kind, TextWhole(form, blob)))
+  | ~TextCut(form, n, bytes) => BytesNot(EstimateValue(kind, TextCut(form, n, bytes)))
   | ~TextUndefined() => BytesNot(EstimateValue(kind, TextUndefined()))
-  | ~TextTypeKept(blob) => BytesNot(EstimateValue(kind, TextTypeKept(blob)))
   | ~TextNotKept() => BytesNot(EstimateValue(kind, TextNotKept()))
 end
 
@@ -238,17 +302,17 @@ fn _answered (answer: estimate_value, usage: estimate_value, quota: estimate_val
   case+ _bytes(usage) of
   | ~BytesAre(used) => (case+ _bytes(quota) of
     | ~BytesAre(most) => EstimateIs(used, most, answer)
-    | ~BytesNot(most) => EstimateAnswerOdd(answer, EstimateValue(TypeNumber(), TextJson(used)), most))
+    | ~BytesNot(most) => EstimateAnswerOdd(answer, EstimateValue(TypeNumber(), TextWhole(FormJson(), used)), most))
   | ~BytesNot(used) => EstimateAnswerOdd(answer, used, quota)
 
 (* A code JS never gives, with the texts JS kept under the call's number *)
 fn _unexpected (code: Int, resolver_id: int): estimate_answer = let
-  val kept = _text(resolver_id, 0)
-  val usage = _text(resolver_id, 1)
-  val quota = _text(resolver_id, 2)
+  val kept = _raw_of(_text(resolver_id, 0))
+  val usage = _raw_of(_text(resolver_id, 1))
+  val quota = _raw_of(_text(resolver_id, 2))
 in EstimateUnexpected(code, kept, usage, quota) end
 
-(* The three slots of an answer (1) or of a throw while the quota was read (5) *)
+(* The three slots of an answer (1) or of a throw while the quota was read (7) *)
 fn _three (code: Int, step: int, resolver_id: int, first: int, second: int, third: int): estimate_answer = let
   val slot0 = _value(first, _text(resolver_id, 0))
   val slot1 = _value(second, _text(resolver_id, 1))
@@ -263,11 +327,25 @@ in
   | ~$R.err(t0) => EstimateUnexpected(code, t0, _raw(slot1), _raw(slot2))
 end
 
+(* The one slot of a rejection (2), a throw of the lookup (3) or of the call
+   (4), or what the call gave that is no promise (5) *)
+fn _one (code: Int, step: int, resolver_id: int, first: int): estimate_answer =
+  case+ _value(first, _text(resolver_id, 0)) of
+  | ~$R.ok(v0) =>
+    if step = 2 then EstimateRefused(v0)
+    else if step = 3 then EstimateLookupThrown(v0)
+    else if step = 4 then EstimateThrown(v0)
+    else EstimateNoPromise(v0)
+  | ~$R.err(t0) => let
+      val usage = _raw_of(_text(resolver_id, 1))
+    in EstimateUnexpected(code, t0, usage, _raw_of(_text(resolver_id, 2))) end
+
 (* JS's code: where the call was (1 answered, 2 the promise rejected, 3 the
-   call threw, 4 reading the usage threw, 5 reading the quota threw), then two
-   digits for each slot JS wrote (the form of its text and the number of its
-   typeof), 0 for one it did not; any other code is one JS never gives, with
-   whatever JS kept *)
+   lookup of estimate threw, 4 the call threw, 5 the call gave no promise, 6
+   reading the usage threw, 7 reading the quota threw), then two digits for
+   each slot JS wrote (the form of its text and the number of its typeof), 0
+   for one it did not; any other code is one JS never gives, with whatever JS
+   kept *)
 fn _answer (code: Int, resolver_id: int): estimate_answer =
   if code <= 0 then _unexpected(code, resolver_id)
   else if code >= 10000000 then _unexpected(code, resolver_id)
@@ -278,8 +356,8 @@ fn _answer (code: Int, resolver_id: int): estimate_answer =
     val third = code / 100000
   in
     if step = 1 then _three(code, step, resolver_id, first, second, third)
-    else if step = 5 then _three(code, step, resolver_id, first, second, third)
-    else if step = 4 then (if third <> 0 then _unexpected(code, resolver_id)
+    else if step = 7 then _three(code, step, resolver_id, first, second, third)
+    else if step = 6 then (if third <> 0 then _unexpected(code, resolver_id)
       else let
         val slot0 = _value(first, _text(resolver_id, 0))
         val slot1 = _value(second, _text(resolver_id, 1))
@@ -287,16 +365,14 @@ fn _answer (code: Int, resolver_id: int): estimate_answer =
         case+ slot0 of
         | ~$R.ok(v0) => (case+ slot1 of
           | ~$R.ok(v1) => EstimateUsageThrown(v0, v1)
-          | ~$R.err(t1) => EstimateUnexpected(code, _kept(v0), t1, _text(resolver_id, 2)))
-        | ~$R.err(t0) => EstimateUnexpected(code, t0, _raw(slot1), _text(resolver_id, 2))
+          | ~$R.err(t1) => EstimateUnexpected(code, _kept(v0), t1, _raw_of(_text(resolver_id, 2))))
+        | ~$R.err(t0) => EstimateUnexpected(code, t0, _raw(slot1), _raw_of(_text(resolver_id, 2)))
       end)
     else if step < 2 then _unexpected(code, resolver_id)
-    else if step > 3 then _unexpected(code, resolver_id)
+    else if step > 5 then _unexpected(code, resolver_id)
     else if second <> 0 then _unexpected(code, resolver_id)
     else if third <> 0 then _unexpected(code, resolver_id)
-    else case+ _value(first, _text(resolver_id, 0)) of
-      | ~$R.ok(v0) => if step = 2 then EstimateRefused(v0) else EstimateThrown(v0)
-      | ~$R.err(t0) => EstimateUnexpected(code, t0, _text(resolver_id, 1), _text(resolver_id, 2))
+    else _one(code, step, resolver_id, first)
   end
 
 (* An answer nobody took: its digits and texts freed *)
@@ -307,7 +383,9 @@ implement $P.dispose<estimate_answer>(answer) =
       val () = blob_free(quota)
     in estimate_value_free(text) end
   | ~EstimateRefused(what) => estimate_value_free(what)
+  | ~EstimateLookupThrown(what) => estimate_value_free(what)
   | ~EstimateThrown(what) => estimate_value_free(what)
+  | ~EstimateNoPromise(what) => estimate_value_free(what)
   | ~EstimateAnswerOdd(text, usage, quota) => let
       val () = estimate_value_free(text)
       val () = estimate_value_free(usage)
@@ -320,11 +398,25 @@ implement $P.dispose<estimate_answer>(answer) =
       val () = estimate_value_free(usage)
     in estimate_value_free(what) end
   | ~EstimateUnexpected(_, kept, usage, quota) => let
-      val () = _free_text(kept)
-      val () = _free_text(usage)
-    in _free_text(quota) end
+      val () = _raw_free(kept)
+      val () = _raw_free(usage)
+    in _raw_free(quota) end
 
-implement storage_estimate_available() = _bats_js_storage_estimate_available() > 0
+(* JS's presence code: 1 there, 2 not there, 3 the lookup threw, plus 10
+   times the two digits of what threw (its text kept under the number -1);
+   any other is one JS never gives *)
+implement storage_estimate_available() = let
+  val code = _bats_js_storage_estimate_available()
+in
+  if code = 1 then EstimateAvailable()
+  else if code = 2 then EstimateNotAvailable()
+  else if code <= 0 then EstimatePresenceUnexpected(code, _raw_of(_text(~1, 0)))
+  else if code >= 1000 then EstimatePresenceUnexpected(code, _raw_of(_text(~1, 0)))
+  else if code - (code / 10) * 10 <> 3 then EstimatePresenceUnexpected(code, _raw_of(_text(~1, 0)))
+  else case+ _value(code / 10, _text(~1, 0)) of
+    | ~$R.ok(what) => EstimatePresenceThrown(what)
+    | ~$R.err(text) => EstimatePresenceUnexpected(code, text)
+end
 
 implement storage_estimate_answer() = let
   val @(p, r) = $P.create<Int>()
