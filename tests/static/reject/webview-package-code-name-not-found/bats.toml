@@ -1,0 +1,11 @@
+[package]
+name = "webview-package-code-name-not-found"
+kind = "lib"
+
+[dependencies]
+"array" = ""
+"builder" = ""
+"json" = ""
+"promise" = ""
+"result" = ""
+"wasm.bats-packages.dev/bridge" = ""

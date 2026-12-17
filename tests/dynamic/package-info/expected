@@ -1,0 +1,3342 @@
+bridge.js within the bound of produce_bridge_app_package_info: true
+== both packages, two signing certificates
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: is
+name:
+org.example.quire
+version:
+2026.12.11.13575
+first install:
+1765400000000
+last update:
+1765900000000
+certificate:
+65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025
+certificate (the last):
+a08b7b651857aeb22730f00d18bde8b6feaee20b8efa334897dcc1465f547199
+answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025","a08b7b651857aeb22730f00d18bde8b6feaee20b8efa334897dcc1465f547199"]}
+getWebViewPackage()
+webview: is
+name:
+com.google.android.webview
+version:
+131.0.6778.135
+last update:
+1765000000000
+answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== no version names, one certificate, and the platform reports no WebView package
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: is
+name:
+org.example.quire
+version: none
+first install:
+1765400000000
+last update:
+1765900000000
+certificate (the last):
+65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025
+answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":null,"firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: none
+typeof: object
+as JSON:
+{"webViewPackage":null}
+== empty version names
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: is
+name:
+org.example.quire
+version: empty
+first install:
+1765400000000
+last update:
+1765900000000
+certificate (the last):
+65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025
+answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: is
+name:
+com.google.android.webview
+version: empty
+last update:
+1765000000000
+answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"","lastUpdateTime":"1765000000000"}}
+== fields the atoms do not read are kept in the answer
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: is
+name:
+org.example.quire
+version:
+2026.12.11.13575
+first install:
+1765400000000
+last update:
+1765900000000
+certificate (the last):
+65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025
+answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"],"longVersionCode":"42"}
+getWebViewPackage()
+webview: is
+name:
+com.google.android.webview
+version:
+131.0.6778.135
+last update:
+1765000000000
+answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000","extra":1},"other":true}
+== a key one byte from a key the atoms read is not that key
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: is
+name:
+org.example.quire
+version:
+2026.12.11.13575
+first install:
+1765400000000
+last update:
+1765900000000
+certificate (the last):
+65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025
+answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"],"packageNamf":"other"}
+getWebViewPackage()
+webview: is
+name:
+com.google.android.webview
+version:
+131.0.6778.135
+last update:
+1765000000000
+answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== a key that begins with a key the atoms read, before it, is not that key
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: is
+name:
+org.example.quire
+version:
+2026.12.11.13575
+first install:
+1765400000000
+last update:
+1765900000000
+certificate (the last):
+65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025
+answer:
+typeof: object
+as JSON:
+{"packageNames":"other","packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: is
+name:
+com.google.android.webview
+version:
+131.0.6778.135
+last update:
+1765000000000
+answer:
+typeof: object
+as JSON:
+{"webViewPackages":null,"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== the app NAME_NOT_FOUND, the WebView UNEXPECTED, each with its message
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: refused, NAME_NOT_FOUND
+message:
+org.example.quire
+rejection:
+typeof: object
+as JSON:
+{"name":"Error","message":"org.example.quire","code":"NAME_NOT_FOUND"}
+getWebViewPackage()
+webview: refused, UNEXPECTED
+message:
+IllegalStateException: no WebView
+rejection:
+typeof: object
+as JSON:
+{"name":"Error","message":"IllegalStateException: no WebView","code":"UNEXPECTED"}
+== the app UNEXPECTED, the WebView INVALID_OPTIONS with an empty message
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: refused, UNEXPECTED
+message:
+The package info has no signingInfo
+rejection:
+typeof: object
+as JSON:
+{"name":"Error","message":"The package info has no signingInfo","code":"UNEXPECTED"}
+getWebViewPackage()
+webview: refused, INVALID_OPTIONS
+message: empty
+rejection:
+typeof: object
+as JSON:
+{"name":"Error","message":"","code":"INVALID_OPTIONS"}
+== the app INVALID_OPTIONS; NAME_NOT_FOUND from the WebView, which getWebViewPackage does not document
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: refused, INVALID_OPTIONS
+message:
+getAppPackage takes no options, and was given: x
+rejection:
+typeof: object
+as JSON:
+{"name":"Error","message":"getAppPackage takes no options, and was given: x","code":"INVALID_OPTIONS"}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: code
+flaw: a code another method documents
+of the rejection:
+typeof: object
+as JSON:
+{"name":"Error","message":"webview","code":"NAME_NOT_FOUND"}
+== UNIMPLEMENTED from both (a platform with no implementation)
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unimplemented
+rejected with UNIMPLEMENTED:
+typeof: object
+as JSON:
+{"name":"Error","message":"not implemented on ios","code":"UNIMPLEMENTED"}
+getWebViewPackage()
+webview: unimplemented
+rejected with UNIMPLEMENTED:
+typeof: object
+as JSON:
+{"name":"Error","message":"not implemented on ios","code":"UNIMPLEMENTED"}
+== a browser: no Capacitor
+app package:
+not available
+webview package:
+not available
+app: unimplemented
+no plugin
+webview: unimplemented
+no plugin
+== Capacitor, not native
+app package:
+not available
+webview package:
+not available
+app: unimplemented
+no plugin
+webview: unimplemented
+no plugin
+== the native app without the plugin
+app package:
+not available
+webview package:
+not available
+app: unimplemented
+no plugin
+webview: unimplemented
+no plugin
+== the app's packageName and the WebView's packageName: left out
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: packageName
+flaw: missing
+of the answer:
+typeof: object
+as JSON:
+{"versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: packageName
+flaw: missing
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== the app's packageName and the WebView's packageName: null
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: packageName
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"packageName":null,"versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: packageName
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":null,"versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== the app's packageName and the WebView's packageName: true
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: packageName
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"packageName":true,"versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: packageName
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":true,"versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== the app's packageName and the WebView's packageName: a number
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: packageName
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"packageName":5,"versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: packageName
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":5,"versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== the app's packageName and the WebView's packageName: empty
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: packageName
+flaw: empty
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: packageName
+flaw: empty
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== the app's packageName and the WebView's packageName: a list
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: packageName
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"packageName":["x"],"versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: packageName
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":["x"],"versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== the app's packageName and the WebView's packageName: an object
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: packageName
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"packageName":{"x":1},"versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: packageName
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":{"x":1},"versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== the app's versionName and the WebView's versionName: left out
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: versionName
+flaw: missing
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: versionName
+flaw: missing
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","lastUpdateTime":"1765000000000"}}
+== the app's versionName and the WebView's versionName: true
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: versionName
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":true,"firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: versionName
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":true,"lastUpdateTime":"1765000000000"}}
+== the app's versionName and the WebView's versionName: a number
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: versionName
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":5,"firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: versionName
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":5,"lastUpdateTime":"1765000000000"}}
+== the app's versionName and the WebView's versionName: a list
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: versionName
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":["x"],"firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: versionName
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":["x"],"lastUpdateTime":"1765000000000"}}
+== the app's versionName and the WebView's versionName: an object
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: versionName
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":{"x":1},"firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: versionName
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":{"x":1},"lastUpdateTime":"1765000000000"}}
+== the app's firstInstallTime and the WebView's lastUpdateTime: left out
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: firstInstallTime
+flaw: missing
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: lastUpdateTime
+flaw: missing
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135"}}
+== the app's firstInstallTime and the WebView's lastUpdateTime: null
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: firstInstallTime
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":null,"lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: lastUpdateTime
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":null}}
+== the app's firstInstallTime and the WebView's lastUpdateTime: true
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: firstInstallTime
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":true,"lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: lastUpdateTime
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":true}}
+== the app's firstInstallTime and the WebView's lastUpdateTime: a number
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: firstInstallTime
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":5,"lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: lastUpdateTime
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":5}}
+== the app's firstInstallTime and the WebView's lastUpdateTime: empty
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: firstInstallTime
+flaw: empty
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: lastUpdateTime
+flaw: empty
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":""}}
+== the app's firstInstallTime and the WebView's lastUpdateTime: a list
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: firstInstallTime
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":["x"],"lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: lastUpdateTime
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":["x"]}}
+== the app's firstInstallTime and the WebView's lastUpdateTime: an object
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: firstInstallTime
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":{"x":1},"lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: lastUpdateTime
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":{"x":1}}}
+== the app's lastUpdateTime and the WebView's lastUpdateTime: left out
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: lastUpdateTime
+flaw: missing
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: lastUpdateTime
+flaw: missing
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135"}}
+== the app's lastUpdateTime and the WebView's lastUpdateTime: null
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: lastUpdateTime
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":null,"signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: lastUpdateTime
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":null}}
+== the app's lastUpdateTime and the WebView's lastUpdateTime: true
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: lastUpdateTime
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":true,"signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: lastUpdateTime
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":true}}
+== the app's lastUpdateTime and the WebView's lastUpdateTime: a number
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: lastUpdateTime
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":5,"signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: lastUpdateTime
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":5}}
+== the app's lastUpdateTime and the WebView's lastUpdateTime: empty
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: lastUpdateTime
+flaw: empty
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: lastUpdateTime
+flaw: empty
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":""}}
+== the app's lastUpdateTime and the WebView's lastUpdateTime: a list
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: lastUpdateTime
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":["x"],"signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: lastUpdateTime
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":["x"]}}
+== the app's lastUpdateTime and the WebView's lastUpdateTime: an object
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: lastUpdateTime
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":{"x":1},"signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: lastUpdateTime
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":{"x":1}}}
+== the app's signingCertificatesSha256 and the WebView's packageName: left out
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: signingCertificatesSha256
+flaw: missing
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000"}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: packageName
+flaw: missing
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== the app's signingCertificatesSha256 and the WebView's packageName: null
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: signingCertificatesSha256
+flaw: not a list
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":null}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: packageName
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":null,"versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== the app's signingCertificatesSha256 and the WebView's packageName: true
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: signingCertificatesSha256
+flaw: not a list
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":true}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: packageName
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":true,"versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== the app's signingCertificatesSha256 and the WebView's packageName: a number
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: signingCertificatesSha256
+flaw: not a list
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":5}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: packageName
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":5,"versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== the app's signingCertificatesSha256 and the WebView's packageName: empty
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: signingCertificatesSha256
+flaw: not a list
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":""}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: packageName
+flaw: empty
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== the app's signingCertificatesSha256 and the WebView's packageName: a list
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: signingCertificatesSha256
+flaw: not a SHA-256 in lowercase hex
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["x"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: packageName
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":["x"],"versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== the app's signingCertificatesSha256 and the WebView's packageName: an object
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: signingCertificatesSha256
+flaw: not a list
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":{"x":1}}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: packageName
+flaw: not a string
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":{"x":1},"versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== the WebView answer's webViewPackage: left out
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: is
+name:
+org.example.quire
+version:
+2026.12.11.13575
+first install:
+1765400000000
+last update:
+1765900000000
+certificate (the last):
+65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025
+answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: webViewPackage
+flaw: missing
+of the answer:
+typeof: object
+as JSON:
+{}
+== the WebView answer's webViewPackage: true
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: is
+name:
+org.example.quire
+version:
+2026.12.11.13575
+first install:
+1765400000000
+last update:
+1765900000000
+certificate (the last):
+65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025
+answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: webViewPackage
+flaw: neither an object nor null
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":true}
+== the WebView answer's webViewPackage: a number
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: is
+name:
+org.example.quire
+version:
+2026.12.11.13575
+first install:
+1765400000000
+last update:
+1765900000000
+certificate (the last):
+65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025
+answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: webViewPackage
+flaw: neither an object nor null
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":5}
+== the WebView answer's webViewPackage: empty
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: is
+name:
+org.example.quire
+version:
+2026.12.11.13575
+first install:
+1765400000000
+last update:
+1765900000000
+certificate (the last):
+65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025
+answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: webViewPackage
+flaw: neither an object nor null
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":""}
+== the WebView answer's webViewPackage: a list
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: is
+name:
+org.example.quire
+version:
+2026.12.11.13575
+first install:
+1765400000000
+last update:
+1765900000000
+certificate (the last):
+65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025
+answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: webViewPackage
+flaw: neither an object nor null
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":["x"]}
+== the WebView answer's webViewPackage: an object
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: is
+name:
+org.example.quire
+version:
+2026.12.11.13575
+first install:
+1765400000000
+last update:
+1765900000000
+certificate (the last):
+65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025
+answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: packageName
+flaw: missing
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"x":1}}
+== times that are not decimal digits: "12a"
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: lastUpdateTime
+flaw: not decimal digits
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"12a","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: lastUpdateTime
+flaw: not decimal digits
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"12a"}}
+== times that are not decimal digits: "-5"
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: lastUpdateTime
+flaw: not decimal digits
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"-5","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: lastUpdateTime
+flaw: not decimal digits
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"-5"}}
+== times that are not decimal digits: "1.5"
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: lastUpdateTime
+flaw: not decimal digits
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1.5","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: lastUpdateTime
+flaw: not decimal digits
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1.5"}}
+== times that are not decimal digits: " 12"
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: lastUpdateTime
+flaw: not decimal digits
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":" 12","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: lastUpdateTime
+flaw: not decimal digits
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":" 12"}}
+== signing certificates: none
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: signingCertificatesSha256
+flaw: no certificate
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":[]}
+getWebViewPackage()
+webview: is
+name:
+com.google.android.webview
+version:
+131.0.6778.135
+last update:
+1765000000000
+answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== signing certificates: in uppercase
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: signingCertificatesSha256
+flaw: not a SHA-256 in lowercase hex
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65DD2C1CCD726D7B414AE809121681276A051FE6CC33DF87D0F22171D0246025"]}
+getWebViewPackage()
+webview: is
+name:
+com.google.android.webview
+version:
+131.0.6778.135
+last update:
+1765000000000
+answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== signing certificates: 63 digits
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: signingCertificatesSha256
+flaw: not a SHA-256 in lowercase hex
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["5dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: is
+name:
+com.google.android.webview
+version:
+131.0.6778.135
+last update:
+1765000000000
+answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== signing certificates: 65 digits
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: signingCertificatesSha256
+flaw: not a SHA-256 in lowercase hex
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d02460250"]}
+getWebViewPackage()
+webview: is
+name:
+com.google.android.webview
+version:
+131.0.6778.135
+last update:
+1765000000000
+answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== signing certificates: a second that is a number
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: signingCertificatesSha256
+flaw: not a SHA-256 in lowercase hex
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025",5]}
+getWebViewPackage()
+webview: is
+name:
+com.google.android.webview
+version:
+131.0.6778.135
+last update:
+1765000000000
+answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== signing certificates: a third that is not hex
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: signingCertificatesSha256
+flaw: not a SHA-256 in lowercase hex
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025","a08b7b651857aeb22730f00d18bde8b6feaee20b8efa334897dcc1465f547199","xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]}
+getWebViewPackage()
+webview: is
+name:
+com.google.android.webview
+version:
+131.0.6778.135
+last update:
+1765000000000
+answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== signing certificates: one that is null
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: signingCertificatesSha256
+flaw: not a SHA-256 in lowercase hex
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":[null]}
+getWebViewPackage()
+webview: is
+name:
+com.google.android.webview
+version:
+131.0.6778.135
+last update:
+1765000000000
+answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== signing certificates: a second that is a list
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: signingCertificatesSha256
+flaw: not a SHA-256 in lowercase hex
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025",["a08b7b651857aeb22730f00d18bde8b6feaee20b8efa334897dcc1465f547199"]]}
+getWebViewPackage()
+webview: is
+name:
+com.google.android.webview
+version:
+131.0.6778.135
+last update:
+1765000000000
+answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== signing certificates: three
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: is
+name:
+org.example.quire
+version:
+2026.12.11.13575
+first install:
+1765400000000
+last update:
+1765900000000
+certificate:
+65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025
+certificate:
+a08b7b651857aeb22730f00d18bde8b6feaee20b8efa334897dcc1465f547199
+certificate (the last):
+d44e2d132ef9a2b833da6811d72a8e65ddebf34fa83234bba9b4c9a6d2e00a12
+answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025","a08b7b651857aeb22730f00d18bde8b6feaee20b8efa334897dcc1465f547199","d44e2d132ef9a2b833da6811d72a8e65ddebf34fa83234bba9b4c9a6d2e00a12"]}
+getWebViewPackage()
+webview: is
+name:
+com.google.android.webview
+version:
+131.0.6778.135
+last update:
+1765000000000
+answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== signing certificates: one with a hex letter past f
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: signingCertificatesSha256
+flaw: not a SHA-256 in lowercase hex
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["g5dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: is
+name:
+com.google.android.webview
+version:
+131.0.6778.135
+last update:
+1765000000000
+answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== signing certificates: one with a byte just past 9
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: signingCertificatesSha256
+flaw: not a SHA-256 in lowercase hex
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":[":5dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: is
+name:
+com.google.android.webview
+version:
+131.0.6778.135
+last update:
+1765000000000
+answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== signing certificates: one with a byte just before 0
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: signingCertificatesSha256
+flaw: not a SHA-256 in lowercase hex
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["/5dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: is
+name:
+com.google.android.webview
+version:
+131.0.6778.135
+last update:
+1765000000000
+answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== signing certificates: one with a byte just before a
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: signingCertificatesSha256
+flaw: not a SHA-256 in lowercase hex
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["`5dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: is
+name:
+com.google.android.webview
+version:
+131.0.6778.135
+last update:
+1765000000000
+answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== a rejection with no code
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: code
+flaw: missing
+of the rejection:
+typeof: object
+as JSON:
+{"name":"Error","message":"no code"}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: code
+flaw: missing
+of the rejection:
+typeof: object
+as JSON:
+{"name":"Error","message":"no code"}
+== a rejection whose code is a number
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: code
+flaw: not a string
+of the rejection:
+typeof: object
+as JSON:
+{"name":"Error","message":"five","code":5}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: code
+flaw: not a string
+of the rejection:
+typeof: object
+as JSON:
+{"name":"Error","message":"five","code":5}
+== a rejection whose code is empty
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: code
+flaw: empty
+of the rejection:
+typeof: object
+as JSON:
+{"name":"Error","message":"empty","code":""}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: code
+flaw: empty
+of the rejection:
+typeof: object
+as JSON:
+{"name":"Error","message":"empty","code":""}
+== a rejection whose code is null
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: code
+flaw: not a string
+of the rejection:
+typeof: object
+as JSON:
+{"name":"Error","message":"null","code":null}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: code
+flaw: not a string
+of the rejection:
+typeof: object
+as JSON:
+{"name":"Error","message":"null","code":null}
+== a rejection whose code no method documents
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: code
+flaw: a code no method documents
+of the rejection:
+typeof: object
+as JSON:
+{"name":"Error","message":"denied","code":"DENIED"}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: code
+flaw: a code no method documents
+of the rejection:
+typeof: object
+as JSON:
+{"name":"Error","message":"denied","code":"DENIED"}
+== a rejection whose code is one byte from NAME_NOT_FOUND
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: code
+flaw: a code no method documents
+of the rejection:
+typeof: object
+as JSON:
+{"name":"Error","message":"x","code":"NAME_NOT_FOUNE"}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: code
+flaw: a code no method documents
+of the rejection:
+typeof: object
+as JSON:
+{"name":"Error","message":"x","code":"NAME_NOT_FOUNE"}
+== a rejection whose code begins with UNEXPECTED
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: code
+flaw: a code no method documents
+of the rejection:
+typeof: object
+as JSON:
+{"name":"Error","message":"x","code":"UNEXPECTEDLY"}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: code
+flaw: a code no method documents
+of the rejection:
+typeof: object
+as JSON:
+{"name":"Error","message":"x","code":"UNEXPECTEDLY"}
+== a rejection with a code and no message
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: message
+flaw: missing
+of the rejection:
+typeof: object
+as JSON:
+{"code":"UNEXPECTED"}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: message
+flaw: missing
+of the rejection:
+typeof: object
+as JSON:
+{"code":"UNEXPECTED"}
+== a rejection whose message is a number
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: message
+flaw: not a string
+of the rejection:
+typeof: object
+as JSON:
+{"code":"UNEXPECTED","message":5}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: message
+flaw: not a string
+of the rejection:
+typeof: object
+as JSON:
+{"code":"UNEXPECTED","message":5}
+== a rejection whose message is null
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: message
+flaw: not a string
+of the rejection:
+typeof: object
+as JSON:
+{"code":"INVALID_OPTIONS","message":null}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: message
+flaw: not a string
+of the rejection:
+typeof: object
+as JSON:
+{"code":"INVALID_OPTIONS","message":null}
+== a rejection whose message is a list
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: message
+flaw: not a string
+of the rejection:
+typeof: object
+as JSON:
+{"code":"INVALID_OPTIONS","message":["x"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: message
+flaw: not a string
+of the rejection:
+typeof: object
+as JSON:
+{"code":"INVALID_OPTIONS","message":["x"]}
+== a rejection whose message is an object
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: message
+flaw: not a string
+of the rejection:
+typeof: object
+as JSON:
+{"code":"UNEXPECTED","message":{"x":1}}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: message
+flaw: not a string
+of the rejection:
+typeof: object
+as JSON:
+{"code":"UNEXPECTED","message":{"x":1}}
+== UNIMPLEMENTED with a message that is a number (the message is not read)
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unimplemented
+rejected with UNIMPLEMENTED:
+typeof: object
+as JSON:
+{"code":"UNIMPLEMENTED","message":5}
+getWebViewPackage()
+webview: unimplemented
+rejected with UNIMPLEMENTED:
+typeof: object
+as JSON:
+{"code":"UNIMPLEMENTED","message":5}
+== a rejection whose code is a list
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: code
+flaw: not a string
+of the rejection:
+typeof: object
+as JSON:
+{"code":["UNEXPECTED"],"message":"x"}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: code
+flaw: not a string
+of the rejection:
+typeof: object
+as JSON:
+{"code":["UNEXPECTED"],"message":"x"}
+== a rejection whose code is an object
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: code
+flaw: not a string
+of the rejection:
+typeof: object
+as JSON:
+{"code":{"c":1},"message":"x"}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: code
+flaw: not a string
+of the rejection:
+typeof: object
+as JSON:
+{"code":{"c":1},"message":"x"}
+== a rejection whose code is true
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: code
+flaw: not a string
+of the rejection:
+typeof: object
+as JSON:
+{"code":true,"message":"x"}
+getWebViewPackage()
+webview: unexpected
+unexpected: a field
+field: code
+flaw: not a string
+of the rejection:
+typeof: object
+as JSON:
+{"code":true,"message":"x"}
+== a rejection that is a text
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: not an object
+of the rejection:
+typeof: string
+as JSON:
+"denied"
+getWebViewPackage()
+webview: unexpected
+unexpected: not an object
+of the rejection:
+typeof: string
+as JSON:
+"denied"
+== a rejection that is a number
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: not an object
+of the rejection:
+typeof: number
+as JSON:
+5
+getWebViewPackage()
+webview: unexpected
+unexpected: not an object
+of the rejection:
+typeof: number
+as JSON:
+5
+== a rejection that is null
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: not an object
+of the rejection:
+typeof: object
+as JSON:
+null
+getWebViewPackage()
+webview: unexpected
+unexpected: not an object
+of the rejection:
+typeof: object
+as JSON:
+null
+== a rejection that is a list
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: not an object
+of the rejection:
+typeof: object
+as JSON:
+["UNEXPECTED"]
+getWebViewPackage()
+webview: unexpected
+unexpected: not an object
+of the rejection:
+typeof: object
+as JSON:
+["UNEXPECTED"]
+== a rejection that is true
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: not an object
+of the rejection:
+typeof: boolean
+as JSON:
+true
+getWebViewPackage()
+webview: unexpected
+unexpected: not an object
+of the rejection:
+typeof: boolean
+as JSON:
+true
+== a rejection of nothing
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: not JSON
+of the rejection:
+typeof: undefined
+undefined, no text
+getWebViewPackage()
+webview: unexpected
+unexpected: not JSON
+of the rejection:
+typeof: undefined
+undefined, no text
+== a rejection whose JSON throws (written as String)
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: not JSON
+of the rejection:
+typeof: object
+as String:
+UNEXPECTED
+getWebViewPackage()
+webview: unexpected
+unexpected: not JSON
+of the rejection:
+typeof: object
+as String:
+UNEXPECTED
+== a rejection whose text is over 1 MiB
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: not JSON
+of the rejection:
+typeof: object
+as JSON:
+text: cut at 1 MiB, length:
+1048610
+{"code":"UNEXPECTED","message":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+getWebViewPackage()
+webview: unexpected
+unexpected: not JSON
+of the rejection:
+typeof: object
+as JSON:
+text: cut at 1 MiB, length:
+1048610
+{"code":"UNEXPECTED","message":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+== an answer of nothing
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: not JSON
+of the answer:
+typeof: undefined
+undefined, no text
+getWebViewPackage()
+webview: unexpected
+unexpected: not JSON
+of the answer:
+typeof: undefined
+undefined, no text
+== an answer of null
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: not an object
+of the answer:
+typeof: object
+as JSON:
+null
+getWebViewPackage()
+webview: unexpected
+unexpected: not an object
+of the answer:
+typeof: object
+as JSON:
+null
+== an answer that is a text
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: not an object
+of the answer:
+typeof: string
+as JSON:
+"org.example.quire"
+getWebViewPackage()
+webview: unexpected
+unexpected: not an object
+of the answer:
+typeof: string
+as JSON:
+"org.example.quire"
+== an answer that is a number
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: not an object
+of the answer:
+typeof: number
+as JSON:
+5
+getWebViewPackage()
+webview: unexpected
+unexpected: not an object
+of the answer:
+typeof: number
+as JSON:
+5
+== an answer that is true
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: not an object
+of the answer:
+typeof: boolean
+as JSON:
+true
+getWebViewPackage()
+webview: unexpected
+unexpected: not an object
+of the answer:
+typeof: boolean
+as JSON:
+true
+== an answer that is a list
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: not an object
+of the answer:
+typeof: object
+as JSON:
+[{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}]
+getWebViewPackage()
+webview: unexpected
+unexpected: not an object
+of the answer:
+typeof: object
+as JSON:
+[{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}]
+== an answer that is a BigInt (JSON writes its digits)
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: not an object
+of the answer:
+typeof: bigint
+as JSON:
+"12"
+getWebViewPackage()
+webview: unexpected
+unexpected: not an object
+of the answer:
+typeof: bigint
+as JSON:
+"12"
+== an answer that is a cycle (written as String)
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: not JSON
+of the answer:
+typeof: object
+as String:
+[object Object]
+getWebViewPackage()
+webview: unexpected
+unexpected: not JSON
+of the answer:
+typeof: object
+as String:
+[object Object]
+== an answer whose JSON and String both throw (written as its typeof)
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: not JSON
+of the answer:
+typeof: object
+as its typeof:
+object
+getWebViewPackage()
+webview: unexpected
+unexpected: not JSON
+of the answer:
+typeof: object
+as its typeof:
+object
+== an answer that is a symbol (written as String)
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: not JSON
+of the answer:
+typeof: symbol
+as String:
+Symbol(package)
+getWebViewPackage()
+webview: unexpected
+unexpected: not JSON
+of the answer:
+typeof: symbol
+as String:
+Symbol(package)
+== an answer whose text is over 1 MiB
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: not JSON
+of the answer:
+typeof: object
+as JSON:
+text: cut at 1 MiB, length:
+1048792
+{"packageName":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+getWebViewPackage()
+webview: unexpected
+unexpected: not JSON
+of the answer:
+typeof: object
+as JSON:
+text: cut at 1 MiB, length:
+1048792
+{"packageName":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+== an answer whose text is 1 MiB, the cap (a name of 1048576 bytes less the rest of its JSON)
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: is
+name:
+text: long, bytes:
+1048360
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+version:
+2026.12.11.13575
+first install:
+1765400000000
+last update:
+1765900000000
+certificate (the last):
+65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025
+answer:
+typeof: object
+as JSON:
+text: long, bytes:
+1048576
+{"packageName":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+getWebViewPackage()
+webview: is
+name:
+com.google.android.webview
+version:
+131.0.6778.135
+last update:
+1765000000000
+answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== an answer that is a Proxy whose traps throw (written as its typeof)
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: not JSON
+of the answer:
+typeof: object
+as its typeof:
+object
+getWebViewPackage()
+webview: unexpected
+unexpected: not JSON
+of the answer:
+typeof: object
+as its typeof:
+object
+== a promise of a thenable, which it takes on
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: is
+name:
+org.example.quire
+version:
+2026.12.11.13575
+first install:
+1765400000000
+last update:
+1765900000000
+certificate (the last):
+65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025
+answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: is
+name:
+com.google.android.webview
+version:
+131.0.6778.135
+last update:
+1765000000000
+answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== names with UTF-8 and a lone surrogate (JSON escapes it)
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: is
+name:
+org.exämple.�
+version:
+2026.12.11.13575
+first install:
+1765400000000
+last update:
+1765900000000
+certificate (the last):
+65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025
+answer:
+typeof: object
+as JSON:
+{"packageName":"org.exämple.\ud800","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: is
+name:
+com.google.android.webview
+version:
+😀
+last update:
+1765000000000
+answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"😀","lastUpdateTime":"1765000000000"}}
+== Capacitor.Plugins throws as it is looked up
+app package:
+presence: the lookup threw
+typeof: object
+as JSON:
+{"name":"Error","message":"no plugins"}
+webview package:
+presence: the lookup threw
+typeof: object
+as JSON:
+{"name":"Error","message":"no plugins"}
+app: unexpected
+unexpected: looking the plugin up threw
+typeof: object
+as JSON:
+{"name":"Error","message":"no plugins"}
+webview: unexpected
+unexpected: looking the plugin up threw
+typeof: object
+as JSON:
+{"name":"Error","message":"no plugins"}
+== the plugin is there (two reads of Capacitor.Plugins for each presence check), then throws as each call looks it up
+app package:
+available
+webview package:
+available
+app: unexpected
+unexpected: looking the plugin up threw
+typeof: object
+as JSON:
+{"name":"Error","message":"gone"}
+webview: unexpected
+unexpected: looking the plugin up threw
+typeof: object
+as JSON:
+{"name":"Error","message":"gone"}
+== looking the method up throws
+app package:
+available
+webview package:
+available
+app: unexpected
+unexpected: looking the method up threw
+typeof: object
+as JSON:
+{"name":"Error","message":"no method"}
+webview: unexpected
+unexpected: looking the method up threw
+typeof: object
+as JSON:
+{"name":"Error","message":"no method"}
+== the method is no function
+app package:
+available
+webview package:
+available
+app: unexpected
+unexpected: the call threw
+typeof: object
+as JSON:
+{"name":"TypeError","stack":"(the engine's stack)","message":"(the engine's own words)"}
+webview: unexpected
+unexpected: the call threw
+typeof: object
+as JSON:
+{"name":"TypeError","stack":"(the engine's stack)","message":"(the engine's own words)"}
+== the call throws as it is made
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: the call threw
+typeof: object
+as JSON:
+{"name":"Error","message":"threw"}
+getWebViewPackage()
+webview: unexpected
+unexpected: the call threw
+typeof: object
+as JSON:
+{"name":"TypeError","message":"(the engine's own words)"}
+== the call gives an answer with no promise
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: no promise
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: no promise
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== the call gives nothing
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: no promise
+typeof: undefined
+undefined, no text
+getWebViewPackage()
+webview: unexpected
+unexpected: no promise
+typeof: object
+as JSON:
+null
+== the call gives a thenable, not a promise
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: no promise
+typeof: object
+as JSON:
+{}
+getWebViewPackage()
+webview: unexpected
+unexpected: no promise
+typeof: object
+as JSON:
+{}
+== the call gives a promise whose then throws, which is a rejection
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a field
+field: code
+flaw: missing
+of the rejection:
+typeof: object
+as JSON:
+{"name":"Error","message":"then threw"}
+getWebViewPackage()
+webview: is
+name:
+com.google.android.webview
+version:
+131.0.6778.135
+last update:
+1765000000000
+answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== the call gives a Proxy whose prototype cannot be read, which is no promise
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: no promise
+typeof: object
+as String:
+[object Object]
+getWebViewPackage()
+webview: is
+name:
+com.google.android.webview
+version:
+131.0.6778.135
+last update:
+1765000000000
+answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== methods that answer only when called on the plugin (as Capacitor's are), with no arguments
+app package:
+available
+webview package:
+available
+getAppPackage(), on the plugin: true, arguments: 0
+app: is
+name:
+org.example.quire
+version:
+2026.12.11.13575
+first install:
+1765400000000
+last update:
+1765900000000
+certificate (the last):
+65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025
+answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage(), on the plugin: true, arguments: 0
+webview: is
+name:
+com.google.android.webview
+version:
+131.0.6778.135
+last update:
+1765000000000
+answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== a text that cannot be kept, its typeof kept
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: not JSON
+of the answer:
+typeof: object
+text not kept, its typeof:
+object
+getWebViewPackage()
+webview: unexpected
+unexpected: not JSON
+of the answer:
+typeof: object
+text not kept, its typeof:
+object
+== a text that cannot be kept, nor its typeof
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: not JSON
+of the answer:
+typeof: object
+nothing kept
+getWebViewPackage()
+webview: unexpected
+unexpected: not JSON
+of the answer:
+typeof: object
+nothing kept
+== a JSON text the json package does not parse
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: JSON the json package does not parse, at:
+233
+of the answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}}
+getWebViewPackage()
+webview: unexpected
+unexpected: JSON the json package does not parse, at:
+127
+of the answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}}
+== a JSON text that is empty
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: JSON the json package does not parse, at:
+0
+of the answer:
+typeof: object
+as JSON:
+text: empty
+getWebViewPackage()
+webview: unexpected
+unexpected: JSON the json package does not parse, at:
+0
+of the answer:
+typeof: object
+as JSON:
+text: empty
+== a rejection whose JSON text the json package does not parse
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: JSON the json package does not parse, at:
+50
+of the rejection:
+typeof: object
+as JSON:
+{"name":"Error","message":"x","code":"UNEXPECTED"}}
+getWebViewPackage()
+webview: unexpected
+unexpected: JSON the json package does not parse, at:
+50
+of the rejection:
+typeof: object
+as JSON:
+{"name":"Error","message":"x","code":"UNEXPECTED"}}
+== a rejection whose JSON text is empty
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: JSON the json package does not parse, at:
+0
+of the rejection:
+typeof: object
+as JSON:
+text: empty
+getWebViewPackage()
+webview: unexpected
+unexpected: JSON the json package does not parse, at:
+0
+of the rejection:
+typeof: object
+as JSON:
+text: empty
+== a key given twice: the first is taken
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: is
+name:
+the first
+version:
+1
+first install:
+2
+last update:
+3
+certificate (the last):
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+answer:
+typeof: object
+as JSON:
+{"packageName":"the first","versionName":"1","firstInstallTime":"2","lastUpdateTime":"3","signingCertificatesSha256":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"code":"UNEXPECTED","message":"the first","webViewPackage":null,"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: none
+typeof: object
+as JSON:
+{"packageName":"the first","versionName":"1","firstInstallTime":"2","lastUpdateTime":"3","signingCertificatesSha256":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"code":"UNEXPECTED","message":"the first","webViewPackage":null,"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== a rejection with a key given twice: the first is taken
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: refused, INVALID_OPTIONS
+message:
+the first
+rejection:
+typeof: object
+as JSON:
+{"code":"INVALID_OPTIONS","message":"the first","name":"Error","message":"the second","code":"NAME_NOT_FOUND"}
+getWebViewPackage()
+webview: refused, INVALID_OPTIONS
+message:
+the first
+rejection:
+typeof: object
+as JSON:
+{"code":"INVALID_OPTIONS","message":"the first","name":"Error","message":"the second","code":"NAME_NOT_FOUND"}
+== a code JS never gives: no plugin with a fact (17)
+app package:
+not available
+webview package:
+not available
+app: unexpected
+unexpected: a code JS never gives:
+17
+text: none
+webview: unexpected
+unexpected: a code JS never gives:
+17
+text: none
+== a code JS never gives: a step 9
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a code JS never gives:
+129
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a code JS never gives:
+129
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== a code JS never gives: a step 7 with a fact (no plugin has none)
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a code JS never gives:
+127
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a code JS never gives:
+127
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== a code JS never gives: a step 8
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a code JS never gives:
+128
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a code JS never gives:
+128
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== a code JS never gives: a step 0
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a code JS never gives:
+120
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a code JS never gives:
+120
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== a code JS never gives: a negative code
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a code JS never gives:
+negative
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a code JS never gives:
+negative
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== a code JS never gives: a fact of form 7
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a code JS never gives:
+821
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a code JS never gives:
+821
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== a code JS never gives: a fact past two digits
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a code JS never gives:
+10121
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a code JS never gives:
+10121
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== a code JS never gives: undefined (form 4) with a text
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a code JS never gives:
+411
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: a code JS never gives:
+411
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== a code JS never gives: an answer, written as JSON, with no text
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a code JS never gives:
+141
+text: none
+getWebViewPackage()
+webview: unexpected
+unexpected: a code JS never gives:
+141
+text: none
+== a code JS never gives: a rejection of a form past 6, with its text kept
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a code JS never gives:
+822
+{"name":"Error","message":"x","code":"UNEXPECTED"}
+getWebViewPackage()
+webview: unexpected
+unexpected: a code JS never gives:
+822
+{"name":"Error","message":"x","code":"UNEXPECTED"}
+== an answer written as JSON whose typeof is a string (JSON is read whatever the typeof)
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: is
+name:
+org.example.quire
+version:
+2026.12.11.13575
+first install:
+1765400000000
+last update:
+1765900000000
+certificate (the last):
+65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025
+answer:
+typeof: string
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: is
+name:
+com.google.android.webview
+version:
+131.0.6778.135
+last update:
+1765000000000
+answer:
+typeof: string
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== an answer written as String whose text is JSON of an object (not read as JSON)
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: not JSON
+of the answer:
+typeof: object
+as String:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: not JSON
+of the answer:
+typeof: object
+as String:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== an answer written as its typeof whose text is JSON of an object (not read as JSON)
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: not JSON
+of the answer:
+typeof: object
+as its typeof:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: not JSON
+of the answer:
+typeof: object
+as its typeof:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== an answer written as its typeof kept whose text is JSON of an object (not read as JSON)
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: not JSON
+of the answer:
+typeof: object
+text not kept, its typeof:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: unexpected
+unexpected: not JSON
+of the answer:
+typeof: object
+text not kept, its typeof:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== each text is handed over once: a second read finds none
+app package:
+available
+webview package:
+available
+getAppPackage()
+app: unexpected
+unexpected: a code JS never gives:
+121
+text: none
+getWebViewPackage()
+webview: unexpected
+unexpected: a code JS never gives:
+121
+text: none
+== a presence code JS never gives
+app package:
+presence: unexpected, code:
+9
+text: none
+webview package:
+presence: unexpected, code:
+9
+text: none
+getAppPackage()
+app: is
+name:
+org.example.quire
+version:
+2026.12.11.13575
+first install:
+1765400000000
+last update:
+1765900000000
+certificate (the last):
+65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025
+answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: is
+name:
+com.google.android.webview
+version:
+131.0.6778.135
+last update:
+1765000000000
+answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== a presence code JS never gives: a step 4 with the fact of what threw
+app package:
+presence: unexpected, code:
+124
+{"name":"Error","message":"no plugins"}
+webview package:
+presence: unexpected, code:
+124
+{"name":"Error","message":"no plugins"}
+app: unexpected
+unexpected: looking the plugin up threw
+typeof: object
+as JSON:
+{"name":"Error","message":"no plugins"}
+webview: unexpected
+unexpected: looking the plugin up threw
+typeof: object
+as JSON:
+{"name":"Error","message":"no plugins"}
+== a presence code JS never gives, with the text of what threw kept
+app package:
+presence: unexpected, code:
+423
+{"name":"Error","message":"no plugins"}
+webview package:
+presence: unexpected, code:
+423
+{"name":"Error","message":"no plugins"}
+app: unexpected
+unexpected: looking the plugin up threw
+typeof: object
+as JSON:
+{"name":"Error","message":"no plugins"}
+webview: unexpected
+unexpected: looking the plugin up threw
+typeof: object
+as JSON:
+{"name":"Error","message":"no plugins"}
+== a presence code JS never gives: a negative one
+app package:
+presence: unexpected, code:
+negative
+text: none
+webview package:
+presence: unexpected, code:
+negative
+text: none
+getAppPackage()
+app: is
+name:
+org.example.quire
+version:
+2026.12.11.13575
+first install:
+1765400000000
+last update:
+1765900000000
+certificate (the last):
+65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025
+answer:
+typeof: object
+as JSON:
+{"packageName":"org.example.quire","versionName":"2026.12.11.13575","firstInstallTime":"1765400000000","lastUpdateTime":"1765900000000","signingCertificatesSha256":["65dd2c1ccd726d7b414ae809121681276a051fe6cc33df87d0f22171d0246025"]}
+getWebViewPackage()
+webview: is
+name:
+com.google.android.webview
+version:
+131.0.6778.135
+last update:
+1765000000000
+answer:
+typeof: object
+as JSON:
+{"webViewPackage":{"packageName":"com.google.android.webview","versionName":"131.0.6778.135","lastUpdateTime":"1765000000000"}}
+== fuzz: 200 answers from the seed 344
+19 app: is
+4 app: unexpected, field: firstInstallTime, flaw: empty
+7 app: unexpected, field: firstInstallTime, flaw: missing
+17 app: unexpected, field: firstInstallTime, flaw: not a string
+16 app: unexpected, field: firstInstallTime, flaw: not decimal digits
+3 app: unexpected, field: lastUpdateTime, flaw: empty
+2 app: unexpected, field: lastUpdateTime, flaw: missing
+18 app: unexpected, field: lastUpdateTime, flaw: not a string
+7 app: unexpected, field: lastUpdateTime, flaw: not decimal digits
+12 app: unexpected, field: packageName, flaw: empty
+2 app: unexpected, field: packageName, flaw: missing
+38 app: unexpected, field: packageName, flaw: not a string
+3 app: unexpected, field: signingCertificatesSha256, flaw: missing
+12 app: unexpected, field: signingCertificatesSha256, flaw: not a SHA-256 in lowercase hex
+7 app: unexpected, field: signingCertificatesSha256, flaw: not a list
+5 app: unexpected, field: versionName, flaw: missing
+28 app: unexpected, field: versionName, flaw: not a string
+51 webview: is
+30 webview: none
+3 webview: unexpected, field: lastUpdateTime, flaw: empty
+2 webview: unexpected, field: lastUpdateTime, flaw: missing
+22 webview: unexpected, field: lastUpdateTime, flaw: not a string
+9 webview: unexpected, field: lastUpdateTime, flaw: not decimal digits
+5 webview: unexpected, field: packageName, flaw: empty
+8 webview: unexpected, field: packageName, flaw: missing
+30 webview: unexpected, field: packageName, flaw: not a string
+3 webview: unexpected, field: versionName, flaw: missing
+15 webview: unexpected, field: versionName, flaw: not a string
+6 webview: unexpected, field: webViewPackage, flaw: missing
+16 webview: unexpected, field: webViewPackage, flaw: neither an object nor null
+fuzz: the outcome the answer predicts: 200 of 200
+calls that settled exactly once (two each play): 347 of 347
+== produce_plugin_dependencies (the old form, the table without PackageInfo)
+    "@capacitor/screen-orientation": "8.0.2",
+    "@capacitor-community/screen-brightness": "8.0.0",
+    "@capacitor/share": "8.0.3",
+    "@capacitor/filesystem": "8.1.5",
+    "@capacitor/browser": "8.0.5",
+    "@capacitor/app": "8.1.2",
+    "@bats-lang/capacitor-google-authorize": "github:bats-lang/capacitor-plugins#0c5fa45f7a38a8bbce1645c912e5a81a2e495735&path:/packages/google-authorize"
+within its bound of 640: true
+== produce_plugin_dependencies_package_info
+    "@capacitor/screen-orientation": "8.0.2",
+    "@capacitor-community/screen-brightness": "8.0.0",
+    "@capacitor/share": "8.0.3",
+    "@capacitor/filesystem": "8.1.5",
+    "@capacitor/browser": "8.0.5",
+    "@capacitor/app": "8.1.2",
+    "@bats-lang/capacitor-google-authorize": "github:bats-lang/capacitor-plugins#0c5fa45f7a38a8bbce1645c912e5a81a2e495735&path:/packages/google-authorize",
+    "@bats-lang/capacitor-package-info": "github:bats-lang/capacitor-plugins#c54bbbad7e76a4d4093f43ef98cd952445228ac3&path:/packages/package-info"
+within its bound of 737: true
+done
