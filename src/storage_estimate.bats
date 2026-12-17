@@ -6,9 +6,12 @@
    whose usage and quota are numbers of bytes). JS writes down what came back
    and decides nothing; Bats decodes it once, here: a usage and a quota that
    JSON writes as digits (a whole number, at least 0) are the estimate, given
-   as their digits, since bytes go past 2^31. Any other answer, a rejection, a
-   throw and a code JS never gives are each their own outcome. What is done
-   with the numbers (quire#1479's failure report) is the app's.
+   as their digits, since bytes go past 2^31, with the answer's text (so a
+   field the atom does not read, Chromium's usageDetails, is not dropped). Any
+   other answer, a rejection, a throw of the call, a throw while the usage or
+   the quota is read and a code JS never gives are each their own outcome,
+   each with every text JS kept. What is done with the numbers (quire#1479's
+   failure report) is the app's.
 
    A module of its own, beside storage.bats, because it adds imports to the
    wasm module (the bridge forms produce_bridge_storage_estimate and
@@ -27,12 +30,19 @@ staload "./decompress.bats"
    Public API
    ============================================================ *)
 
+(* Which field of the answer threw as it was read *)
+#pub datatype estimate_field =
+  | EstimateUsage
+  | EstimateQuota
+
 (* What the estimate came back as, each outcome its own. Linear (the digits,
    a text): one consumer takes it apart with case+ ~; one no consumer takes is
    freed by promise's dispose *)
 #pub datavtype estimate_answer =
-  | EstimateIs of ([n:pos] dblob(n), [n:pos] dblob(n))
-      (* the usage and the quota in bytes, each as its decimal digits *)
+  | EstimateIs of ([n:pos] dblob(n), [n:pos] dblob(n), $R.option([n:nat] dblob(n)))
+      (* the usage and the quota in bytes, each as its decimal digits, and the
+         answer as text (googleSay's form), none when JS could not write it
+         down *)
   | EstimateRefused of $R.option([n:nat] dblob(n))
       (* the promise rejected: with what, as text (googleSay's form), none
          when JS could not write it down *)
@@ -41,7 +51,13 @@ staload "./decompress.bats"
   | EstimateAnswerOdd of $R.option([n:nat] dblob(n))
       (* an answer with no usage or quota that is a whole number, at least
          0: the answer as text, none when JS could not write it down *)
-  | EstimateUnexpected of Int                        (* a code JS never gives *)
+  | EstimateReadThrown of (estimate_field, $R.option([n:nat] dblob(n)), $R.option([n:nat] dblob(n)))
+      (* reading the answer's usage or quota threw (an answer of nothing or
+         null too, which has no field to read): which, what threw as text,
+         and the answer as text *)
+  | EstimateUnexpected of (Int, $R.option([n:nat] dblob(n)), $R.option([n:nat] dblob(n)), $R.option([n:nat] dblob(n)))
+      (* a code JS never gives, and the texts JS kept with it under the call's
+         number, in slots 0, 1 and 2, as it kept them *)
 
 (* Whether there is navigator.storage.estimate: in browsers and in the
    app's WebView (Chromium) *)
@@ -71,8 +87,9 @@ extern fun _bats_js_storage_estimate_text
 end
 
 (* What JS kept as text under the call's number in a slot (0 the answer, or
-   what the call rejected with or threw; 1 the answer's usage; 2 its quota),
-   none when it kept nothing there *)
+   what the call rejected with or threw; 1 the answer's usage, or what threw
+   as it was read; 2 its quota, or what threw as it was read), none when it
+   kept nothing there *)
 fn _text (resolver_id: int, slot: int): $R.option([n:nat] dblob(n)) = let
   val handle = _bats_js_storage_estimate_text(resolver_id, slot)
 in
@@ -111,8 +128,8 @@ in
   in digits end
 end
 
-(* An answer: the estimate when its usage and quota are digits, else the
-   answer as text *)
+(* An answer: the estimate when its usage and quota are digits, with the
+   answer as text, else the answer as text *)
 fn _answered (resolver_id: int): estimate_answer = let
   val answer = _text(resolver_id, 0)
   val usage = _text(resolver_id, 1)
@@ -122,9 +139,7 @@ in
   | ~$R.some(u) => (case+ quota of
     | ~$R.some(q) =>
       if _is_digits(u) then
-        (if _is_digits(q) then let
-            val () = _free_text(answer)
-          in EstimateIs(u, q) end
+        (if _is_digits(q) then EstimateIs(u, q, answer)
         else let
             val () = blob_free(u)
             val () = blob_free(q)
@@ -138,26 +153,42 @@ in
 end
 
 (* JS's codes: 1 answered (the answer, its usage and its quota kept), -1 the
-   promise rejected and -2 the call threw (what, kept in slot 0); any other is
-   a code JS never gives, and whatever JS kept with it is freed *)
+   promise rejected and -2 the call threw (what, kept in slot 0), -3 reading
+   the usage threw and -4 reading the quota threw (the answer kept in slot 0,
+   what threw in slot 1 or 2); any other is a code JS never gives, with
+   whatever JS kept *)
 fn _answer (code: Int, resolver_id: int): estimate_answer =
   if code = 1 then _answered(resolver_id)
   else if code = ~1 then EstimateRefused(_text(resolver_id, 0))
   else if code = ~2 then EstimateThrown(_text(resolver_id, 0))
+  else if code = ~3 then let
+    val answer = _text(resolver_id, 0)
+  in EstimateReadThrown(EstimateUsage(), _text(resolver_id, 1), answer) end
+  else if code = ~4 then let
+    val answer = _text(resolver_id, 0)
+  in EstimateReadThrown(EstimateQuota(), _text(resolver_id, 2), answer) end
   else let
-    val () = _free_text(_text(resolver_id, 0))
-    val () = _free_text(_text(resolver_id, 1))
-    val () = _free_text(_text(resolver_id, 2))
-  in EstimateUnexpected(code) end
+    val kept = _text(resolver_id, 0)
+    val usage = _text(resolver_id, 1)
+  in EstimateUnexpected(code, kept, usage, _text(resolver_id, 2)) end
 
-(* An answer nobody took: its digits or text freed *)
+(* An answer nobody took: its digits and texts freed *)
 implement $P.dispose<estimate_answer>(answer) =
   case+ answer of
-  | ~EstimateIs(usage, quota) => let val () = blob_free(usage) in blob_free(quota) end
+  | ~EstimateIs(usage, quota, text) => let
+      val () = blob_free(usage)
+      val () = blob_free(quota)
+    in _free_text(text) end
   | ~EstimateRefused(text) => _free_text(text)
   | ~EstimateThrown(text) => _free_text(text)
   | ~EstimateAnswerOdd(text) => _free_text(text)
-  | ~EstimateUnexpected(_) => ()
+  | ~EstimateReadThrown(_, what, text) => let
+      val () = _free_text(what)
+    in _free_text(text) end
+  | ~EstimateUnexpected(_, kept, usage, quota) => let
+      val () = _free_text(kept)
+      val () = _free_text(usage)
+    in _free_text(quota) end
 
 implement storage_estimate_available() = _bats_js_storage_estimate_available() > 0
 

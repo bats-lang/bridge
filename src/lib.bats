@@ -281,11 +281,11 @@ end (* #target wasm *)
 (* The bridge with the storage's estimate (storage_estimate.bats, bridge#343):
    the outside keys form's JS plus its section, so the bound is larger again.
    The outside keys forms are kept beside it *)
-#pub fun produce_bridge_storage_estimate {n:nat | n + 175874 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 175874] $B.builder(m)): void
+#pub fun produce_bridge_storage_estimate {n:nat | n + 176174 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 176174] $B.builder(m)): void
 
-#pub fun produce_bridge_app_storage_estimate {nw:nat | nw < 200}{nr:nat | nr < 100}{n:nat | n + 177874 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 177874] $B.builder(m),
+#pub fun produce_bridge_app_storage_estimate {nw:nat | nw < 200}{nr:nat | nr < 100}{n:nat | n + 178174 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 178174] $B.builder(m),
    wasm_name: string nw, root_id: string nr): void
 
 (* The service worker: the shell is cached when it is installed, and
