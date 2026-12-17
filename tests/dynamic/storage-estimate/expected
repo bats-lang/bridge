@@ -7,6 +7,8 @@ usage:
 123456789012
 quota:
 9007199254740991
+answer:
+{"usage":123456789012,"quota":9007199254740991}
 == nothing used, with the details Chromium adds
 available
 storage.estimate()
@@ -15,6 +17,8 @@ usage:
 0
 quota:
 1073741824
+answer:
+{"usage":0,"quota":1073741824,"usageDetails":{"indexedDB":0}}
 == an answer given with no promise
 available
 storage.estimate()
@@ -23,6 +27,8 @@ usage:
 5
 quota:
 6
+answer:
+{"usage":5,"quota":6}
 == a usage that is a string
 available
 storage.estimate()
@@ -61,12 +67,30 @@ estimate: odd
 == an answer of nothing
 available
 storage.estimate()
-estimate: odd
+estimate: reading usage threw
+{"name":"TypeError","stack":"(the engine's stack)","message":"(the engine's own words)"}
+answer:
 text: none
+== an answer of null
+available
+storage.estimate()
+estimate: reading usage threw
+{"name":"TypeError","stack":"(the engine's stack)","message":"(the engine's own words)"}
+answer:
+null
 == an answer whose usage throws as it is read
 available
 storage.estimate()
-estimate: odd
+estimate: reading usage threw
+{"name":"Error","message":"read usage"}
+answer:
+[object Object]
+== an answer whose quota throws as it is read
+available
+storage.estimate()
+estimate: reading quota threw
+{"name":"Error","message":"read quota"}
+answer:
 [object Object]
 == the platform rejects with an error
 available
@@ -91,4 +115,10 @@ not available
 available
 storage.estimate()
 estimate: unexpected, code 9
+kept:
+{"usage":1,"quota":2}
+usage kept:
+1
+quota kept:
+2
 done

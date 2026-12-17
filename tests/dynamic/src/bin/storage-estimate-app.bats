@@ -10,8 +10,8 @@ staload WI = "wasm.bats-packages.dev/bridge/src/window.bats"
 
 (* The storage's estimate (bridge#343): the app says whether
    navigator.storage.estimate is there, asks for the estimate when it is, and
-   logs the answer as its constructor with the digits or the text it holds,
-   then done. check.mjs plays estimate in each way it can answer *)
+   logs the answer as its constructor with the digits and every text it
+   holds, then done. check.mjs plays estimate in each way it can answer *)
 
 fn exact {n:pos | n < 256} (s: string n): [l:agz] $A.arr(byte, l, n) = let
   val n = g1u2i(string1_length(s))
@@ -46,17 +46,32 @@ fn say_text (t: $R.option([k:nat] $DC.dblob(k))): void =
 
 fn taken (a: $SE.estimate_answer): void =
   case+ a of
-  | ~$SE.EstimateIs(usage, quota) => let
+  | ~$SE.EstimateIs(usage, quota, answer) => let
       val () = say("estimate: is")
       val () = say("usage:")
       val () = say_blob(usage)
       val () = say("quota:")
-    in say_blob(quota) end
+      val () = say_blob(quota)
+      val () = say("answer:")
+    in say_text(answer) end
   | ~$SE.EstimateRefused(t) => let val () = say("estimate: refused") in say_text(t) end
   | ~$SE.EstimateThrown(t) => let val () = say("estimate: thrown") in say_text(t) end
   | ~$SE.EstimateAnswerOdd(t) => let val () = say("estimate: odd") in say_text(t) end
-  | ~$SE.EstimateUnexpected(code) =>
-    if code = 9 then say("estimate: unexpected, code 9") else say("estimate: unexpected, code other")
+  | ~$SE.EstimateReadThrown(field, what, answer) => let
+      val () = (case+ field of
+        | $SE.EstimateUsage() => say("estimate: reading usage threw")
+        | $SE.EstimateQuota() => say("estimate: reading quota threw"))
+      val () = say_text(what)
+      val () = say("answer:")
+    in say_text(answer) end
+  | ~$SE.EstimateUnexpected(code, kept, usage, quota) => let
+      val () = if code = 9 then say("estimate: unexpected, code 9") else say("estimate: unexpected, code other")
+      val () = say("kept:")
+      val () = say_text(kept)
+      val () = say("usage kept:")
+      val () = say_text(usage)
+      val () = say("quota kept:")
+    in say_text(quota) end
 
 implement main0 () =
   if $SE.storage_estimate_available() then let

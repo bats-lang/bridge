@@ -7,7 +7,8 @@ staload SE = "wasm.bats-packages.dev/bridge/src/storage_estimate.bats"
 staload DC = "wasm.bats-packages.dev/bridge/src/decompress.bats"
 
 (* The storage's estimate (bridge#343): the answer matched with every
-   constructor, the usage and the quota read as the digits they are *)
+   constructor, the usage and the quota read as the digits they are, and
+   every text an answer keeps taken *)
 fn free_text (t: $R.option([k:nat] $DC.dblob(k))): void =
   case+ t of ~$R.some(b) => $DC.blob_free(b) | ~$R.none() => ()
 
@@ -25,15 +26,23 @@ end
 
 fn estimated (a: $SE.estimate_answer): void =
   case+ a of
-  | ~$SE.EstimateIs(usage, quota) => let
+  | ~$SE.EstimateIs(usage, quota, answer) => let
       val _ = first_digit(usage)
       val _ = first_digit(quota)
       val () = $DC.blob_free(usage)
-    in $DC.blob_free(quota) end
+      val () = $DC.blob_free(quota)
+    in free_text(answer) end
   | ~$SE.EstimateRefused(t) => free_text(t)
   | ~$SE.EstimateThrown(t) => free_text(t)
   | ~$SE.EstimateAnswerOdd(t) => free_text(t)
-  | ~$SE.EstimateUnexpected(_) => ()
+  | ~$SE.EstimateReadThrown(field, what, answer) => let
+      val () = (case+ field of $SE.EstimateUsage() => () | $SE.EstimateQuota() => ())
+      val () = free_text(what)
+    in free_text(answer) end
+  | ~$SE.EstimateUnexpected(_, kept, usage, quota) => let
+      val () = free_text(kept)
+      val () = free_text(usage)
+    in free_text(quota) end
 
 fn ask (): void =
   if $SE.storage_estimate_available() then
