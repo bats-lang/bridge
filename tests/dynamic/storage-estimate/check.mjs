@@ -1,33 +1,35 @@
 // Runs dist/debug/app.wasm through the bridge.js that gen wrote with
-// produce_bridge_app_storage_estimate, in jsdom, with navigator.storage as
-// each case plays it (bridge#343). The app says whether estimate is there,
-// asks for the estimate when it is, and logs the answer as its constructor
-// with the digits and every value it holds (its typeof, the form of its text
-// and the text), then done; each case ends when the app logs done. The cases:
-// an estimate past 2^31 bytes, one of nothing used, an answer given with no
-// promise and one given as a thenable, answers with no number usage or quota
-// (a string, none, a fraction, a negative, one past what JSON writes as
-// digits, not a number, an object whose toJSON or toString gives digits, a
-// BigInt, a symbol, a function, a thenable, a Proxy whose traps throw, a
-// revoked Proxy, a text over 1 MiB), an answer that is a cycle with an odd
-// usage, an answer of nothing and one of null (reading their usage throws), a
-// Proxy answer whose reads throw, a usage and a quota whose getter throws, a
-// rejection with an error and with nothing, a Proxy answer whose then throws
-// (the promise rejects), a call that throws, no estimate, no storage, and, by
-// rewriting the generated JS: a text that cannot be kept (its typeof kept),
-// one whose typeof cannot be kept either, and codes JS never gives (a step 9,
-// a form 7, a typeof 0, a text where its form says none, a fact in a slot the
-// step does not use, a negative code), the texts JS kept with each kept too.
-// A TypeError's message and stack are the engine's, so they are named instead.
+// produce_bridge_app_storage_estimate, in jsdom, with navigator as each case
+// plays it (bridge#343). The app asks whether estimate is there and, when it
+// is, asks for the estimate; it logs the answer as its constructor with the
+// digits and every value it holds (its typeof, the form of its text and the
+// text; a text over 4096 bytes as its length and first 64 bytes), then done,
+// and each case ends when the app logs done. Every call is counted where it
+// settles (the generated JS's bats_on_permission_result), and each must settle
+// exactly once. The named cases play each outcome and bridge's fixed list of
+// nasty values: numbers JSON writes as digits and ones it does not, values
+// JSON has no form for, toJSON and toString that give digits, throwing
+// getters and Proxy traps, a revoked Proxy, a cycle, thenables, lone
+// surrogates, texts at the 1 MiB cap and just over it, a lookup of
+// navigator.storage or of estimate that throws, a call that throws or gives
+// no promise, and, by rewriting the generated JS, texts that cannot be kept
+// and codes JS never gives. Then a fuzz from a fixed seed plays random
+// answers and checks each outcome against what the platform's answer
+// predicts. A TypeError's message and stack are the engine's, so they are
+// named instead.
 import { JSDOM } from 'jsdom';
 import { readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-const src = readFileSync('dist/bridge.js', 'utf-8');
+// Every settle goes through estimateSettled, which counts it
+const src = readFileSync('dist/bridge.js', 'utf-8')
+  .replaceAll('instance.exports.bats_on_permission_result(', 'globalThis.estimateSettled(instance, ');
+let settled = 0;
+globalThis.estimateSettled = (instance, id, v) => { settled++; return instance.exports.bats_on_permission_result(id, v); };
 const BOOT = "\nconst root = document.getElementById('bats-root');";
 if (src.lastIndexOf(BOOT) < 0) throw new Error('bridge.js: boot code not found');
-console.log(`bridge.js within the bound of produce_bridge_app_storage_estimate: ${Buffer.byteLength(src) <= 178674}`);
+console.log(`bridge.js within the bound of produce_bridge_app_storage_estimate: ${Buffer.byteLength(src) <= 179274}`);
 
 // The bridge.js (or base) with the first `from` after `anchor` replaced by `to`
 const rewrite = (anchor, from, to, base = src) => {
@@ -46,14 +48,18 @@ const engineWords = (line) => line.startsWith('{"name":"TypeError"')
     .replace(/"stack":"(?:[^"\\]|\\.)*"/, '"stack":"(the engine\'s stack)"') : line;
 
 let n = 0;
-async function play(title, storage, { text = src } = {}) {
-  console.log(`== ${title}`);
+let plays = 0;
+let once = 0;
+// The app's lines for one load with navigator as given; a call it asked
+// must have settled exactly once, after one more turn of the event loop
+async function run(nav, text) {
   const dom = new JSDOM(
     '<!DOCTYPE html><html><body><div id="bats-root"></div></body></html>',
     { url: 'http://localhost/', pretendToBeVisual: true });
   global.document = dom.window.document;
   global.window = dom.window;
-  Object.defineProperty(global, 'navigator', { value: storage === null ? {} : { storage }, configurable: true });
+  Object.defineProperty(global, 'navigator', { value: nav, configurable: true });
+  settled = 0;
   const lines = [];
   const consoleLog = console.log;
   let ended;
@@ -68,17 +74,27 @@ async function play(title, storage, { text = src } = {}) {
   unlinkSync(tmp);
   await loadWASM(readFileSync('dist/debug/app.wasm'), document.getElementById('bats-root'), {});
   await done;
+  await new Promise((resolve) => setImmediate(resolve));
   console.log = consoleLog;
-  for (const l of lines) console.log(engineWords(l));
+  plays++;
+  const asked = lines.includes('available') ? 1 : 0;
+  if (settled === asked) once++;
+  else console.log(`settled ${settled} times, asked ${asked}`);
+  return lines.map(engineWords);
 }
 
-const estimating = (answer) => ({ estimate: () => { console.log('storage.estimate()'); return answer(); } });
+async function play(title, nav, { text = src } = {}) {
+  console.log(`== ${title}`);
+  for (const l of await run(nav, text)) console.log(l);
+}
+
+const estimating = (answer) => ({ storage: { estimate: () => { console.log('storage.estimate()'); return answer(); } } });
 
 await play('an estimate past 2^31 bytes',
   estimating(() => Promise.resolve({ usage: 123456789012, quota: 9007199254740991 })));
 await play('nothing used, with the details Chromium adds',
   estimating(() => Promise.resolve({ usage: 0, quota: 1073741824, usageDetails: { indexedDB: 0 } })));
-await play('an answer given with no promise',
+await play('the call gives an answer with no promise',
   estimating(() => ({ usage: 5, quota: 6 })));
 await play('a usage that is a string',
   estimating(() => Promise.resolve({ usage: '12', quota: 34 })));
@@ -108,8 +124,8 @@ await play('the platform rejects with nothing',
   estimating(() => Promise.reject(undefined)));
 await play('the call throws as it is made',
   estimating(() => { throw clean(new Error('threw')); }));
-await play('the storage has no estimate', {});
-await play('there is no storage', null);
+await play('the storage has no estimate', { storage: {} });
+await play('there is no storage', {});
 await play('a usage that is an object whose toJSON gives digits',
   estimating(() => Promise.resolve({ usage: { toJSON: () => 12 }, quota: 34 })));
 await play('a usage that is an object whose toString gives digits (its JSON throws)',
@@ -129,12 +145,36 @@ const revoked = Proxy.revocable({}, {});
 revoked.revoke();
 await play('a quota that is a revoked Proxy',
   estimating(() => Promise.resolve({ usage: 12, quota: revoked.proxy })));
-await play('a usage whose text is over 1 MiB',
+await play('a usage whose text is over 1 MiB (1572866 bytes)',
   estimating(() => Promise.resolve({ usage: 'x'.repeat(1572864), quota: 34 })));
+await play('a usage whose text is 1 MiB, the cap',
+  estimating(() => Promise.resolve({ usage: 'x'.repeat(1048574), quota: 34 })));
+await play('a usage whose text is one byte over the cap',
+  estimating(() => Promise.resolve({ usage: 'x'.repeat(1048575), quota: 34 })));
+await play('a usage that is true',
+  estimating(() => Promise.resolve({ usage: true, quota: 34 })));
+await play('a usage that is a lone surrogate (JSON escapes it)',
+  estimating(() => Promise.resolve({ usage: '\uD800', quota: 34 })));
+await play('a usage whose toString gives a lone surrogate (its JSON throws; written as U+FFFD)',
+  estimating(() => Promise.resolve({ usage: { toJSON() { throw clean(new Error('no JSON')); }, toString: () => '1\uDC002' }, quota: 34 })));
+await play('a navigator.storage that throws as it is looked up',
+  { get storage() { throw clean(new Error('no storage')); } });
+await play('an estimate that throws as it is looked up',
+  { storage: { get estimate() { throw clean(new Error('no estimate')); } } });
+let looked = 0;
+await play('an estimate that is there, then throws as the call looks it up',
+  { storage: { get estimate() { if (looked++ > 0) throw clean(new Error('gone')); return () => Promise.resolve({ usage: 1, quota: 2 }); } } });
+await play('an estimate that is no function',
+  { storage: { estimate: 5 } });
+await play('a presence code JS never gives',
+  estimating(() => Promise.resolve({ usage: 1, quota: 2 })),
+  { text: rewrite('function batsJsStorageEstimateAvailable(', '? 1 : 2', '? 9 : 2') });
 await play('an answer that is a cycle, with a usage that is a string',
   estimating(() => { const answer = { usage: '12', quota: 34 }; answer.self = answer; return Promise.resolve(answer); }));
-await play('an answer given as a thenable',
+await play('the call gives a thenable, not a promise',
   estimating(() => ({ then: (r) => r({ usage: 7, quota: 8 }) })));
+await play('a promise of a thenable, which it takes on',
+  estimating(() => Promise.resolve({ then: (r) => r({ usage: 7, quota: 8 }) })));
 await play('an answer that is a Proxy whose reads throw',
   estimating(() => Promise.resolve(new Proxy({}, { get: (t, k) => { if (k === 'then') return undefined; throw clean(new Error('read ' + String(k))); } }))));
 await play('an answer that is a Proxy whose then throws',
@@ -165,4 +205,78 @@ await play('a code JS never gives: a negative code',
   estimating(() => Promise.resolve({ usage: 1, quota: 2 })),
   { text: rewrite('function estimateAnswered(', 'return 1 + answer + used + 100000 * estimateKeep(id, 2, quota);',
     'return -(1 + answer + used + 100000 * estimateKeep(id, 2, quota));') });
+
+// The fuzz: answers made from a fixed seed (mulberry32), each outcome
+// checked against what the answer predicts: the estimate only for a usage
+// and a quota that are whole numbers at least 0 and under 10^21, with their
+// digits as JSON writes them
+let seed = 343;
+const random = () => {
+  seed = (seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const pick = (list) => list[Math.floor(random() * list.length)];
+const values = [
+  () => Math.floor(random() * 2 ** 40), () => Math.floor(random() * 100), () => 0, () => -0,
+  () => -Math.floor(random() * 100) - 1, () => random() * 1000, () => NaN, () => Infinity, () => 1e21,
+  () => 2 ** 53 + 2, () => String(Math.floor(random() * 100)), () => '\uDBFF', () => random() < 0.5,
+  () => null, () => undefined, () => BigInt(Math.floor(random() * 100)), () => Symbol('s'),
+  () => function f() {}, () => [Math.floor(random() * 9)], () => ({}), () => ({ toJSON: () => 12 }),
+  () => new Proxy({}, { get() { throw clean(new Error('trap')); } }),
+  () => { const r = Proxy.revocable({}, {}); r.revoke(); return r.proxy; },
+  () => { const o = { n: 1 }; o.self = o; return o; },
+];
+const bytes = (x) => typeof x === 'number' && Number.isInteger(x) && x >= 0 && x < 1e21;
+function fuzzCase() {
+  const way = pick(['resolve', 'resolve', 'resolve', 'resolve', 'resolve', 'resolve', 'reject', 'throw', 'give', 'lookup', 'presence']);
+  if (way === 'presence') return { nav: { get storage() { throw clean(new Error('fuzz')); } }, want: ['presence: the lookup threw'] };
+  if (way === 'lookup') {
+    let reads = 0;
+    return { nav: { storage: { get estimate() { if (reads++ > 0) throw clean(new Error('fuzz')); return () => Promise.resolve({}); } } }, want: ['estimate: looking estimate up threw'] };
+  }
+  const v = pick(values)();
+  if (way === 'reject') return { nav: { storage: { estimate: () => Promise.reject(v) } }, want: ['estimate: refused'] };
+  if (way === 'throw') return { nav: { storage: { estimate: () => { throw v; } } }, want: ['estimate: thrown'] };
+  if (way === 'give') return { nav: { storage: { estimate: () => v } }, want: ['estimate: no promise'] };
+  const shape = pick(['fields', 'fields', 'fields', 'fields', 'usage throws', 'quota throws', 'no object']);
+  if (shape === 'no object') {
+    const answer = pick([undefined, null, 5, 'text', true]);
+    const want = answer === undefined || answer === null ? ['estimate: reading usage threw'] : ['estimate: odd'];
+    return { nav: { storage: { estimate: () => Promise.resolve(answer) } }, want };
+  }
+  // half the usages and quotas whole numbers, so the estimate is often the answer
+  const field = () => (random() < 0.5 ? pick(values.slice(0, 4)) : pick(values))();
+  const usage = field();
+  const quota = field();
+  const answer = { quota };
+  if (shape === 'usage throws') Object.defineProperty(answer, 'usage', { get() { throw clean(new Error('fuzz')); }, enumerable: false });
+  else answer.usage = usage;
+  if (shape === 'quota throws') Object.defineProperty(answer, 'quota', { get() { throw clean(new Error('fuzz')); }, enumerable: false });
+  let want;
+  if (shape === 'usage throws') want = ['estimate: reading usage threw'];
+  else if (shape === 'quota throws') want = ['estimate: reading quota threw'];
+  else if (bytes(usage) && bytes(quota)) want = ['estimate: is', 'usage:', JSON.stringify(usage), 'quota:', JSON.stringify(quota)];
+  else want = ['estimate: odd'];
+  return { nav: { storage: { estimate: () => Promise.resolve(answer) } }, want };
+}
+const FUZZ = 300;
+const outcomes = new Map();
+let predicted = 0;
+for (let i = 0; i < FUZZ; i++) {
+  const { nav, want } = fuzzCase();
+  const lines = await run(nav, src);
+  const said = lines.filter((l) => l !== 'available');
+  const at = said.indexOf(want[0]);
+  const ok = at >= 0 && want.every((w, k) => said[at + k] === w);
+  if (ok) predicted++;
+  else console.log(`fuzz case ${i}: wanted ${JSON.stringify(want)}, the app said ${JSON.stringify(said.slice(0, 6))}`);
+  const outcome = said.find((l) => l.startsWith('estimate: ') || l.startsWith('presence: '));
+  outcomes.set(outcome, (outcomes.get(outcome) || 0) + 1);
+}
+console.log(`== fuzz: ${FUZZ} answers from the seed 343`);
+for (const [outcome, count] of [...outcomes].sort()) console.log(`${count} ${outcome}`);
+console.log(`fuzz: the outcome the answer predicts: ${predicted} of ${FUZZ}`);
+console.log(`calls that settled exactly once (none when not asked): ${once} of ${plays}`);
 console.log('done');

@@ -23,15 +23,10 @@ answer:
 typeof: object
 as JSON:
 {"usage":0,"quota":1073741824,"usageDetails":{"indexedDB":0}}
-== an answer given with no promise
+== the call gives an answer with no promise
 available
 storage.estimate()
-estimate: is
-usage:
-5
-quota:
-6
-answer:
+estimate: no promise
 typeof: object
 as JSON:
 {"usage":5,"quota":6}
@@ -344,26 +339,140 @@ quota:
 typeof: object
 as its typeof:
 object
-== a usage whose text is over 1 MiB
+== a usage whose text is over 1 MiB (1572866 bytes)
 available
 storage.estimate()
 estimate: odd
 answer:
 typeof: object
 as JSON:
-text: long, bytes:
+text: cut at 1 MiB, length:
 1572887
 {"usage":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 usage:
 typeof: string
 as JSON:
-text: long, bytes:
+text: cut at 1 MiB, length:
 1572866
 "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 quota:
 typeof: number
 as JSON:
 34
+== a usage whose text is 1 MiB, the cap
+available
+storage.estimate()
+estimate: odd
+answer:
+typeof: object
+as JSON:
+text: cut at 1 MiB, length:
+1048597
+{"usage":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+usage:
+typeof: string
+as JSON:
+text: long, bytes:
+1048576
+"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+quota:
+typeof: number
+as JSON:
+34
+== a usage whose text is one byte over the cap
+available
+storage.estimate()
+estimate: odd
+answer:
+typeof: object
+as JSON:
+text: cut at 1 MiB, length:
+1048598
+{"usage":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+usage:
+typeof: string
+as JSON:
+text: cut at 1 MiB, length:
+1048577
+"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+quota:
+typeof: number
+as JSON:
+34
+== a usage that is true
+available
+storage.estimate()
+estimate: odd
+answer:
+typeof: object
+as JSON:
+{"usage":true,"quota":34}
+usage:
+typeof: boolean
+as JSON:
+true
+quota:
+typeof: number
+as JSON:
+34
+== a usage that is a lone surrogate (JSON escapes it)
+available
+storage.estimate()
+estimate: odd
+answer:
+typeof: object
+as JSON:
+{"usage":"\ud800","quota":34}
+usage:
+typeof: string
+as JSON:
+"\ud800"
+quota:
+typeof: number
+as JSON:
+34
+== a usage whose toString gives a lone surrogate (its JSON throws; written as U+FFFD)
+available
+storage.estimate()
+estimate: odd
+answer:
+typeof: object
+as String:
+[object Object]
+usage:
+typeof: object
+as String:
+1�2
+quota:
+typeof: number
+as JSON:
+34
+== a navigator.storage that throws as it is looked up
+presence: the lookup threw
+typeof: object
+as JSON:
+{"name":"Error","message":"no storage"}
+== an estimate that throws as it is looked up
+presence: the lookup threw
+typeof: object
+as JSON:
+{"name":"Error","message":"no estimate"}
+== an estimate that is there, then throws as the call looks it up
+available
+estimate: looking estimate up threw
+typeof: object
+as JSON:
+{"name":"Error","message":"gone"}
+== an estimate that is no function
+available
+estimate: thrown
+typeof: object
+as JSON:
+{"name":"TypeError","stack":"(the engine's stack)","message":"(the engine's own words)"}
+== a presence code JS never gives
+presence: unexpected, code:
+9
+text: none
 == an answer that is a cycle, with a usage that is a string
 available
 storage.estimate()
@@ -380,7 +489,14 @@ quota:
 typeof: number
 as JSON:
 34
-== an answer given as a thenable
+== the call gives a thenable, not a promise
+available
+storage.estimate()
+estimate: no promise
+typeof: object
+as JSON:
+{}
+== a promise of a thenable, which it takes on
 available
 storage.estimate()
 estimate: is
@@ -505,4 +621,16 @@ usage kept:
 1
 quota kept:
 2
+== fuzz: 300 answers from the seed 343
+38 estimate: is
+32 estimate: looking estimate up threw
+31 estimate: no promise
+63 estimate: odd
+25 estimate: reading quota threw
+31 estimate: reading usage threw
+23 estimate: refused
+25 estimate: thrown
+32 presence: the lookup threw
+fuzz: the outcome the answer predicts: 300 of 300
+calls that settled exactly once (none when not asked): 351 of 351
 done

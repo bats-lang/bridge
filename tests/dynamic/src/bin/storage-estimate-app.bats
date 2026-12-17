@@ -66,8 +66,29 @@ in
   else let val () = say("text: empty") in $DC.blob_free(blob) end
 end
 
-fn say_text (t: $R.option([k:nat] $DC.dblob(k))): void =
-  case+ t of ~$R.none() => say("text: none") | ~$R.some(text) => say_blob(text)
+(* The first 64 bytes of a text cut at 1 MiB, and its length; the bytes freed *)
+fn say_cut {l:agz} (n: int, bytes: $A.arr(byte, l, 1048576)): void = let
+  val () = say("text: cut at 1 MiB, length:")
+  val () = say_count(n)
+  val @(fz, b) = $A.freeze<byte>(bytes)
+  val @(left, right) = $A.borrow_split<byte>(fz, b, 64)
+  val () = $WI.log($WI.Info(), left, 64)
+  val () = $A.drop<byte>(fz, $A.borrow_join<byte>(fz, left, right))
+in $A.free<byte>($A.thaw<byte>(fz)) end
+
+fn say_raw (t: $R.option($SE.estimate_raw)): void =
+  case+ t of
+  | ~$R.none() => say("text: none")
+  | ~$R.some(raw) => (case+ raw of
+    | ~$SE.RawWhole(blob) => say_blob(blob)
+    | ~$SE.RawCut(n, bytes) => say_cut(n, bytes))
+
+fn say_form (form: $SE.estimate_form): void =
+  case+ form of
+  | $SE.FormJson() => say("as JSON:")
+  | $SE.FormString() => say("as String:")
+  | $SE.FormType() => say("as its typeof:")
+  | $SE.FormTypeKept() => say("text not kept, its typeof:")
 
 (* A value JS wrote down: its typeof, then the form of its text and the text *)
 fn say_value (v: $SE.estimate_value): void = let
@@ -84,11 +105,9 @@ fn say_value (v: $SE.estimate_value): void = let
     | $SE.TypeOther() => say("typeof: another"))
 in
   case+ text of
-  | ~$SE.TextJson(blob) => let val () = say("as JSON:") in say_blob(blob) end
-  | ~$SE.TextString(blob) => let val () = say("as String:") in say_blob(blob) end
-  | ~$SE.TextType(blob) => let val () = say("as its typeof:") in say_blob(blob) end
+  | ~$SE.TextWhole(form, blob) => let val () = say_form(form) in say_blob(blob) end
+  | ~$SE.TextCut(form, n, bytes) => let val () = say_form(form) in say_cut(n, bytes) end
   | ~$SE.TextUndefined() => say("undefined, no text")
-  | ~$SE.TextTypeKept(blob) => let val () = say("text not kept, its typeof:") in say_blob(blob) end
   | ~$SE.TextNotKept() => say("nothing kept")
 end
 
@@ -103,7 +122,9 @@ fn taken (a: $SE.estimate_answer): void =
       val () = say("answer:")
     in say_value(answer) end
   | ~$SE.EstimateRefused(v) => let val () = say("estimate: refused") in say_value(v) end
+  | ~$SE.EstimateLookupThrown(v) => let val () = say("estimate: looking estimate up threw") in say_value(v) end
   | ~$SE.EstimateThrown(v) => let val () = say("estimate: thrown") in say_value(v) end
+  | ~$SE.EstimateNoPromise(v) => let val () = say("estimate: no promise") in say_value(v) end
   | ~$SE.EstimateAnswerOdd(answer, usage, quota) => let
       val () = say("estimate: odd")
       val () = say("answer:")
@@ -128,16 +149,27 @@ fn taken (a: $SE.estimate_answer): void =
       val () = say("estimate: unexpected, code:")
       val () = (if code >= 0 then say_count(code) else say("negative"))
       val () = say("kept:")
-      val () = say_text(kept)
+      val () = say_raw(kept)
       val () = say("usage kept:")
-      val () = say_text(usage)
+      val () = say_raw(usage)
       val () = say("quota kept:")
-    in say_text(quota) end
+    in say_raw(quota) end
+
+fn ask (): void =
+  $P.finish<$SE.estimate_answer>($SE.storage_estimate_answer(), llam (a) => let
+    val () = taken(a)
+  in say("done") end)
 
 implement main0 () =
-  if $SE.storage_estimate_available() then let
-      val () = say("available")
-    in $P.finish<$SE.estimate_answer>($SE.storage_estimate_answer(), llam (a) => let
-        val () = taken(a)
-      in say("done") end) end
-  else let val () = say("not available") in say("done") end
+  case+ $SE.storage_estimate_available() of
+  | ~$SE.EstimateAvailable() => let val () = say("available") in ask() end
+  | ~$SE.EstimateNotAvailable() => let val () = say("not available") in say("done") end
+  | ~$SE.EstimatePresenceThrown(v) => let
+      val () = say("presence: the lookup threw")
+      val () = say_value(v)
+    in say("done") end
+  | ~$SE.EstimatePresenceUnexpected(code, text) => let
+      val () = say("presence: unexpected, code:")
+      val () = (if code >= 0 then say_count(code) else say("negative"))
+      val () = say_raw(text)
+    in say("done") end
