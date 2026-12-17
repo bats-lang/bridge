@@ -769,6 +769,10 @@ quota:
 typeof: another
 as String:
 () => 2
+== a presence code JS never gives: a step 4 with the fact of what threw
+presence: unexpected, code:
+124
+{"name":"Error","message":"no storage"}
 == a presence code JS never gives, with the text of what threw kept
 presence: unexpected, code:
 423
@@ -784,5 +788,5 @@ presence: unexpected, code:
 25 estimate: thrown
 32 presence: the lookup threw
 fuzz: the outcome the answer predicts: 300 of 300
-calls that settled exactly once (none when not asked): 365 of 365
+calls that settled exactly once (none when not asked): 366 of 366
 done

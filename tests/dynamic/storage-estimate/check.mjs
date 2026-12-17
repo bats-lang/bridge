@@ -250,6 +250,10 @@ await play('an estimate that is no function, with a call of its own (not called)
 await play('a typeof of no name here (a quota that is a function, its name dropped from the list)',
   estimating(() => Promise.resolve({ usage: 1, quota: () => 2 })),
   { text: rewrite('const estimateTypes = [', "'function']", "'other']") });
+await play('a presence code JS never gives: a step 4 with the fact of what threw',
+  { get storage() { throw clean(new Error('no storage')); } },
+  { text: rewrite('function batsJsStorageEstimateAvailable(', 'return 3 + 10 * estimateKeep(-1, 0, e);',
+    'return 4 + 10 * estimateKeep(-1, 0, e);') });
 await play('a presence code JS never gives, with the text of what threw kept',
   { get storage() { throw clean(new Error('no storage')); } },
   { text: rewrite('function batsJsStorageEstimateAvailable(', 'return 3 + 10 * estimateKeep(-1, 0, e);',
