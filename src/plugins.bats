@@ -56,16 +56,34 @@
      bats-lang/capacitor-plugins' package-info *)
   | PluginPackageInfo(1)
 
-#pub stadef PLUGIN_COUNT = 9
+#pub stadef PLUGIN_COUNT = 8
 
 (* Whether the table's i-th plugin comes from a git repository (1) or
    not (0), and how many of the table's plugins from the i-th on do:
    plugin_at's index, kept with the table *)
-#pub stadef GIT_AT(i:int) = ifint(i == 7, 1, ifint(i == 8, 1, 0))
-#pub stadef GIT_FROM(i:int) = ifint(i <= 7, 2, ifint(i <= 8, 1, 0))
+#pub stadef GIT_AT(i:int) = ifint(i == 7, 1, 0)
+#pub stadef GIT_FROM(i:int) = ifint(i <= 7, 1, 0)
 
 (* The i-th plugin of the table, for walking it *)
 #pub fn plugin_at {i:nat | i < PLUGIN_COUNT} (i: int i): plugin(GIT_AT(i))
+
+(* The table with PackageInfo, its ninth: the three above keep their
+   published values, the table before it (keyword: plugin-overlap,
+   bridge#344) *)
+stadef PLUGIN_COUNT_PACKAGE_INFO = 9
+stadef GIT_AT_PACKAGE_INFO(i:int) = ifint(i == 8, 1, GIT_AT(i))
+stadef GIT_FROM_PACKAGE_INFO(i:int) = ifint(i <= 8, 1, 0) + GIT_FROM(i)
+
+fn plugin_at_package_info {i:nat | i < PLUGIN_COUNT_PACKAGE_INFO} (i: int i): plugin(GIT_AT_PACKAGE_INFO(i)) =
+  if i = 0 then PluginSystemBars
+  else if i = 1 then PluginScreenOrientation
+  else if i = 2 then PluginScreenBrightness
+  else if i = 3 then PluginShare
+  else if i = 4 then PluginFilesystem
+  else if i = 5 then PluginBrowser
+  else if i = 6 then PluginApp
+  else if i = 7 then PluginGoogleAuthorize
+  else PluginPackageInfo
 
 (* The name the JS reaches it by, Capacitor.Plugins[name] *)
 #pub fn plugin_name {g:int} (p: plugin(g)): [s:pos | s <= 24] string s
@@ -112,16 +130,7 @@ implement plugin_origin (p) =
 
 #pub fn plugin_source {g:int} (p: plugin(g)): plugin_source(g)
 
-implement plugin_at (i) =
-  if i = 0 then PluginSystemBars
-  else if i = 1 then PluginScreenOrientation
-  else if i = 2 then PluginScreenBrightness
-  else if i = 3 then PluginShare
-  else if i = 4 then PluginFilesystem
-  else if i = 5 then PluginBrowser
-  else if i = 6 then PluginApp
-  else if i = 7 then PluginGoogleAuthorize
-  else PluginPackageInfo
+implement plugin_at (i) = plugin_at_package_info(i)
 
 (* A plugin's name and its package, one table so a plugin is added once (keyword: plugin-names) *)
 fn _plugin_texts {g:int} (p: plugin(g)): @([s:pos | s <= 24] string s, [s:pos | s <= 40] string s) =
@@ -224,14 +233,14 @@ in $B.bput(b, "\"") end
 
 (* The longest the lines of the table's plugins from the i-th to the one
    before the stop-th can be (keyword: plugin-overlap) *)
-stadef LINES_FROM(i:int, stop:int) = LINE_MOST * (stop - i) + GIT_LONGER * (GIT_FROM(i) - GIT_FROM(stop))
+stadef LINES_FROM(i:int, stop:int) = LINE_MOST * (stop - i) + GIT_LONGER * (GIT_FROM_PACKAGE_INFO(i) - GIT_FROM_PACKAGE_INFO(stop))
 
-fun put_dependencies_from {i,stop:nat | i <= stop; 8 <= stop; stop <= PLUGIN_COUNT}{n:nat | n + LINES_FROM(i, stop) <= $B.BUILDER_CAP} .<stop - i>.
+fun put_dependencies_from {i,stop:nat | i <= stop; 8 <= stop; stop <= PLUGIN_COUNT_PACKAGE_INFO}{n:nat | n + LINES_FROM(i, stop) <= $B.BUILDER_CAP} .<stop - i>.
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + LINES_FROM(i, stop)] $B.builder(m),
    i: int i, stop: int stop, indent: [s:nat | s <= 4] string s, sep: bool): void =
   if i >= stop then ()
   else let
-    val p = plugin_at(i)
+    val p = plugin_at_package_info(i)
   in
     case+ plugin_origin(p) of
     | CapacitorCore() => put_dependencies_from(b, i + 1, stop, indent, sep)
