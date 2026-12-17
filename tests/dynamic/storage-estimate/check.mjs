@@ -217,6 +217,34 @@ await play('a code JS never gives: a usage of typeof undefined with a form other
 await play('a code JS never gives: a usage read that threw (step 6) with a fact in the quota slot',
   estimating(() => Promise.resolve({ get usage() { throw clean(new Error('no usage')); }, quota: 2 })),
   { text: rewrite('function estimateAnswered(', 'return 6 +', 'return 1200006 +') });
+await play('a code JS never gives: a rejection (step 2) with a digit in the quota slot',
+  estimating(() => Promise.reject(clean(new Error('denied')))),
+  { text: rewrite('function batsJsStorageEstimate(', 'e => 2 + 10', 'e => 2 + 1100000 + 10') });
+await play('a code JS never gives: a rejection whose fact has a form past 6',
+  estimating(() => Promise.reject(clean(new Error('denied')))),
+  { text: rewrite('function batsJsStorageEstimate(', 'e => 2 + 10', 'e => 2 + 700 + 10') });
+await play('a code JS never gives: a step 0, from a rejection',
+  estimating(() => Promise.reject(clean(new Error('denied')))),
+  { text: rewrite('function batsJsStorageEstimate(', 'e => 2 + 10', 'e => 0 + 10') });
+await play('a code JS never gives: a step 8, from a rejection',
+  estimating(() => Promise.reject(clean(new Error('denied')))),
+  { text: rewrite('function batsJsStorageEstimate(', 'e => 2 + 10', 'e => 8 + 10') });
+await play('a code JS never gives: a usage read that threw (step 6) with an answer fact of a form past 6',
+  estimating(() => Promise.resolve({ get usage() { throw clean(new Error('no usage')); }, quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 6 +', 'return 6 + 700 +') });
+await play('a code JS never gives: a usage read that threw (step 6) with a usage fact of a form past 6',
+  estimating(() => Promise.resolve({ get usage() { throw clean(new Error('no usage')); }, quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 6 +', 'return 6 + 70000 +') });
+await play('an estimate that answers only when called on navigator.storage (as a WebIDL method does)',
+  (() => {
+    const storage = {
+      estimate() {
+        console.log('storage.estimate(), on the storage: ' + (this === storage));
+        return this === storage ? Promise.resolve({ usage: 1, quota: 2 }) : Promise.reject(clean(new TypeError('Illegal invocation')));
+      },
+    };
+    return { storage };
+  })());
 await play('an estimate that is no function, with a call of its own (not called)',
   { storage: { estimate: { call: () => { console.log('the call of the object'); return Promise.resolve({ usage: 1, quota: 2 }); } } } });
 await play('a typeof of no name here (a quota that is a function, its name dropped from the list)',

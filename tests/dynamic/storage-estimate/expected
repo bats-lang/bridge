@@ -669,6 +669,84 @@ usage kept:
 {"name":"Error","message":"no usage"}
 quota kept:
 text: none
+== a code JS never gives: a rejection (step 2) with a digit in the quota slot
+available
+storage.estimate()
+estimate: unexpected, code:
+1100122
+kept:
+{"name":"Error","message":"denied"}
+usage kept:
+text: none
+quota kept:
+text: none
+== a code JS never gives: a rejection whose fact has a form past 6
+available
+storage.estimate()
+estimate: unexpected, code:
+822
+kept:
+{"name":"Error","message":"denied"}
+usage kept:
+text: none
+quota kept:
+text: none
+== a code JS never gives: a step 0, from a rejection
+available
+storage.estimate()
+estimate: unexpected, code:
+120
+kept:
+{"name":"Error","message":"denied"}
+usage kept:
+text: none
+quota kept:
+text: none
+== a code JS never gives: a step 8, from a rejection
+available
+storage.estimate()
+estimate: unexpected, code:
+128
+kept:
+{"name":"Error","message":"denied"}
+usage kept:
+text: none
+quota kept:
+text: none
+== a code JS never gives: a usage read that threw (step 6) with an answer fact of a form past 6
+available
+storage.estimate()
+estimate: unexpected, code:
+12926
+kept:
+[object Object]
+usage kept:
+{"name":"Error","message":"no usage"}
+quota kept:
+text: none
+== a code JS never gives: a usage read that threw (step 6) with a usage fact of a form past 6
+available
+storage.estimate()
+estimate: unexpected, code:
+82226
+kept:
+[object Object]
+usage kept:
+{"name":"Error","message":"no usage"}
+quota kept:
+text: none
+== an estimate that answers only when called on navigator.storage (as a WebIDL method does)
+available
+storage.estimate(), on the storage: true
+estimate: is
+usage:
+1
+quota:
+2
+answer:
+typeof: object
+as JSON:
+{"usage":1,"quota":2}
 == an estimate that is no function, with a call of its own (not called)
 available
 estimate: thrown
@@ -706,5 +784,5 @@ presence: unexpected, code:
 25 estimate: thrown
 32 presence: the lookup threw
 fuzz: the outcome the answer predicts: 300 of 300
-calls that settled exactly once (none when not asked): 358 of 358
+calls that settled exactly once (none when not asked): 365 of 365
 done
