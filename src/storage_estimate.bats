@@ -145,14 +145,10 @@ in
   else blob_claim($UNSAFE begin $UNSAFE.cast{blob_handle}(handle) end)
 end
 
-fn _first {n:nat} (n: int n): [count:nat | count <= n; count <= 1048576] int count =
-  if n >= 1048576 then 1048576 else n
-
 (* A text over 1 MiB: its first 1 MiB, the blob freed *)
 fn _cut {n:nat | n > 1048576} (blob: dblob(n)): [l:agz] $A.arr(byte, l, 1048576) = let
-  val n = blob_len(blob)
   val bytes = $A.alloc<byte>(1048576)
-  val () = blob_read(blob, 0, bytes, _first(n))
+  val () = blob_read(blob, 0, bytes, 1048576)
   val () = blob_free(blob)
 in bytes end
 
@@ -196,10 +192,10 @@ end
 
 implement estimate_value_free(value) = _raw_free(_kept(value))
 
-(* JS's number of a typeof (1 to 8; 9 one of no name here) *)
+(* JS's number of a typeof other than undefined (2 to 8; 9 one of no name
+   here); undefined is the shape of its own below *)
 fn _type (kind: int): estimate_type =
-  if kind = 1 then TypeUndefined()
-  else if kind = 2 then TypeObject()
+  if kind = 2 then TypeObject()
   else if kind = 3 then TypeBoolean()
   else if kind = 4 then TypeNumber()
   else if kind = 5 then TypeBigint()
@@ -208,36 +204,49 @@ fn _type (kind: int): estimate_type =
   else if kind = 8 then TypeFunction()
   else TypeOther()
 
-(* A value from its two digits in the code (the form of its text, 1 to 6, and
-   its typeof, 1 to 9) and the text JS kept: a form with a text (1 JSON, 2
-   String, 3 typeof, 5 typeof kept) comes with one, a form without (4
-   undefined, 6 nothing kept) with none. Form 4 comes exactly with typeof 1
-   (googleSay's form for undefined). Typeof undefined with another form is an
-   [[IsHTMLDDA]] value such as document.all, which only a replaced estimate
-   can give: it is kept as unexpected, with its text, as is anything else JS
-   never gives *)
-fn _value (fact: int, text: $R.option([n:nat] dblob(n)))
-  : $R.result(estimate_value, $R.option(estimate_raw)) = let
+(* What a value's two digits in the code say (the form of its text and the
+   number of its typeof), matched positively: a text in form 1 JSON, 2
+   String, 3 typeof or 5 typeof kept with a typeof 2 to 9; undefined (41,
+   googleSay's form 4, which comes exactly with typeof 1); nothing kept (form
+   6) with a typeof 2 to 9; anything else is what JS never gives. The typeof
+   undefined with another form is an [[IsHTMLDDA]] value such as
+   document.all, which only a replaced estimate can give: it is one of those *)
+datavtype fact_shape =
+  | ShapeText of (estimate_form, estimate_type)
+  | ShapeUndefined
+  | ShapeNotKept of estimate_type
+  | ShapeUnknown
+
+fn _shape (fact: int): fact_shape = let
   val form = fact / 10
   val kind = fact - form * 10
 in
-  if form < 1 then $R.err(_raw_of(text))
-  else if form > 6 then $R.err(_raw_of(text))
-  else if kind < 1 then $R.err(_raw_of(text))
-  else if form = 4 && kind <> 1 then $R.err(_raw_of(text))
-  else if kind = 1 && form <> 4 then $R.err(_raw_of(text))
-  else case+ text of
-    | ~$R.some(blob) =>
-      if form = 1 then $R.ok(EstimateValue(_type(kind), _text_of(FormJson(), blob)))
-      else if form = 2 then $R.ok(EstimateValue(_type(kind), _text_of(FormString(), blob)))
-      else if form = 3 then $R.ok(EstimateValue(_type(kind), _text_of(FormType(), blob)))
-      else if form = 5 then $R.ok(EstimateValue(_type(kind), _text_of(FormTypeKept(), blob)))
-      else $R.err(_raw_of($R.some(blob)))
-    | ~$R.none() =>
-      if form = 4 then $R.ok(EstimateValue(_type(kind), TextUndefined()))
-      else if form = 6 then $R.ok(EstimateValue(_type(kind), TextNotKept()))
-      else $R.err($R.none())
+  if fact = 41 then ShapeUndefined()
+  else if kind < 2 then ShapeUnknown()
+  else if form = 1 then ShapeText(FormJson(), _type(kind))
+  else if form = 2 then ShapeText(FormString(), _type(kind))
+  else if form = 3 then ShapeText(FormType(), _type(kind))
+  else if form = 5 then ShapeText(FormTypeKept(), _type(kind))
+  else if form = 6 then ShapeNotKept(_type(kind))
+  else ShapeUnknown()
 end
+
+(* A value from its two digits and the text JS kept: a shape with a text
+   comes with one, a shape without with none; anything else is kept as it
+   came, unexpected *)
+fn _value (fact: int, text: $R.option([n:nat] dblob(n)))
+  : $R.result(estimate_value, $R.option(estimate_raw)) =
+  case+ _shape(fact) of
+  | ~ShapeText(form, kind) => (case+ text of
+    | ~$R.some(blob) => $R.ok(EstimateValue(kind, _text_of(form, blob)))
+    | ~$R.none() => $R.err($R.none()))
+  | ~ShapeUndefined() => (case+ text of
+    | ~$R.none() => $R.ok(EstimateValue(TypeUndefined(), TextUndefined()))
+    | ~$R.some(blob) => $R.err(_raw_of($R.some(blob))))
+  | ~ShapeNotKept(kind) => (case+ text of
+    | ~$R.none() => $R.ok(EstimateValue(kind, TextNotKept()))
+    | ~$R.some(blob) => $R.err(_raw_of($R.some(blob))))
+  | ~ShapeUnknown() => $R.err(_raw_of(text))
 
 (* A slot as JS kept it: its text, decoded or not *)
 fn _raw (slot: $R.result(estimate_value, $R.option(estimate_raw))): $R.option(estimate_raw) =
@@ -349,21 +358,33 @@ fn _one (code: Int, step: int, resolver_id: int, first: int): estimate_answer =
    lookup of estimate threw, 4 the call threw, 5 the call gave no promise, 6
    reading the usage threw, 7 reading the quota threw), then two digits for
    each slot JS wrote (the form of its text and the number of its typeof), 0
-   for one it did not; any other code is one JS never gives, with whatever JS
-   kept *)
-fn _answer (code: Int, resolver_id: int): estimate_answer =
-  if code <= 0 then _unexpected(code, resolver_id)
-  else if code >= 10000000 then _unexpected(code, resolver_id)
-  else let
-    val step = code - (code / 10) * 10
-    val first = code / 10 - (code / 1000) * 100
-    val second = code / 1000 - (code / 100000) * 100
-    val third = code / 100000
-  in
-    if step = 1 then _three(code, step, resolver_id, first, second, third)
-    else if step = 7 then _three(code, step, resolver_id, first, second, third)
-    else if step = 6 then (if third <> 0 then _unexpected(code, resolver_id)
-      else let
+   for one it did not. Matched positively: a step with the slots it writes
+   and no other; any other code is one JS never gives, with whatever JS kept
+   (a code that is not positive has a last digit of 0 or less, and one of
+   eight digits or more a slot 2 past form 6, so both are of those) *)
+datatype step_shape = StepThree | StepUsage | StepOne | StepUnknown
+
+fn _step_shape (step: int, second: int, third: int): step_shape =
+  if step = 1 then StepThree()
+  else if step = 7 then StepThree()
+  else if step = 6 && third = 0 then StepUsage()
+  else if second <> 0 then StepUnknown()
+  else if third <> 0 then StepUnknown()
+  else if step = 2 then StepOne()
+  else if step = 3 then StepOne()
+  else if step = 4 then StepOne()
+  else if step = 5 then StepOne()
+  else StepUnknown()
+
+fn _answer (code: Int, resolver_id: int): estimate_answer = let
+  val step = code - (code / 10) * 10
+  val first = code / 10 - (code / 1000) * 100
+  val second = code / 1000 - (code / 100000) * 100
+  val third = code / 100000
+in
+  case+ _step_shape(step, second, third) of
+  | StepThree() => _three(code, step, resolver_id, first, second, third)
+  | StepUsage() => let
         val slot0 = _value(first, _text(resolver_id, 0))
         val slot1 = _value(second, _text(resolver_id, 1))
       in
@@ -372,13 +393,10 @@ fn _answer (code: Int, resolver_id: int): estimate_answer =
           | ~$R.ok(v1) => EstimateUsageThrown(v0, v1)
           | ~$R.err(t1) => EstimateUnexpected(code, _kept(v0), t1, _raw_of(_text(resolver_id, 2))))
         | ~$R.err(t0) => EstimateUnexpected(code, t0, _raw(slot1), _raw_of(_text(resolver_id, 2)))
-      end)
-    else if step < 2 then _unexpected(code, resolver_id)
-    else if step > 5 then _unexpected(code, resolver_id)
-    else if second <> 0 then _unexpected(code, resolver_id)
-    else if third <> 0 then _unexpected(code, resolver_id)
-    else _one(code, step, resolver_id, first)
-  end
+      end
+  | StepOne() => _one(code, step, resolver_id, first)
+  | StepUnknown() => _unexpected(code, resolver_id)
+end
 
 (* An answer nobody took: its digits and texts freed *)
 implement $P.dispose<estimate_answer>(answer) =
@@ -415,12 +433,10 @@ implement storage_estimate_available() = let
 in
   if code = 1 then EstimateAvailable()
   else if code = 2 then EstimateNotAvailable()
-  else if code <= 0 then EstimatePresenceUnexpected(code, _raw_of(_text(~1, 0)))
-  else if code >= 1000 then EstimatePresenceUnexpected(code, _raw_of(_text(~1, 0)))
-  else if code - (code / 10) * 10 <> 3 then EstimatePresenceUnexpected(code, _raw_of(_text(~1, 0)))
-  else case+ _value(code / 10, _text(~1, 0)) of
+  else if code - (code / 10) * 10 = 3 then (case+ _value(code / 10, _text(~1, 0)) of
     | ~$R.ok(what) => EstimatePresenceThrown(what)
-    | ~$R.err(text) => EstimatePresenceUnexpected(code, text)
+    | ~$R.err(text) => EstimatePresenceUnexpected(code, text))
+  else EstimatePresenceUnexpected(code, _raw_of(_text(~1, 0)))
 end
 
 implement storage_estimate_answer() = let
