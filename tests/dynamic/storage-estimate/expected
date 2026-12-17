@@ -1,0 +1,94 @@
+bridge.js within the bound of produce_bridge_app_storage_estimate: true
+== an estimate past 2^31 bytes
+available
+storage.estimate()
+estimate: is
+usage:
+123456789012
+quota:
+9007199254740991
+== nothing used, with the details Chromium adds
+available
+storage.estimate()
+estimate: is
+usage:
+0
+quota:
+1073741824
+== an answer given with no promise
+available
+storage.estimate()
+estimate: is
+usage:
+5
+quota:
+6
+== a usage that is a string
+available
+storage.estimate()
+estimate: odd
+{"usage":"12","quota":34}
+== no usage
+available
+storage.estimate()
+estimate: odd
+{"quota":34}
+== no quota
+available
+storage.estimate()
+estimate: odd
+{"usage":12}
+== a usage that is a fraction
+available
+storage.estimate()
+estimate: odd
+{"usage":1.5,"quota":34}
+== a quota that is negative
+available
+storage.estimate()
+estimate: odd
+{"usage":12,"quota":-1}
+== a quota JSON writes with an exponent
+available
+storage.estimate()
+estimate: odd
+{"usage":12,"quota":1e+21}
+== a quota that is not a number at all
+available
+storage.estimate()
+estimate: odd
+{"usage":12,"quota":null}
+== an answer of nothing
+available
+storage.estimate()
+estimate: odd
+text: none
+== an answer whose usage throws as it is read
+available
+storage.estimate()
+estimate: odd
+[object Object]
+== the platform rejects with an error
+available
+storage.estimate()
+estimate: refused
+{"name":"Error","message":"denied","code":"SecurityError"}
+== the platform rejects with nothing
+available
+storage.estimate()
+estimate: refused
+text: none
+== the call throws as it is made
+available
+storage.estimate()
+estimate: thrown
+{"name":"Error","message":"threw"}
+== the storage has no estimate
+not available
+== there is no storage
+not available
+== a code JS never gives
+available
+storage.estimate()
+estimate: unexpected, code 9
+done
