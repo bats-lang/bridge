@@ -211,8 +211,9 @@ fn _type (kind: int): estimate_type =
 (* A value from its two digits in the code (the form of its text, 1 to 6, and
    its typeof, 1 to 9) and the text JS kept: a form with a text (1 JSON, 2
    String, 3 typeof, 5 typeof kept) comes with one, a form without (4
-   undefined, 6 nothing kept) with none; anything else is what JS never
-   gives, kept as it came *)
+   undefined, 6 nothing kept) with none; form 4 comes exactly with typeof 1
+   (googleSay's form for undefined); anything else is what JS never gives,
+   kept as it came *)
 fn _value (fact: int, text: $R.option([n:nat] dblob(n)))
   : $R.result(estimate_value, $R.option(estimate_raw)) = let
   val form = fact / 10
@@ -221,6 +222,8 @@ in
   if form < 1 then $R.err(_raw_of(text))
   else if form > 6 then $R.err(_raw_of(text))
   else if kind < 1 then $R.err(_raw_of(text))
+  else if form = 4 && kind <> 1 then $R.err(_raw_of(text))
+  else if kind = 1 && form <> 4 then $R.err(_raw_of(text))
   else case+ text of
     | ~$R.some(blob) =>
       if form = 1 then $R.ok(EstimateValue(_type(kind), _text_of(FormJson(), blob)))

@@ -3434,7 +3434,7 @@ fn emit_js_storage_estimate {n:nat | n + 3000 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"  function batsJsStorageEstimate(id) {\n")
   val () = $B.bput(b,"    let s, f, p, promised = false;\n")
   val () = $B.bput(b,"    try { s = navigator.storage; f = s.estimate; } catch (e) { return settle(id, 3 + 10 * estimateKeep(id, 0, e)); }\n")
-  val () = $B.bput(b,"    try { p = f.call(s); } catch (e) { return settle(id, 4 + 10 * estimateKeep(id, 0, e)); }\n")
+  val () = $B.bput(b,"    try { p = Reflect.apply(f, s, []); } catch (e) { return settle(id, 4 + 10 * estimateKeep(id, 0, e)); }\n")
   val () = $B.bput(b,"    try { promised = p instanceof Promise; } catch (e) {}\n")
   val () = $B.bput(b,"    if (!promised) return settle(id, 5 + 10 * estimateKeep(id, 0, p));\n")
   val () = $B.bput(b,"    Promise.resolve().then(() => p).then(v => estimateAnswered(id, v), e => 2 + 10 * estimateKeep(id, 0, e))\n")
