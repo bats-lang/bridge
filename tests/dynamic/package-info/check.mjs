@@ -26,11 +26,20 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 
-// Every settle goes through packageSettled, which counts it
+// Every call the app asks goes through packageAsked and every settle through
+// packageSettled, which counts it for the newest call of its number (a number
+// is used again once its call settled)
 const src = readFileSync('dist/bridge.js', 'utf-8')
-  .replaceAll('instance.exports.bats_on_permission_result(', 'globalThis.packageSettled(instance, ');
-let settled = 0;
-globalThis.packageSettled = (instance, id, v) => { settled++; return instance.exports.bats_on_permission_result(id, v); };
+  .replaceAll('instance.exports.bats_on_permission_result(', 'globalThis.packageSettled(instance, ')
+  .replace('bats_js_package_info: batsJsPackageInfo,',
+    'bats_js_package_info: (id, method) => { globalThis.packageAsked(id); return batsJsPackageInfo(id, method); },');
+let calls = [];
+globalThis.packageAsked = (id) => { calls.push({ id, settles: 0 }); };
+globalThis.packageSettled = (instance, id, v) => {
+  const call = calls.findLast((c) => c.id === id);
+  if (call) call.settles++; else calls.push({ id, settles: 1, unasked: true });
+  return instance.exports.bats_on_permission_result(id, v);
+};
 const BOOT = "\nconst root = document.getElementById('bats-root');";
 if (src.lastIndexOf(BOOT) < 0) throw new Error('bridge.js: boot code not found');
 console.log(`bridge.js within the bound of produce_bridge_app_package_info: ${Buffer.byteLength(src) <= 181787}`);
@@ -65,7 +74,7 @@ async function run(capacitor, text) {
   global.window = dom.window;
   if (capacitor === undefined) delete globalThis.Capacitor;
   else Object.defineProperty(globalThis, 'Capacitor', { value: capacitor, configurable: true, writable: true });
-  settled = 0;
+  calls = [];
   const lines = [];
   const consoleLog = console.log;
   let ended;
@@ -83,8 +92,8 @@ async function run(capacitor, text) {
   await new Promise((resolve) => setImmediate(resolve));
   console.log = consoleLog;
   plays++;
-  if (settled === 2) once++;
-  else console.log(`settled ${settled} times, asked 2`);
+  if (calls.length === 2 && calls.every((c) => c.settles === 1 && !c.unasked)) once++;
+  else console.log(`settles of each call: ${calls.map((c) => (c.unasked ? 'unasked ' : '') + c.settles).join(', ') || 'none'}, asked two calls once each`);
   return lines.map(engineWords);
 }
 
@@ -402,7 +411,7 @@ for (let i = 0; i < FUZZ; i++) {
 console.log(`== fuzz: ${FUZZ} answers from the seed 344`);
 for (const [outcome, count] of [...outcomes].sort()) console.log(`${count} ${outcome}`);
 console.log(`fuzz: the outcome the answer predicts: ${predicted} of ${FUZZ}`);
-console.log(`calls that settled exactly once (two each play): ${once} of ${plays}`);
+console.log(`plays whose two calls each settled exactly once: ${once} of ${plays}`);
 
 // The plugins' package.json lines: the old form without PackageInfo, the new one with it
 console.log('== produce_plugin_dependencies (the old form, the table without PackageInfo)');

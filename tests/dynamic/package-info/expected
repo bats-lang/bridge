@@ -3319,7 +3319,7 @@ as JSON:
 6 webview: unexpected, field: webViewPackage, flaw: missing
 16 webview: unexpected, field: webViewPackage, flaw: neither an object nor null
 fuzz: the outcome the answer predicts: 200 of 200
-calls that settled exactly once (two each play): 347 of 347
+plays whose two calls each settled exactly once: 347 of 347
 == produce_plugin_dependencies (the old form, the table without PackageInfo)
     "@capacitor/screen-orientation": "8.0.2",
     "@capacitor-community/screen-brightness": "8.0.0",
