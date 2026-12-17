@@ -88,6 +88,13 @@ staload "./book_js.bats"
 #pub fun emit_js_all_outside_keys {n:nat | n + 174081 <= $B.BUILDER_CAP}
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 174081] $B.builder(m)): void
 
+(* The bridge with the storage's estimate (storage_estimate.bats, bridge#343;
+   keyword: storage-estimate): the outside keys form's JS plus the section and
+   its three imports, so the bound is larger again. The outside keys form is
+   kept beside it *)
+#pub fun emit_js_all_storage_estimate {n:nat | n + 177274 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 177274] $B.builder(m)): void
+
 (* ============================================================
    Per-concept JS emitters
    ============================================================ *)
@@ -3386,6 +3393,55 @@ fn emit_js_outside_keys {n:nat | n + 2600 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"  }\n")
 in end
 
+(* The storage's estimate (storage_estimate.bats, bridge#343; keyword:
+   storage-estimate): navigator.storage.estimate() as it is *)
+fn emit_js_storage_estimate {n:nat | n + 3000 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 3000] $B.builder(m)): void = let
+  val () = $B.bput(b,"\n")
+  val () = $B.bput(b,"  // The storage's estimate (storage_estimate.bats, keyword: storage-estimate,\n  // bridge#343): navigator.storage.estimate() as it is. JS decides nothing: as\n  // text (googleKeep's form) under the call's number what it rejected with,\n")
+  val () = $B.bput(b,"  // threw or gave (slot 0), or the answer (slot 0) and its usage (slot 1) and\n  // quota (slot 2), or what threw as one was read; in the code, where the call was\n")
+  val () = $B.bput(b,"  const estimateTexts = new Map();\n")
+  val () = $B.bput(b,"  const estimateTypes = ['undefined', 'object', 'boolean', 'number', 'bigint', 'string', 'symbol', 'function'];\n")
+  val () = $B.bput(b,"  // A value's text kept in a slot, and two digits: the form of the text\n  // (googleKeep's, 1 to 6) and the number of its typeof (9 one not listed)\n")
+  val () = $B.bput(b,"  function estimateKeep(id, slot, v) {\n")
+  val () = $B.bput(b,"    const kind = estimateTypes.indexOf(typeof v) + 1 || 9;\n")
+  val () = $B.bput(b,"    try {\n")
+  val () = $B.bput(b,"      const [form, text] = googleSay(v);\n")
+  val () = $B.bput(b,"      if (text === null) return form * 10 + kind;\n")
+  val () = $B.bput(b,"      try { estimateTexts.set(id * 3 + slot, pendBlob(utf8.encode(text))); return form * 10 + kind; } catch (e) {}\n")
+  val () = $B.bput(b,"      estimateTexts.set(id * 3 + slot, pendBlob(utf8.encode(typeof v)));\n")
+  val () = $B.bput(b,"      return 50 + kind;\n")
+  val () = $B.bput(b,"    } catch (e) { return 60 + kind; }\n")
+  val () = $B.bput(b,"  }\n  // 1 there, 2 not there, 3 the lookup threw (what, under the number -1)\n")
+  val () = $B.bput(b,"  function batsJsStorageEstimateAvailable() {\n")
+  val () = $B.bput(b,"    try { const s = navigator.storage; return (s && s.estimate) ? 1 : 2; }\n")
+  val () = $B.bput(b,"    catch (e) { return 3 + 10 * estimateKeep(-1, 0, e); }\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  function batsJsStorageEstimateText(id, slot) {\n")
+  val () = $B.bput(b,"    const h = estimateTexts.get(id * 3 + slot) || 0;\n")
+  val () = $B.bput(b,"    estimateTexts.delete(id * 3 + slot);\n")
+  val () = $B.bput(b,"    return h;\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  // The code: 1 answered, 2 rejected, 3 the lookup threw, 4 the call threw, 5 no\n  // promise, 6 reading usage threw, 7 reading quota threw; plus 10, 1000 and\n  // 100000 times the digits of slots 0, 1 and 2\n")
+  val () = $B.bput(b,"  function estimateAnswered(id, v) {\n")
+  val () = $B.bput(b,"    const answer = 10 * estimateKeep(id, 0, v);\n")
+  val () = $B.bput(b,"    let usage, quota;\n")
+  val () = $B.bput(b,"    try { usage = v.usage; } catch (e) { return 6 + answer + 1000 * estimateKeep(id, 1, e); }\n")
+  val () = $B.bput(b,"    const used = 1000 * estimateKeep(id, 1, usage);\n")
+  val () = $B.bput(b,"    try { quota = v.quota; } catch (e) { return 7 + answer + used + 100000 * estimateKeep(id, 2, e); }\n")
+  val () = $B.bput(b,"    return 1 + answer + used + 100000 * estimateKeep(id, 2, quota);\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  function batsJsStorageEstimate(id) {\n")
+  val () = $B.bput(b,"    let s, f, p, promised = false;\n")
+  val () = $B.bput(b,"    try { s = navigator.storage; f = s.estimate; } catch (e) { return settle(id, 3 + 10 * estimateKeep(id, 0, e)); }\n")
+  val () = $B.bput(b,"    try { p = Reflect.apply(f, s, []); } catch (e) { return settle(id, 4 + 10 * estimateKeep(id, 0, e)); }\n")
+  val () = $B.bput(b,"    try { promised = p instanceof Promise; } catch (e) {}\n")
+  val () = $B.bput(b,"    if (!promised) return settle(id, 5 + 10 * estimateKeep(id, 0, p));\n")
+  val () = $B.bput(b,"    Promise.resolve().then(() => p).then(v => estimateAnswered(id, v), e => 2 + 10 * estimateKeep(id, 0, e))\n")
+  val () = $B.bput(b,"      .then(v => instance.exports.bats_on_permission_result(id, v));\n")
+  val () = $B.bput(b,"  }\n")
+in end
+
 (* The platform's own words: the engine, the operating system and the app
    shell, written down as they are (platform.bats decodes them; bridge#191) *)
 fn emit_js_platform {n:nat | n + 1720 <= $B.BUILDER_CAP}
@@ -4110,3 +4166,12 @@ implement emit_js_all_outside_keys(b) = let
   val () = emit_js_store_outside(b)
   val () = emit_js_outside_keys(b)
 in _emit_9_store_outside(b, "      bats_js_file_idb_list_keys_outside: batsJsFileIdbListKeysOutside,\n") end
+
+implement emit_js_all_storage_estimate(b) = let
+  val () = _emit_first_half(b)
+  val () = _emit_second_half_shared(b)
+  val () = _emit_11_kv_update(b)
+  val () = emit_js_store_outside(b)
+  val () = emit_js_outside_keys(b)
+  val () = emit_js_storage_estimate(b)
+in _emit_9_store_outside(b, "      bats_js_file_idb_list_keys_outside: batsJsFileIdbListKeysOutside,\n      bats_js_storage_estimate_available: batsJsStorageEstimateAvailable,\n      bats_js_storage_estimate: batsJsStorageEstimate,\n      bats_js_storage_estimate_text: batsJsStorageEstimateText,\n") end
