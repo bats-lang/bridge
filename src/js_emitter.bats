@@ -95,6 +95,13 @@ staload "./book_js.bats"
 #pub fun emit_js_all_storage_estimate {n:nat | n + 177274 <= $B.BUILDER_CAP}
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 177274] $B.builder(m)): void
 
+(* The bridge with the package-info plugin's atoms (package_info.bats,
+   bridge#344; keyword: package-info): the storage estimate form's JS plus
+   the section and its two imports, so the bound is larger again. The
+   storage estimate form is kept beside it *)
+#pub fun emit_js_all_package_info {n:nat | n + 179787 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 179787] $B.builder(m)): void
+
 (* ============================================================
    Per-concept JS emitters
    ============================================================ *)
@@ -3442,6 +3449,27 @@ fn emit_js_storage_estimate {n:nat | n + 3000 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"  }\n")
 in end
 
+(* The package-info plugin (package_info.bats, bridge#344; keyword:
+   package-info): its getAppPackage and getWebViewPackage as they are, what
+   came back written down with the storage estimate's estimateKeep *)
+fn emit_js_package_info {n:nat | n + 2400 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 2400] $B.builder(m)): void = let
+  val () = $B.bput(b,"\n  // The package-info plugin (package_info.bats, keyword: package-info, bridge#344):\n")
+  val () = $B.bput(b,"  // getAppPackage and getWebViewPackage as they are. JS decides nothing: what came\n  // back, as text (estimateKeep's form) under the call's number in slot 0; in the\n  // code, where the call was. 1 there, 2 not there, 3 the lookup threw (what,\n  // under the number -1 in slot 1)\n")
+  val () = $B.bput(b,"  function batsJsPackageInfoAvailable() {\n    try { return ")
+  val () = put_plugin_call(b, PluginPackageInfo())
+  val () = $B.bput(b," ? 1 : 2; }\n    catch (e) { return 3 + 10 * estimateKeep(-1, 1, e); }\n  }\n")
+  val () = $B.bput(b,"  // The code: 7 no plugin; 1 answered, 2 rejected, 3 looking the plugin up\n  // threw, 4 looking the method (1 getAppPackage, 2 getWebViewPackage) up threw,\n  // 5 the call threw, 6 no promise, plus 10 times the digits of what came\n")
+  val () = $B.bput(b,"  function batsJsPackageInfo(id, method) {\n    let g, f, p, promised = false;\n    try { g = ")
+  val () = put_plugin_call(b, PluginPackageInfo())
+  val () = $B.bput(b,"; } catch (e) { return settle(id, 3 + 10 * estimateKeep(id, 0, e)); }\n    if (!g) return settle(id, 7);\n")
+  val () = $B.bput(b,"    try { f = g[method === 1 ? 'getAppPackage' : 'getWebViewPackage']; } catch (e) { return settle(id, 4 + 10 * estimateKeep(id, 0, e)); }\n")
+  val () = $B.bput(b,"    try { p = Reflect.apply(f, g, []); } catch (e) { return settle(id, 5 + 10 * estimateKeep(id, 0, e)); }\n")
+  val () = $B.bput(b,"    try { promised = p instanceof Promise; } catch (e) {}\n    if (!promised) return settle(id, 6 + 10 * estimateKeep(id, 0, p));\n")
+  val () = $B.bput(b,"    Promise.resolve().then(() => p).then(v => 1 + 10 * estimateKeep(id, 0, v), e => 2 + 10 * estimateKeep(id, 0, e))\n")
+  val () = $B.bput(b,"      .then(v => instance.exports.bats_on_permission_result(id, v));\n  }\n")
+in end
+
 (* The platform's own words: the engine, the operating system and the app
    shell, written down as they are (platform.bats decodes them; bridge#191) *)
 fn emit_js_platform {n:nat | n + 1720 <= $B.BUILDER_CAP}
@@ -4175,3 +4203,13 @@ implement emit_js_all_storage_estimate(b) = let
   val () = emit_js_outside_keys(b)
   val () = emit_js_storage_estimate(b)
 in _emit_9_store_outside(b, "      bats_js_file_idb_list_keys_outside: batsJsFileIdbListKeysOutside,\n      bats_js_storage_estimate_available: batsJsStorageEstimateAvailable,\n      bats_js_storage_estimate: batsJsStorageEstimate,\n      bats_js_storage_estimate_text: batsJsStorageEstimateText,\n") end
+
+implement emit_js_all_package_info(b) = let
+  val () = _emit_first_half(b)
+  val () = _emit_second_half_shared(b)
+  val () = _emit_11_kv_update(b)
+  val () = emit_js_store_outside(b)
+  val () = emit_js_outside_keys(b)
+  val () = emit_js_storage_estimate(b)
+  val () = emit_js_package_info(b)
+in _emit_9_store_outside(b, "      bats_js_file_idb_list_keys_outside: batsJsFileIdbListKeysOutside,\n      bats_js_storage_estimate_available: batsJsStorageEstimateAvailable,\n      bats_js_storage_estimate: batsJsStorageEstimate,\n      bats_js_storage_estimate_text: batsJsStorageEstimateText,\n      bats_js_package_info_available: batsJsPackageInfoAvailable,\n      bats_js_package_info: batsJsPackageInfo,\n") end
