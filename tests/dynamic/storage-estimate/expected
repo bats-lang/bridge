@@ -588,11 +588,347 @@ usage kept:
 1
 quota kept:
 2
-== a code JS never gives: a text where the form of the quota says none
+== a code JS never gives: a quota of form 4 (undefined) with the typeof of a number
 available
 storage.estimate()
 estimate: unexpected, code:
 4414121
+kept:
+{"usage":1,"quota":2}
+usage kept:
+1
+quota kept:
+2
+== a code JS never gives: a text where the form of the quota says none (form 6, typeof number, text 2)
+available
+storage.estimate()
+estimate: unexpected, code:
+6414121
+kept:
+{"usage":1,"quota":2}
+usage kept:
+1
+quota kept:
+2
+== a code JS never gives: no text where the form of the usage says one (form 1, typeof number)
+available
+storage.estimate()
+estimate: unexpected, code:
+1414121
+kept:
+{"quota":2}
+usage kept:
+text: none
+quota kept:
+2
+== a code JS never gives: a usage whose text is over the cap, with a quota of form 7
+available
+storage.estimate()
+estimate: unexpected, code:
+7416121
+kept:
+text: cut at 1 MiB, length:
+1048599
+{"usage":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+usage kept:
+text: cut at 1 MiB, length:
+1048579
+"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+quota kept:
+2
+== a code JS never gives: an answer whose text is over the cap, with a usage of form 7
+available
+storage.estimate()
+estimate: unexpected, code:
+1484121
+kept:
+text: cut at 1 MiB, length:
+1048579
+"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+usage kept:
+1
+quota kept:
+2
+== a code JS never gives: a usage read that threw (step 6), an answer whose text is over the cap, with a usage fact of form 7
+available
+storage.estimate()
+estimate: unexpected, code:
+82126
+kept:
+text: cut at 1 MiB, length:
+1048579
+"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+usage kept:
+{"name":"Error","message":"no usage"}
+quota kept:
+text: none
+== a code JS never gives: a usage of typeof number written as String (form 2)
+available
+storage.estimate()
+estimate: odd
+answer:
+typeof: object
+as JSON:
+{"usage":1,"quota":2}
+usage:
+typeof: number
+as String:
+1
+quota:
+typeof: number
+as JSON:
+2
+== each text is handed over once: a second read of a slot finds none
+available
+storage.estimate()
+estimate: unexpected, code:
+1414121
+kept:
+text: none
+usage kept:
+text: none
+quota kept:
+text: none
+== the call gives a promise whose then throws, which is a rejection
+available
+storage.estimate()
+estimate: refused
+typeof: object
+as JSON:
+{"name":"Error","message":"then threw"}
+== the call gives a Proxy whose prototype cannot be read, which is no promise
+available
+storage.estimate()
+estimate: no promise
+typeof: object
+as String:
+[object Object]
+== a code JS never gives: a usage and a quota both of form 7
+available
+storage.estimate()
+estimate: unexpected, code:
+8484121
+kept:
+{"usage":1,"quota":2}
+usage kept:
+1
+quota kept:
+2
+== a code JS never gives: a usage read that threw (step 6), with the answer and the usage both of form 7
+available
+storage.estimate()
+estimate: unexpected, code:
+82926
+kept:
+[object Object]
+usage kept:
+{"name":"Error","message":"no usage"}
+quota kept:
+text: none
+== a usage of typeof number whose JSON text is a slash (written by String, its digits rewritten)
+available
+storage.estimate()
+estimate: odd
+answer:
+typeof: object
+as String:
+[object Object]
+usage:
+typeof: number
+as JSON:
+1/2
+quota:
+typeof: number
+as JSON:
+2
+== a usage of typeof number whose JSON text is a colon (written by String, its digits rewritten)
+available
+storage.estimate()
+estimate: odd
+answer:
+typeof: object
+as String:
+[object Object]
+usage:
+typeof: number
+as JSON:
+1:2
+quota:
+typeof: number
+as JSON:
+2
+== a usage of typeof number whose JSON text is 33 digits (written by String, its digits rewritten)
+available
+storage.estimate()
+estimate: odd
+answer:
+typeof: object
+as String:
+[object Object]
+usage:
+typeof: number
+as JSON:
+111111111111111111111111111111111
+quota:
+typeof: number
+as JSON:
+2
+== a usage of typeof number whose JSON text is 32 digits (written by String, its digits rewritten)
+available
+storage.estimate()
+estimate: is
+usage:
+11111111111111111111111111111111
+quota:
+2
+answer:
+typeof: object
+as String:
+[object Object]
+== a usage whose JSON text is digits, with the typeof bigint
+available
+storage.estimate()
+estimate: odd
+answer:
+typeof: object
+as JSON:
+{"usage":1,"quota":2}
+usage:
+typeof: bigint
+as JSON:
+1
+quota:
+typeof: number
+as JSON:
+2
+== a usage whose JSON text is digits, with the typeof string
+available
+storage.estimate()
+estimate: odd
+answer:
+typeof: object
+as JSON:
+{"usage":1,"quota":2}
+usage:
+typeof: string
+as JSON:
+1
+quota:
+typeof: number
+as JSON:
+2
+== a usage whose JSON text is digits, with the typeof boolean
+available
+storage.estimate()
+estimate: odd
+answer:
+typeof: object
+as JSON:
+{"usage":1,"quota":2}
+usage:
+typeof: boolean
+as JSON:
+1
+quota:
+typeof: number
+as JSON:
+2
+== a usage whose JSON text is digits, with the typeof symbol
+available
+storage.estimate()
+estimate: odd
+answer:
+typeof: object
+as JSON:
+{"usage":1,"quota":2}
+usage:
+typeof: symbol
+as JSON:
+1
+quota:
+typeof: number
+as JSON:
+2
+== a usage whose JSON text is digits, with the typeof function
+available
+storage.estimate()
+estimate: odd
+answer:
+typeof: object
+as JSON:
+{"usage":1,"quota":2}
+usage:
+typeof: function
+as JSON:
+1
+quota:
+typeof: number
+as JSON:
+2
+== a usage whose JSON text is digits, with the typeof of no name here
+available
+storage.estimate()
+estimate: odd
+answer:
+typeof: object
+as JSON:
+{"usage":1,"quota":2}
+usage:
+typeof: another
+as JSON:
+1
+quota:
+typeof: number
+as JSON:
+2
+== a usage of typeof number whose text is digits in form 3 (its typeof)
+available
+storage.estimate()
+estimate: odd
+answer:
+typeof: object
+as JSON:
+{"usage":1,"quota":2}
+usage:
+typeof: number
+as its typeof:
+1
+quota:
+typeof: number
+as JSON:
+2
+== a usage of typeof number whose text is digits in form 5 (its typeof kept)
+available
+storage.estimate()
+estimate: odd
+answer:
+typeof: object
+as JSON:
+{"usage":1,"quota":2}
+usage:
+typeof: number
+text not kept, its typeof:
+1
+quota:
+typeof: number
+as JSON:
+2
+== a code JS never gives: a rejection whose fact has a form past 6, with a usage text kept
+available
+storage.estimate()
+estimate: unexpected, code:
+822
+kept:
+{"name":"Error","message":"denied"}
+usage kept:
+"u"
+quota kept:
+text: none
+== a code JS never gives: an undefined quota (form 4) with a text
+available
+storage.estimate()
+estimate: unexpected, code:
+4114121
 kept:
 {"usage":1,"quota":2}
 usage kept:
@@ -788,5 +1124,5 @@ presence: unexpected, code:
 25 estimate: thrown
 32 presence: the lookup threw
 fuzz: the outcome the answer predicts: 300 of 300
-calls that settled exactly once (none when not asked): 366 of 366
+calls that settled exactly once (none when not asked): 391 of 391
 done

@@ -195,9 +195,85 @@ await play('a code JS never gives: a form 7 for the answer',
 await play('a code JS never gives: a typeof 0 for the usage',
   estimating(() => Promise.resolve({ usage: 1, quota: 2 })),
   { text: rewrite('function estimateAnswered(', 'return 1 +', 'return 1 - 4000 +') });
-await play('a code JS never gives: a text where the form of the quota says none',
+await play('a code JS never gives: a quota of form 4 (undefined) with the typeof of a number',
   estimating(() => Promise.resolve({ usage: 1, quota: 2 })),
   { text: rewrite('function estimateAnswered(', 'return 1 +', 'return 1 + 3000000 +') });
+await play('a code JS never gives: a text where the form of the quota says none (form 6, typeof number, text 2)',
+  estimating(() => Promise.resolve({ usage: 1, quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 1 +', 'return 1 + 5000000 +') });
+await play('a code JS never gives: no text where the form of the usage says one (form 1, typeof number)',
+  estimating(() => Promise.resolve({ quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 1 +', 'return 1 - 27000 +') });
+await play('a code JS never gives: a usage whose text is over the cap, with a quota of form 7',
+  estimating(() => Promise.resolve({ usage: 'x'.repeat(1048577), quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 1 +', 'return 1 + 6000000 +') });
+await play('a code JS never gives: an answer whose text is over the cap, with a usage of form 7',
+  estimating(() => Promise.resolve({ toJSON: () => 'x'.repeat(1048577), usage: 1, quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 1 +', 'return 1 + 70000 +') });
+await play('a code JS never gives: a usage read that threw (step 6), an answer whose text is over the cap, with a usage fact of form 7',
+  estimating(() => Promise.resolve({ toJSON: () => 'x'.repeat(1048577), get usage() { throw clean(new Error('no usage')); } })),
+  { text: rewrite('function estimateAnswered(', 'return 6 +', 'return 6 + 70000 +') });
+await play('a code JS never gives: a usage of typeof number written as String (form 2)',
+  estimating(() => Promise.resolve({ usage: 1, quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 1 +', 'return 1 + 10000 +') });
+await play('each text is handed over once: a second read of a slot finds none',
+  estimating(() => Promise.resolve({ usage: 1, quota: 2 })),
+  { text: rewrite('function batsJsStorageEstimateText(', 'function batsJsStorageEstimateText(id, slot) {',
+    'function batsJsStorageEstimateText(id, slot) { estimateTextOnce(id, slot); return estimateTextOnce(id, slot); }\n  function estimateTextOnce(id, slot) {') });
+await play('the call gives a promise whose then throws, which is a rejection',
+  estimating(() => { const p = Promise.resolve({ usage: 1, quota: 2 }); p.then = () => { throw clean(new Error('then threw')); }; return p; }));
+await play('the call gives a Proxy whose prototype cannot be read, which is no promise',
+  estimating(() => new Proxy({}, { getPrototypeOf: () => { throw clean(new Error('no prototype')); } })));
+// A value whose JSON throws, so googleSay writes it as String: its text is s
+const stringy = (s) => ({ toJSON() { throw clean(new Error('no JSON')); }, toString: () => s });
+await play('a code JS never gives: a usage and a quota both of form 7',
+  estimating(() => Promise.resolve({ usage: 1, quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 1 +', 'return 1 + 7070000 +') });
+await play('a code JS never gives: a usage read that threw (step 6), with the answer and the usage both of form 7',
+  estimating(() => Promise.resolve({ get usage() { throw clean(new Error('no usage')); }, quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 6 +', 'return 6 + 70700 +') });
+await play('a usage of typeof number whose JSON text is a slash (written by String, its digits rewritten)',
+  estimating(() => Promise.resolve({ usage: stringy('1/2'), quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 1 +', 'return 1 - 8000 +') });
+await play('a usage of typeof number whose JSON text is a colon (written by String, its digits rewritten)',
+  estimating(() => Promise.resolve({ usage: stringy('1:2'), quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 1 +', 'return 1 - 8000 +') });
+await play('a usage of typeof number whose JSON text is 33 digits (written by String, its digits rewritten)',
+  estimating(() => Promise.resolve({ usage: stringy('111111111111111111111111111111111'), quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 1 +', 'return 1 - 8000 +') });
+await play('a usage of typeof number whose JSON text is 32 digits (written by String, its digits rewritten)',
+  estimating(() => Promise.resolve({ usage: stringy('11111111111111111111111111111111'), quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 1 +', 'return 1 - 8000 +') });
+await play('a usage whose JSON text is digits, with the typeof bigint',
+  estimating(() => Promise.resolve({ usage: 1, quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 1 +', 'return 1 + 1000 +') });
+await play('a usage whose JSON text is digits, with the typeof string',
+  estimating(() => Promise.resolve({ usage: 1, quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 1 +', 'return 1 + 2000 +') });
+await play('a usage whose JSON text is digits, with the typeof boolean',
+  estimating(() => Promise.resolve({ usage: 1, quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 1 +', 'return 1 - 1000 +') });
+await play('a usage whose JSON text is digits, with the typeof symbol',
+  estimating(() => Promise.resolve({ usage: 1, quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 1 +', 'return 1 + 3000 +') });
+await play('a usage whose JSON text is digits, with the typeof function',
+  estimating(() => Promise.resolve({ usage: 1, quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 1 +', 'return 1 + 4000 +') });
+await play('a usage whose JSON text is digits, with the typeof of no name here',
+  estimating(() => Promise.resolve({ usage: 1, quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 1 +', 'return 1 + 5000 +') });
+await play('a usage of typeof number whose text is digits in form 3 (its typeof)',
+  estimating(() => Promise.resolve({ usage: 1, quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 1 +', 'return 1 + 20000 +') });
+await play('a usage of typeof number whose text is digits in form 5 (its typeof kept)',
+  estimating(() => Promise.resolve({ usage: 1, quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 1 +', 'return 1 + 40000 +') });
+await play('a code JS never gives: a rejection whose fact has a form past 6, with a usage text kept',
+  estimating(() => Promise.reject(clean(new Error('denied')))),
+  { text: rewrite('function batsJsStorageEstimate(', 'e => 2 + 10 * estimateKeep(id, 0, e)', "e => 2 + 700 + 10 * estimateKeep(id, 0, e) + 0 * estimateKeep(id, 1, 'u')") });
+await play('a code JS never gives: an undefined quota (form 4) with a text',
+  estimating(() => Promise.resolve({ usage: 1, quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 1 +', 'return 1 + 2700000 +') });
 await play('a code JS never gives: a fact in a slot the rejection does not use',
   estimating(() => Promise.reject(undefined)),
   { text: rewrite('function batsJsStorageEstimate(', 'e => 2 +', 'e => 1002 +') });
