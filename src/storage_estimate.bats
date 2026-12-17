@@ -211,9 +211,11 @@ fn _type (kind: int): estimate_type =
 (* A value from its two digits in the code (the form of its text, 1 to 6, and
    its typeof, 1 to 9) and the text JS kept: a form with a text (1 JSON, 2
    String, 3 typeof, 5 typeof kept) comes with one, a form without (4
-   undefined, 6 nothing kept) with none; form 4 comes exactly with typeof 1
-   (googleSay's form for undefined); anything else is what JS never gives,
-   kept as it came *)
+   undefined, 6 nothing kept) with none. Form 4 comes exactly with typeof 1
+   (googleSay's form for undefined). Typeof undefined with another form is an
+   [[IsHTMLDDA]] value such as document.all, which only a replaced estimate
+   can give: it is kept as unexpected, with its text, as is anything else JS
+   never gives *)
 fn _value (fact: int, text: $R.option([n:nat] dblob(n)))
   : $R.result(estimate_value, $R.option(estimate_raw)) = let
   val form = fact / 10
