@@ -205,6 +205,16 @@ await play('a code JS never gives: a negative code',
   estimating(() => Promise.resolve({ usage: 1, quota: 2 })),
   { text: rewrite('function estimateAnswered(', 'return 1 + answer + used + 100000 * estimateKeep(id, 2, quota);',
     'return -(1 + answer + used + 100000 * estimateKeep(id, 2, quota));') });
+await play('a code JS never gives: a step 9, with a usage whose text is over the cap',
+  estimating(() => Promise.resolve({ usage: 'x'.repeat(1048577), quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 1 +', 'return 9 +') });
+await play('a typeof of no name here (a quota that is a function, its name dropped from the list)',
+  estimating(() => Promise.resolve({ usage: 1, quota: () => 2 })),
+  { text: rewrite('const estimateTypes = [', "'function']", "'other']") });
+await play('a presence code JS never gives, with the text of what threw kept',
+  { get storage() { throw clean(new Error('no storage')); } },
+  { text: rewrite('function batsJsStorageEstimateAvailable(', 'return 3 + 10 * estimateKeep(-1, 0, e);',
+    'return 3 + 10 * (30 + estimateKeep(-1, 0, e));') });
 
 // The fuzz: answers made from a fixed seed (mulberry32), each outcome
 // checked against what the answer predicts: the estimate only for a usage

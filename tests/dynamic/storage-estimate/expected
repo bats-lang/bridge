@@ -621,6 +621,41 @@ usage kept:
 1
 quota kept:
 2
+== a code JS never gives: a step 9, with a usage whose text is over the cap
+available
+storage.estimate()
+estimate: unexpected, code:
+1416129
+kept:
+text: cut at 1 MiB, length:
+1048599
+{"usage":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+usage kept:
+text: cut at 1 MiB, length:
+1048579
+"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+quota kept:
+2
+== a typeof of no name here (a quota that is a function, its name dropped from the list)
+available
+storage.estimate()
+estimate: odd
+answer:
+typeof: object
+as JSON:
+{"usage":1}
+usage:
+typeof: number
+as JSON:
+1
+quota:
+typeof: another
+as String:
+() => 2
+== a presence code JS never gives, with the text of what threw kept
+presence: unexpected, code:
+423
+{"name":"Error","message":"no storage"}
 == fuzz: 300 answers from the seed 343
 38 estimate: is
 32 estimate: looking estimate up threw
@@ -632,5 +667,5 @@ quota kept:
 25 estimate: thrown
 32 presence: the lookup threw
 fuzz: the outcome the answer predicts: 300 of 300
-calls that settled exactly once (none when not asked): 351 of 351
+calls that settled exactly once (none when not asked): 354 of 354
 done
