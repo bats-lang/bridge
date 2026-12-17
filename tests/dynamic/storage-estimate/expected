@@ -636,6 +636,45 @@ text: cut at 1 MiB, length:
 "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 quota kept:
 2
+== a code JS never gives: an undefined usage (form 4) with the typeof of an object
+available
+storage.estimate()
+estimate: unexpected, code:
+1442121
+kept:
+{"quota":2}
+usage kept:
+text: none
+quota kept:
+2
+== a code JS never gives: a usage of typeof undefined with a form other than 4 (6, nothing kept)
+available
+storage.estimate()
+estimate: unexpected, code:
+1461121
+kept:
+{"quota":2}
+usage kept:
+text: none
+quota kept:
+2
+== a code JS never gives: a usage read that threw (step 6) with a fact in the quota slot
+available
+storage.estimate()
+estimate: unexpected, code:
+1212226
+kept:
+[object Object]
+usage kept:
+{"name":"Error","message":"no usage"}
+quota kept:
+text: none
+== an estimate that is no function, with a call of its own (not called)
+available
+estimate: thrown
+typeof: object
+as JSON:
+{"name":"TypeError","stack":"(the engine's stack)","message":"(the engine's own words)"}
 == a typeof of no name here (a quota that is a function, its name dropped from the list)
 available
 storage.estimate()
@@ -667,5 +706,5 @@ presence: unexpected, code:
 25 estimate: thrown
 32 presence: the lookup threw
 fuzz: the outcome the answer predicts: 300 of 300
-calls that settled exactly once (none when not asked): 354 of 354
+calls that settled exactly once (none when not asked): 358 of 358
 done

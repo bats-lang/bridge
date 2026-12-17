@@ -208,6 +208,17 @@ await play('a code JS never gives: a negative code',
 await play('a code JS never gives: a step 9, with a usage whose text is over the cap',
   estimating(() => Promise.resolve({ usage: 'x'.repeat(1048577), quota: 2 })),
   { text: rewrite('function estimateAnswered(', 'return 1 +', 'return 9 +') });
+await play('a code JS never gives: an undefined usage (form 4) with the typeof of an object',
+  estimating(() => Promise.resolve({ quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 1 +', 'return 1 + 1000 +') });
+await play('a code JS never gives: a usage of typeof undefined with a form other than 4 (6, nothing kept)',
+  estimating(() => Promise.resolve({ quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 1 +', 'return 1 + 20000 +') });
+await play('a code JS never gives: a usage read that threw (step 6) with a fact in the quota slot',
+  estimating(() => Promise.resolve({ get usage() { throw clean(new Error('no usage')); }, quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 6 +', 'return 1200006 +') });
+await play('an estimate that is no function, with a call of its own (not called)',
+  { storage: { estimate: { call: () => { console.log('the call of the object'); return Promise.resolve({ usage: 1, quota: 2 }); } } } });
 await play('a typeof of no name here (a quota that is a function, its name dropped from the list)',
   estimating(() => Promise.resolve({ usage: 1, quota: () => 2 })),
   { text: rewrite('const estimateTypes = [', "'function']", "'other']") });
