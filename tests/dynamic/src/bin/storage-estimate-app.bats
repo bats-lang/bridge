@@ -10,8 +10,8 @@ staload WI = "wasm.bats-packages.dev/bridge/src/window.bats"
 
 (* The storage's estimate (bridge#343): the app says whether
    navigator.storage.estimate is there, asks for the estimate when it is, and
-   logs the answer as its constructor with the digits and every text it
-   holds, then done. check.mjs plays estimate in each way it can answer *)
+   logs the answer as its constructor with the digits and every value it
+   holds (its typeof, the form of its text and the text), then done. check.mjs plays estimate in each way it can answer *)
 
 fn exact {n:pos | n < 256} (s: string n): [l:agz] $A.arr(byte, l, n) = let
   val n = g1u2i(string1_length(s))
@@ -25,7 +25,23 @@ fn say {n:pos | n < 256} (line: string n): void = let
   val () = $A.drop<byte>(fz, b)
 in $A.free<byte>($A.thaw<byte>(fz)) end
 
-(* The bytes of a blob as the next log line, and freed *)
+(* A count as its decimal digits, the next log line *)
+fun put_digits {l:agz}{at:pos | at <= 16} .<at>.
+  (out: !$A.arr(byte, l, 16), at: int at, k: int): [r:nat | r < at] int r = let
+  val () = $A.set<byte>(out, at - 1, int2byte0(48 + k - (k / 10) * 10))
+in if k >= 10 then (if at > 1 then put_digits(out, at - 1, k / 10) else at - 1) else at - 1 end
+
+fn say_count (k: int): void = let
+  val out = $A.alloc<byte>(16)
+  val first = put_digits(out, 16, k)
+  val @(fz, b) = $A.freeze<byte>(out)
+  val @(left, right) = $A.borrow_split<byte>(fz, b, first)
+  val () = $WI.log($WI.Info(), right, 16 - first)
+  val () = $A.drop<byte>(fz, $A.borrow_join<byte>(fz, left, right))
+in $A.free<byte>($A.thaw<byte>(fz)) end
+
+(* The bytes of a blob as the next log line, and freed; a long one as its
+   length and its first 64 bytes *)
 fn say_blob {k:nat} (blob: $DC.dblob(k)): void = let
   val k = $DC.blob_len(blob)
 in
@@ -37,12 +53,44 @@ in
       val () = $A.drop<byte>(fz, b)
       val () = $A.free<byte>($A.thaw<byte>(fz))
     in $DC.blob_free(blob) end
-    else let val () = say("text: long") in $DC.blob_free(blob) end)
+    else let
+      val () = say("text: long, bytes:")
+      val () = say_count(k)
+      val out = $A.alloc<byte>(64)
+      val () = $DC.blob_read(blob, 0, out, 64)
+      val @(fz, b) = $A.freeze<byte>(out)
+      val () = $WI.log($WI.Info(), b, 64)
+      val () = $A.drop<byte>(fz, b)
+      val () = $A.free<byte>($A.thaw<byte>(fz))
+    in $DC.blob_free(blob) end)
   else let val () = say("text: empty") in $DC.blob_free(blob) end
 end
 
 fn say_text (t: $R.option([k:nat] $DC.dblob(k))): void =
   case+ t of ~$R.none() => say("text: none") | ~$R.some(text) => say_blob(text)
+
+(* A value JS wrote down: its typeof, then the form of its text and the text *)
+fn say_value (v: $SE.estimate_value): void = let
+  val ~$SE.EstimateValue(kind, text) = v
+  val () = (case+ kind of
+    | $SE.TypeUndefined() => say("typeof: undefined")
+    | $SE.TypeObject() => say("typeof: object")
+    | $SE.TypeBoolean() => say("typeof: boolean")
+    | $SE.TypeNumber() => say("typeof: number")
+    | $SE.TypeBigint() => say("typeof: bigint")
+    | $SE.TypeString() => say("typeof: string")
+    | $SE.TypeSymbol() => say("typeof: symbol")
+    | $SE.TypeFunction() => say("typeof: function")
+    | $SE.TypeOther() => say("typeof: another"))
+in
+  case+ text of
+  | ~$SE.TextJson(blob) => let val () = say("as JSON:") in say_blob(blob) end
+  | ~$SE.TextString(blob) => let val () = say("as String:") in say_blob(blob) end
+  | ~$SE.TextType(blob) => let val () = say("as its typeof:") in say_blob(blob) end
+  | ~$SE.TextUndefined() => say("undefined, no text")
+  | ~$SE.TextTypeKept(blob) => let val () = say("text not kept, its typeof:") in say_blob(blob) end
+  | ~$SE.TextNotKept() => say("nothing kept")
+end
 
 fn taken (a: $SE.estimate_answer): void =
   case+ a of
@@ -53,19 +101,32 @@ fn taken (a: $SE.estimate_answer): void =
       val () = say("quota:")
       val () = say_blob(quota)
       val () = say("answer:")
-    in say_text(answer) end
-  | ~$SE.EstimateRefused(t) => let val () = say("estimate: refused") in say_text(t) end
-  | ~$SE.EstimateThrown(t) => let val () = say("estimate: thrown") in say_text(t) end
-  | ~$SE.EstimateAnswerOdd(t) => let val () = say("estimate: odd") in say_text(t) end
-  | ~$SE.EstimateReadThrown(field, what, answer) => let
-      val () = (case+ field of
-        | $SE.EstimateUsage() => say("estimate: reading usage threw")
-        | $SE.EstimateQuota() => say("estimate: reading quota threw"))
-      val () = say_text(what)
+    in say_value(answer) end
+  | ~$SE.EstimateRefused(v) => let val () = say("estimate: refused") in say_value(v) end
+  | ~$SE.EstimateThrown(v) => let val () = say("estimate: thrown") in say_value(v) end
+  | ~$SE.EstimateAnswerOdd(answer, usage, quota) => let
+      val () = say("estimate: odd")
       val () = say("answer:")
-    in say_text(answer) end
+      val () = say_value(answer)
+      val () = say("usage:")
+      val () = say_value(usage)
+      val () = say("quota:")
+    in say_value(quota) end
+  | ~$SE.EstimateUsageThrown(answer, what) => let
+      val () = say("estimate: reading usage threw")
+      val () = say_value(what)
+      val () = say("answer:")
+    in say_value(answer) end
+  | ~$SE.EstimateQuotaThrown(answer, usage, what) => let
+      val () = say("estimate: reading quota threw")
+      val () = say_value(what)
+      val () = say("answer:")
+      val () = say_value(answer)
+      val () = say("usage:")
+    in say_value(usage) end
   | ~$SE.EstimateUnexpected(code, kept, usage, quota) => let
-      val () = if code = 9 then say("estimate: unexpected, code 9") else say("estimate: unexpected, code other")
+      val () = say("estimate: unexpected, code:")
+      val () = (if code >= 0 then say_count(code) else say("negative"))
       val () = say("kept:")
       val () = say_text(kept)
       val () = say("usage kept:")

@@ -8,7 +8,8 @@ staload DC = "wasm.bats-packages.dev/bridge/src/decompress.bats"
 
 (* The storage's estimate (bridge#343): the answer matched with every
    constructor, the usage and the quota read as the digits they are, and
-   every text an answer keeps taken *)
+   every value an answer keeps taken with its typeof and the form of its
+   text (estimate_value_free for one) *)
 fn free_text (t: $R.option([k:nat] $DC.dblob(k))): void =
   case+ t of ~$R.some(b) => $DC.blob_free(b) | ~$R.none() => ()
 
@@ -24,6 +25,23 @@ in
   else ~1
 end
 
+(* A value matched with every typeof and every form of its text *)
+fn take_value (v: $SE.estimate_value): void = let
+  val ~$SE.EstimateValue(kind, text) = v
+  val _ = (case+ kind of
+    | $SE.TypeUndefined() => 1 | $SE.TypeObject() => 2 | $SE.TypeBoolean() => 3
+    | $SE.TypeNumber() => 4 | $SE.TypeBigint() => 5 | $SE.TypeString() => 6
+    | $SE.TypeSymbol() => 7 | $SE.TypeFunction() => 8 | $SE.TypeOther() => 9): int
+in
+  case+ text of
+  | ~$SE.TextJson(b) => $DC.blob_free(b)
+  | ~$SE.TextString(b) => $DC.blob_free(b)
+  | ~$SE.TextType(b) => $DC.blob_free(b)
+  | ~$SE.TextUndefined() => ()
+  | ~$SE.TextTypeKept(b) => $DC.blob_free(b)
+  | ~$SE.TextNotKept() => ()
+end
+
 fn estimated (a: $SE.estimate_answer): void =
   case+ a of
   | ~$SE.EstimateIs(usage, quota, answer) => let
@@ -31,14 +49,20 @@ fn estimated (a: $SE.estimate_answer): void =
       val _ = first_digit(quota)
       val () = $DC.blob_free(usage)
       val () = $DC.blob_free(quota)
-    in free_text(answer) end
-  | ~$SE.EstimateRefused(t) => free_text(t)
-  | ~$SE.EstimateThrown(t) => free_text(t)
-  | ~$SE.EstimateAnswerOdd(t) => free_text(t)
-  | ~$SE.EstimateReadThrown(field, what, answer) => let
-      val () = (case+ field of $SE.EstimateUsage() => () | $SE.EstimateQuota() => ())
-      val () = free_text(what)
-    in free_text(answer) end
+    in take_value(answer) end
+  | ~$SE.EstimateRefused(v) => take_value(v)
+  | ~$SE.EstimateThrown(v) => take_value(v)
+  | ~$SE.EstimateAnswerOdd(answer, usage, quota) => let
+      val () = take_value(answer)
+      val () = take_value(usage)
+    in $SE.estimate_value_free(quota) end
+  | ~$SE.EstimateUsageThrown(answer, what) => let
+      val () = take_value(answer)
+    in take_value(what) end
+  | ~$SE.EstimateQuotaThrown(answer, usage, what) => let
+      val () = take_value(answer)
+      val () = take_value(usage)
+    in take_value(what) end
   | ~$SE.EstimateUnexpected(_, kept, usage, quota) => let
       val () = free_text(kept)
       val () = free_text(usage)

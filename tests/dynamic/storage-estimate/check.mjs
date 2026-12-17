@@ -2,16 +2,23 @@
 // produce_bridge_app_storage_estimate, in jsdom, with navigator.storage as
 // each case plays it (bridge#343). The app says whether estimate is there,
 // asks for the estimate when it is, and logs the answer as its constructor
-// with the digits and every text it holds, then done; each case ends when
-// the app logs done. The cases: an estimate past 2^31 bytes, one of nothing
-// used, an answer given with no promise, answers with no number usage or
-// quota (a string, none, a fraction, a negative, one past what JSON writes
-// as digits, not a number), an answer of nothing and one of null (reading
-// their usage throws), a usage and a quota whose getter throws, a rejection
-// with an error and with nothing, a call that throws, no estimate, no
-// storage, and, by rewriting where the generated JS writes its code, a code
-// JS never gives (the texts JS kept with it kept too). A TypeError's message
-// and stack are the engine's, so they are named instead.
+// with the digits and every value it holds (its typeof, the form of its text
+// and the text), then done; each case ends when the app logs done. The cases:
+// an estimate past 2^31 bytes, one of nothing used, an answer given with no
+// promise and one given as a thenable, answers with no number usage or quota
+// (a string, none, a fraction, a negative, one past what JSON writes as
+// digits, not a number, an object whose toJSON or toString gives digits, a
+// BigInt, a symbol, a function, a thenable, a Proxy whose traps throw, a
+// revoked Proxy, a text over 1 MiB), an answer that is a cycle with an odd
+// usage, an answer of nothing and one of null (reading their usage throws), a
+// Proxy answer whose reads throw, a usage and a quota whose getter throws, a
+// rejection with an error and with nothing, a Proxy answer whose then throws
+// (the promise rejects), a call that throws, no estimate, no storage, and, by
+// rewriting the generated JS: a text that cannot be kept (its typeof kept),
+// one whose typeof cannot be kept either, and codes JS never gives (a step 9,
+// a form 7, a typeof 0, a text where its form says none, a fact in a slot the
+// step does not use, a negative code), the texts JS kept with each kept too.
+// A TypeError's message and stack are the engine's, so they are named instead.
 import { JSDOM } from 'jsdom';
 import { readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
@@ -20,14 +27,14 @@ import { tmpdir } from 'node:os';
 const src = readFileSync('dist/bridge.js', 'utf-8');
 const BOOT = "\nconst root = document.getElementById('bats-root');";
 if (src.lastIndexOf(BOOT) < 0) throw new Error('bridge.js: boot code not found');
-console.log(`bridge.js within the bound of produce_bridge_app_storage_estimate: ${Buffer.byteLength(src) <= 178174}`);
+console.log(`bridge.js within the bound of produce_bridge_app_storage_estimate: ${Buffer.byteLength(src) <= 178674}`);
 
-// The bridge.js with the first `from` after `anchor` replaced by `to`
-const rewrite = (anchor, from, to) => {
-  const start = src.indexOf(anchor);
-  const at = start < 0 ? -1 : src.indexOf(from, start);
+// The bridge.js (or base) with the first `from` after `anchor` replaced by `to`
+const rewrite = (anchor, from, to, base = src) => {
+  const start = base.indexOf(anchor);
+  const at = start < 0 ? -1 : base.indexOf(from, start);
   if (at < 0) throw new Error(`bridge.js: ${from} not found after ${anchor}`);
-  return src.slice(0, at) + to + src.slice(at + from.length);
+  return base.slice(0, at) + to + base.slice(at + from.length);
 };
 
 // An error without its stack, which names this machine's paths
@@ -103,7 +110,59 @@ await play('the call throws as it is made',
   estimating(() => { throw clean(new Error('threw')); }));
 await play('the storage has no estimate', {});
 await play('there is no storage', null);
-await play('a code JS never gives',
+await play('a usage that is an object whose toJSON gives digits',
+  estimating(() => Promise.resolve({ usage: { toJSON: () => 12 }, quota: 34 })));
+await play('a usage that is an object whose toString gives digits (its JSON throws)',
+  estimating(() => Promise.resolve({ usage: { toJSON() { throw clean(new Error('no JSON')); }, toString: () => '12' }, quota: 34 })));
+await play('a usage that is a BigInt',
+  estimating(() => Promise.resolve({ usage: 12n, quota: 34 })));
+await play('a usage that is a symbol',
+  estimating(() => Promise.resolve({ usage: Symbol('twelve'), quota: 34 })));
+await play('a quota that is a function',
+  estimating(() => Promise.resolve({ usage: 12, quota: function quota() { return 34; } })));
+await play('a usage that is a thenable',
+  estimating(() => Promise.resolve({ usage: { then: (r) => r(12) }, quota: 34 })));
+const trapping = { get() { throw clean(new Error('trap')); }, ownKeys() { throw clean(new Error('trap')); } };
+await play('a usage that is a Proxy whose traps throw',
+  estimating(() => Promise.resolve({ usage: new Proxy({}, trapping), quota: 34 })));
+const revoked = Proxy.revocable({}, {});
+revoked.revoke();
+await play('a quota that is a revoked Proxy',
+  estimating(() => Promise.resolve({ usage: 12, quota: revoked.proxy })));
+await play('a usage whose text is over 1 MiB',
+  estimating(() => Promise.resolve({ usage: 'x'.repeat(1572864), quota: 34 })));
+await play('an answer that is a cycle, with a usage that is a string',
+  estimating(() => { const answer = { usage: '12', quota: 34 }; answer.self = answer; return Promise.resolve(answer); }));
+await play('an answer given as a thenable',
+  estimating(() => ({ then: (r) => r({ usage: 7, quota: 8 }) })));
+await play('an answer that is a Proxy whose reads throw',
+  estimating(() => Promise.resolve(new Proxy({}, { get: (t, k) => { if (k === 'then') return undefined; throw clean(new Error('read ' + String(k))); } }))));
+await play('an answer that is a Proxy whose then throws',
+  estimating(() => Promise.resolve(new Proxy({}, { get: (t, k) => { throw clean(new Error('read ' + String(k))); } }))));
+await play('a text that cannot be kept, its typeof kept',
   estimating(() => Promise.resolve({ usage: 1, quota: 2 })),
-  { text: rewrite('function estimateAnswered(', 'return 1;', 'return 9;') });
+  { text: rewrite('function estimateKeep(', 'pendBlob(utf8.encode(text))', 'pendBlob(utf8.encode(Symbol()))') });
+await play('a text that cannot be kept, nor its typeof',
+  estimating(() => Promise.resolve({ usage: 1, quota: 2 })),
+  { text: rewrite('function estimateKeep(', 'pendBlob(utf8.encode(typeof v))', 'pendBlob(utf8.encode(Symbol()))',
+    rewrite('function estimateKeep(', 'pendBlob(utf8.encode(text))', 'pendBlob(utf8.encode(Symbol()))')) });
+await play('a code JS never gives: a step 9',
+  estimating(() => Promise.resolve({ usage: 1, quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 1 +', 'return 9 +') });
+await play('a code JS never gives: a form 7 for the answer',
+  estimating(() => Promise.resolve({ usage: 1, quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 1 +', 'return 601 +') });
+await play('a code JS never gives: a typeof 0 for the usage',
+  estimating(() => Promise.resolve({ usage: 1, quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 1 +', 'return 1 - 4000 +') });
+await play('a code JS never gives: a text where the form of the quota says none',
+  estimating(() => Promise.resolve({ usage: 1, quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 1 +', 'return 1 + 3000000 +') });
+await play('a code JS never gives: a fact in a slot the rejection does not use',
+  estimating(() => Promise.reject(undefined)),
+  { text: rewrite('function batsJsStorageEstimate(', 'e => 2 +', 'e => 1002 +') });
+await play('a code JS never gives: a negative code',
+  estimating(() => Promise.resolve({ usage: 1, quota: 2 })),
+  { text: rewrite('function estimateAnswered(', 'return 1 + answer + used + 100000 * estimateKeep(id, 2, quota);',
+    'return -(1 + answer + used + 100000 * estimateKeep(id, 2, quota));') });
 console.log('done');

@@ -8,6 +8,8 @@ usage:
 quota:
 9007199254740991
 answer:
+typeof: object
+as JSON:
 {"usage":123456789012,"quota":9007199254740991}
 == nothing used, with the details Chromium adds
 available
@@ -18,6 +20,8 @@ usage:
 quota:
 1073741824
 answer:
+typeof: object
+as JSON:
 {"usage":0,"quota":1073741824,"usageDetails":{"indexedDB":0}}
 == an answer given with no promise
 available
@@ -28,93 +32,473 @@ usage:
 quota:
 6
 answer:
+typeof: object
+as JSON:
 {"usage":5,"quota":6}
 == a usage that is a string
 available
 storage.estimate()
 estimate: odd
+answer:
+typeof: object
+as JSON:
 {"usage":"12","quota":34}
+usage:
+typeof: string
+as JSON:
+"12"
+quota:
+typeof: number
+as JSON:
+34
 == no usage
 available
 storage.estimate()
 estimate: odd
+answer:
+typeof: object
+as JSON:
 {"quota":34}
+usage:
+typeof: undefined
+undefined, no text
+quota:
+typeof: number
+as JSON:
+34
 == no quota
 available
 storage.estimate()
 estimate: odd
+answer:
+typeof: object
+as JSON:
 {"usage":12}
+usage:
+typeof: number
+as JSON:
+12
+quota:
+typeof: undefined
+undefined, no text
 == a usage that is a fraction
 available
 storage.estimate()
 estimate: odd
+answer:
+typeof: object
+as JSON:
 {"usage":1.5,"quota":34}
+usage:
+typeof: number
+as JSON:
+1.5
+quota:
+typeof: number
+as JSON:
+34
 == a quota that is negative
 available
 storage.estimate()
 estimate: odd
+answer:
+typeof: object
+as JSON:
 {"usage":12,"quota":-1}
+usage:
+typeof: number
+as JSON:
+12
+quota:
+typeof: number
+as JSON:
+-1
 == a quota JSON writes with an exponent
 available
 storage.estimate()
 estimate: odd
+answer:
+typeof: object
+as JSON:
 {"usage":12,"quota":1e+21}
+usage:
+typeof: number
+as JSON:
+12
+quota:
+typeof: number
+as JSON:
+1e+21
 == a quota that is not a number at all
 available
 storage.estimate()
 estimate: odd
+answer:
+typeof: object
+as JSON:
 {"usage":12,"quota":null}
+usage:
+typeof: number
+as JSON:
+12
+quota:
+typeof: number
+as JSON:
+null
 == an answer of nothing
 available
 storage.estimate()
 estimate: reading usage threw
+typeof: object
+as JSON:
 {"name":"TypeError","stack":"(the engine's stack)","message":"(the engine's own words)"}
 answer:
-text: none
+typeof: undefined
+undefined, no text
 == an answer of null
 available
 storage.estimate()
 estimate: reading usage threw
+typeof: object
+as JSON:
 {"name":"TypeError","stack":"(the engine's stack)","message":"(the engine's own words)"}
 answer:
+typeof: object
+as JSON:
 null
 == an answer whose usage throws as it is read
 available
 storage.estimate()
 estimate: reading usage threw
+typeof: object
+as JSON:
 {"name":"Error","message":"read usage"}
 answer:
+typeof: object
+as String:
 [object Object]
 == an answer whose quota throws as it is read
 available
 storage.estimate()
 estimate: reading quota threw
+typeof: object
+as JSON:
 {"name":"Error","message":"read quota"}
 answer:
+typeof: object
+as String:
 [object Object]
+usage:
+typeof: number
+as JSON:
+12
 == the platform rejects with an error
 available
 storage.estimate()
 estimate: refused
+typeof: object
+as JSON:
 {"name":"Error","message":"denied","code":"SecurityError"}
 == the platform rejects with nothing
 available
 storage.estimate()
 estimate: refused
-text: none
+typeof: undefined
+undefined, no text
 == the call throws as it is made
 available
 storage.estimate()
 estimate: thrown
+typeof: object
+as JSON:
 {"name":"Error","message":"threw"}
 == the storage has no estimate
 not available
 == there is no storage
 not available
-== a code JS never gives
+== a usage that is an object whose toJSON gives digits
 available
 storage.estimate()
-estimate: unexpected, code 9
+estimate: odd
+answer:
+typeof: object
+as JSON:
+{"usage":12,"quota":34}
+usage:
+typeof: object
+as JSON:
+12
+quota:
+typeof: number
+as JSON:
+34
+== a usage that is an object whose toString gives digits (its JSON throws)
+available
+storage.estimate()
+estimate: odd
+answer:
+typeof: object
+as String:
+[object Object]
+usage:
+typeof: object
+as String:
+12
+quota:
+typeof: number
+as JSON:
+34
+== a usage that is a BigInt
+available
+storage.estimate()
+estimate: odd
+answer:
+typeof: object
+as JSON:
+{"usage":"12","quota":34}
+usage:
+typeof: bigint
+as JSON:
+"12"
+quota:
+typeof: number
+as JSON:
+34
+== a usage that is a symbol
+available
+storage.estimate()
+estimate: odd
+answer:
+typeof: object
+as JSON:
+{"quota":34}
+usage:
+typeof: symbol
+as String:
+Symbol(twelve)
+quota:
+typeof: number
+as JSON:
+34
+== a quota that is a function
+available
+storage.estimate()
+estimate: odd
+answer:
+typeof: object
+as JSON:
+{"usage":12}
+usage:
+typeof: number
+as JSON:
+12
+quota:
+typeof: function
+as String:
+function quota() { return 34; }
+== a usage that is a thenable
+available
+storage.estimate()
+estimate: odd
+answer:
+typeof: object
+as JSON:
+{"usage":{},"quota":34}
+usage:
+typeof: object
+as JSON:
+{}
+quota:
+typeof: number
+as JSON:
+34
+== a usage that is a Proxy whose traps throw
+available
+storage.estimate()
+estimate: odd
+answer:
+typeof: object
+as String:
+[object Object]
+usage:
+typeof: object
+as its typeof:
+object
+quota:
+typeof: number
+as JSON:
+34
+== a quota that is a revoked Proxy
+available
+storage.estimate()
+estimate: odd
+answer:
+typeof: object
+as String:
+[object Object]
+usage:
+typeof: number
+as JSON:
+12
+quota:
+typeof: object
+as its typeof:
+object
+== a usage whose text is over 1 MiB
+available
+storage.estimate()
+estimate: odd
+answer:
+typeof: object
+as JSON:
+text: long, bytes:
+1572887
+{"usage":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+usage:
+typeof: string
+as JSON:
+text: long, bytes:
+1572866
+"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+quota:
+typeof: number
+as JSON:
+34
+== an answer that is a cycle, with a usage that is a string
+available
+storage.estimate()
+estimate: odd
+answer:
+typeof: object
+as String:
+[object Object]
+usage:
+typeof: string
+as JSON:
+"12"
+quota:
+typeof: number
+as JSON:
+34
+== an answer given as a thenable
+available
+storage.estimate()
+estimate: is
+usage:
+7
+quota:
+8
+answer:
+typeof: object
+as JSON:
+{"usage":7,"quota":8}
+== an answer that is a Proxy whose reads throw
+available
+storage.estimate()
+estimate: reading usage threw
+typeof: object
+as JSON:
+{"name":"Error","message":"read usage"}
+answer:
+typeof: object
+as its typeof:
+object
+== an answer that is a Proxy whose then throws
+available
+storage.estimate()
+estimate: refused
+typeof: object
+as JSON:
+{"name":"Error","message":"read then"}
+== a text that cannot be kept, its typeof kept
+available
+storage.estimate()
+estimate: odd
+answer:
+typeof: object
+text not kept, its typeof:
+object
+usage:
+typeof: number
+text not kept, its typeof:
+number
+quota:
+typeof: number
+text not kept, its typeof:
+number
+== a text that cannot be kept, nor its typeof
+available
+storage.estimate()
+estimate: odd
+answer:
+typeof: object
+nothing kept
+usage:
+typeof: number
+nothing kept
+quota:
+typeof: number
+nothing kept
+== a code JS never gives: a step 9
+available
+storage.estimate()
+estimate: unexpected, code:
+1414129
+kept:
+{"usage":1,"quota":2}
+usage kept:
+1
+quota kept:
+2
+== a code JS never gives: a form 7 for the answer
+available
+storage.estimate()
+estimate: unexpected, code:
+1414721
+kept:
+{"usage":1,"quota":2}
+usage kept:
+1
+quota kept:
+2
+== a code JS never gives: a typeof 0 for the usage
+available
+storage.estimate()
+estimate: unexpected, code:
+1410121
+kept:
+{"usage":1,"quota":2}
+usage kept:
+1
+quota kept:
+2
+== a code JS never gives: a text where the form of the quota says none
+available
+storage.estimate()
+estimate: unexpected, code:
+4414121
+kept:
+{"usage":1,"quota":2}
+usage kept:
+1
+quota kept:
+2
+== a code JS never gives: a fact in a slot the rejection does not use
+available
+storage.estimate()
+estimate: unexpected, code:
+1412
+kept:
+text: none
+usage kept:
+text: none
+quota kept:
+text: none
+== a code JS never gives: a negative code
+available
+storage.estimate()
+estimate: unexpected, code:
+negative
 kept:
 {"usage":1,"quota":2}
 usage kept:

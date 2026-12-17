@@ -9,17 +9,25 @@ staload DC = "wasm.bats-packages.dev/bridge/src/decompress.bats"
 fn free_text (t: $R.option([k:nat] $DC.dblob(k))): void =
   case+ t of ~$R.some(b) => $DC.blob_free(b) | ~$R.none() => ()
 
-(* An estimate with a throw while its usage or quota was read left out: the
-   app would not say what threw *)
+(* An odd answer let go with its usage: the text JS kept of it would leak *)
 fn f (a: $SE.estimate_answer): void =
   case+ a of
   | ~$SE.EstimateIs(usage, quota, answer) => let
       val () = $DC.blob_free(usage)
       val () = $DC.blob_free(quota)
-    in free_text(answer) end
-  | ~$SE.EstimateRefused(t) => free_text(t)
-  | ~$SE.EstimateThrown(t) => free_text(t)
-  | ~$SE.EstimateAnswerOdd(t) => free_text(t)
+    in $SE.estimate_value_free(answer) end
+  | ~$SE.EstimateRefused(v) => $SE.estimate_value_free(v)
+  | ~$SE.EstimateThrown(v) => $SE.estimate_value_free(v)
+  | ~$SE.EstimateAnswerOdd(answer, _, quota) => let
+      val () = $SE.estimate_value_free(answer)
+    in $SE.estimate_value_free(quota) end
+  | ~$SE.EstimateUsageThrown(answer, what) => let
+      val () = $SE.estimate_value_free(answer)
+    in $SE.estimate_value_free(what) end
+  | ~$SE.EstimateQuotaThrown(answer, usage, what) => let
+      val () = $SE.estimate_value_free(answer)
+      val () = $SE.estimate_value_free(usage)
+    in $SE.estimate_value_free(what) end
   | ~$SE.EstimateUnexpected(_, kept, usage, quota) => let
       val () = free_text(kept)
       val () = free_text(usage)

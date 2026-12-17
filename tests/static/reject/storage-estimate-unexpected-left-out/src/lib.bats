@@ -16,13 +16,20 @@ fn f (a: $SE.estimate_answer): void =
   | ~$SE.EstimateIs(usage, quota, answer) => let
       val () = $DC.blob_free(usage)
       val () = $DC.blob_free(quota)
-    in free_text(answer) end
-  | ~$SE.EstimateRefused(t) => free_text(t)
-  | ~$SE.EstimateThrown(t) => free_text(t)
-  | ~$SE.EstimateAnswerOdd(t) => free_text(t)
-  | ~$SE.EstimateReadThrown(_, what, answer) => let
-      val () = free_text(what)
-    in free_text(answer) end
+    in $SE.estimate_value_free(answer) end
+  | ~$SE.EstimateRefused(v) => $SE.estimate_value_free(v)
+  | ~$SE.EstimateThrown(v) => $SE.estimate_value_free(v)
+  | ~$SE.EstimateAnswerOdd(answer, usage, quota) => let
+      val () = $SE.estimate_value_free(answer)
+      val () = $SE.estimate_value_free(usage)
+    in $SE.estimate_value_free(quota) end
+  | ~$SE.EstimateUsageThrown(answer, what) => let
+      val () = $SE.estimate_value_free(answer)
+    in $SE.estimate_value_free(what) end
+  | ~$SE.EstimateQuotaThrown(answer, usage, what) => let
+      val () = $SE.estimate_value_free(answer)
+      val () = $SE.estimate_value_free(usage)
+    in $SE.estimate_value_free(what) end
 
 fn g (): void =
   $P.finish<$SE.estimate_answer>($SE.storage_estimate_answer(), llam (a) => f(a))
