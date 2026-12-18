@@ -20,6 +20,7 @@ staload "./kv_update.bats"
 staload "./store_outside.bats"
 staload "./outside_keys.bats"
 staload "./storage_estimate.bats"
+staload "./package_info.bats"
 staload "./stash.bats"
 staload "./decompress.bats"
 staload "./event.bats"
@@ -288,6 +289,16 @@ end (* #target wasm *)
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 179274] $B.builder(m),
    wasm_name: string nw, root_id: string nr): void
 
+(* The bridge with the package-info plugin's atoms (package_info.bats,
+   bridge#344): the storage estimate form's JS plus their section, so the
+   bound is larger again. The storage estimate forms are kept beside it *)
+#pub fun produce_bridge_package_info {n:nat | n + 179787 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 179787] $B.builder(m)): void
+
+#pub fun produce_bridge_app_package_info {nw:nat | nw < 200}{nr:nat | nr < 100}{n:nat | n + 181787 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 181787] $B.builder(m),
+   wasm_name: string nw, root_id: string nr): void
+
 (* The service worker: the shell is cached when it is installed, and
    every same-origin GET of a file directly in its scope goes to the
    network first (so a new build is used as soon as it is served), its
@@ -313,6 +324,16 @@ end (* #target wasm *)
    indent: [s:nat | s <= 4] string s): void
 
 implement produce_plugin_dependencies (b, indent) = put_plugin_dependencies(b, indent)
+
+(* produce_plugin_dependencies with the package-info plugin too
+   (package_info.bats, bridge#344): its line does not fit the old bound, so
+   the form above writes the table without it and is kept as it is
+   (keyword: plugin-overlap) *)
+#pub fun produce_plugin_dependencies_package_info {n:nat | n + 737 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 737] $B.builder(m),
+   indent: [s:nat | s <= 4] string s): void
+
+implement produce_plugin_dependencies_package_info (b, indent) = put_plugin_dependencies_package_info(b, indent)
 
 (* The Kotlin standard library's version the native app needs for the
    plugins (plugins.bats): the newest any of them is compiled with *)
@@ -456,6 +477,13 @@ implement produce_bridge_app_outside_keys (b, wasm_name, root_id) = let
 in end
 
 implement produce_bridge_storage_estimate(b) = emit_js_all_storage_estimate(b)
+
+implement produce_bridge_package_info(b) = emit_js_all_package_info(b)
+
+implement produce_bridge_app_package_info (b, wasm_name, root_id) = let
+  val () = emit_js_all_package_info(b)
+  val () = _produce_app_tail(b, wasm_name, root_id)
+in end
 
 implement produce_bridge_app_storage_estimate (b, wasm_name, root_id) = let
   val () = emit_js_all_storage_estimate(b)

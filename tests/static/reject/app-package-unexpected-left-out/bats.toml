@@ -1,0 +1,11 @@
+[package]
+name = "app-package-unexpected-left-out"
+kind = "lib"
+
+[dependencies]
+"array" = ""
+"builder" = ""
+"json" = ""
+"promise" = ""
+"result" = ""
+"wasm.bats-packages.dev/bridge" = ""

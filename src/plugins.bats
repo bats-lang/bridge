@@ -51,6 +51,10 @@
      AuthorizationClient (google_authorize.bats): bats-lang's own,
      bats-lang/capacitor-plugins' google-authorize *)
   | PluginGoogleAuthorize(1)
+  (* The app's own package and the WebView's package, as Android's
+     package manager reports them (package_info.bats): bats-lang's own,
+     bats-lang/capacitor-plugins' package-info *)
+  | PluginPackageInfo(1)
 
 #pub stadef PLUGIN_COUNT = 8
 
@@ -62,6 +66,24 @@
 
 (* The i-th plugin of the table, for walking it *)
 #pub fn plugin_at {i:nat | i < PLUGIN_COUNT} (i: int i): plugin(GIT_AT(i))
+
+(* The table with PackageInfo, its ninth: the three above keep their
+   published values, the table before it (keyword: plugin-overlap,
+   bridge#344) *)
+stadef PLUGIN_COUNT_PACKAGE_INFO = 9
+stadef GIT_AT_PACKAGE_INFO(i:int) = ifint(i == 8, 1, GIT_AT(i))
+stadef GIT_FROM_PACKAGE_INFO(i:int) = ifint(i <= 8, 1, 0) + GIT_FROM(i)
+
+fn plugin_at_package_info {i:nat | i < PLUGIN_COUNT_PACKAGE_INFO} (i: int i): plugin(GIT_AT_PACKAGE_INFO(i)) =
+  if i = 0 then PluginSystemBars
+  else if i = 1 then PluginScreenOrientation
+  else if i = 2 then PluginScreenBrightness
+  else if i = 3 then PluginShare
+  else if i = 4 then PluginFilesystem
+  else if i = 5 then PluginBrowser
+  else if i = 6 then PluginApp
+  else if i = 7 then PluginGoogleAuthorize
+  else PluginPackageInfo
 
 (* The name the JS reaches it by, Capacitor.Plugins[name] *)
 #pub fn plugin_name {g:int} (p: plugin(g)): [s:pos | s <= 24] string s
@@ -84,6 +106,7 @@ implement plugin_origin (p) =
   | PluginBrowser() => Package()
   | PluginApp() => Package()
   | PluginGoogleAuthorize() => Package()
+  | PluginPackageInfo() => Package()
 
 (* The npm package the app installs for it (Capacitor's runtime, for a
    CapacitorCore plugin): its name, as package.json names it *)
@@ -107,37 +130,24 @@ implement plugin_origin (p) =
 
 #pub fn plugin_source {g:int} (p: plugin(g)): plugin_source(g)
 
-implement plugin_at (i) =
-  if i = 0 then PluginSystemBars
-  else if i = 1 then PluginScreenOrientation
-  else if i = 2 then PluginScreenBrightness
-  else if i = 3 then PluginShare
-  else if i = 4 then PluginFilesystem
-  else if i = 5 then PluginBrowser
-  else if i = 6 then PluginApp
-  else PluginGoogleAuthorize
+implement plugin_at (i) = plugin_at_package_info(i)
 
-implement plugin_name (p) =
+(* A plugin's name and its package, one table so a plugin is added once (keyword: plugin-names) *)
+fn _plugin_texts {g:int} (p: plugin(g)): @([s:pos | s <= 24] string s, [s:pos | s <= 40] string s) =
   case+ p of
-  | PluginSystemBars() => "SystemBars"
-  | PluginScreenOrientation() => "ScreenOrientation"
-  | PluginScreenBrightness() => "ScreenBrightness"
-  | PluginShare() => "Share"
-  | PluginFilesystem() => "Filesystem"
-  | PluginBrowser() => "Browser"
-  | PluginApp() => "App"
-  | PluginGoogleAuthorize() => "GoogleAuthorize"
+  | PluginSystemBars() => @("SystemBars", "@capacitor/android")
+  | PluginScreenOrientation() => @("ScreenOrientation", "@capacitor/screen-orientation")
+  | PluginScreenBrightness() => @("ScreenBrightness", "@capacitor-community/screen-brightness")
+  | PluginShare() => @("Share", "@capacitor/share")
+  | PluginFilesystem() => @("Filesystem", "@capacitor/filesystem")
+  | PluginBrowser() => @("Browser", "@capacitor/browser")
+  | PluginApp() => @("App", "@capacitor/app")
+  | PluginGoogleAuthorize() => @("GoogleAuthorize", "@bats-lang/capacitor-google-authorize")
+  | PluginPackageInfo() => @("PackageInfo", "@bats-lang/capacitor-package-info")
 
-implement plugin_package (p) =
-  case+ p of
-  | PluginSystemBars() => "@capacitor/android"
-  | PluginScreenOrientation() => "@capacitor/screen-orientation"
-  | PluginScreenBrightness() => "@capacitor-community/screen-brightness"
-  | PluginShare() => "@capacitor/share"
-  | PluginFilesystem() => "@capacitor/filesystem"
-  | PluginBrowser() => "@capacitor/browser"
-  | PluginApp() => "@capacitor/app"
-  | PluginGoogleAuthorize() => "@bats-lang/capacitor-google-authorize"
+implement plugin_name (p) = (_plugin_texts(p)).0
+
+implement plugin_package (p) = (_plugin_texts(p)).1
 
 (* Registry versions are exact (repository-prototype#352, the CI-pins rule): a caret
    range lets an install move under a passing commit. Each is the newest
@@ -155,10 +165,13 @@ implement plugin_source (p) =
   (* capacitor-plugins' main after its #6 (quire#334) *)
   | PluginGoogleAuthorize() => Git("bats-lang/capacitor-plugins",
       "0c5fa45f7a38a8bbce1645c912e5a81a2e495735", "/packages/google-authorize")
+  (* capacitor-plugins' main after its #67 (bridge#344, for quire#1479) *)
+  | PluginPackageInfo() => Git("bats-lang/capacitor-plugins",
+      "c54bbbad7e76a4d4093f43ef98cd952445228ac3", "/packages/package-info")
 
 (* The Kotlin standard library the app needs: the newest any plugin's
    Android code is compiled with (Filesystem 8.1.5's, 2.2.20; the others
-   are Java, Browser's, App's and GoogleAuthorize's too). An older one the app forces makes a plugin's code fail as
+   are Java, Browser's, App's, GoogleAuthorize's and PackageInfo's too). An older one the app forces makes a plugin's code fail as
    it runs, missing a class of the newer library (SpillingKt, quire#223).
    A plugin added or updated here that is compiled with a newer Kotlin
    moves it *)
@@ -218,30 +231,43 @@ fn put_dependency {g:nat | g <= 1}{n:nat | n + LINE_MOST + GIT_LONGER <= $B.BUIL
   val () = put_source(b, plugin_source(p))
 in $B.bput(b, "\"") end
 
-(* The longest the lines of the table's plugins from the i-th on can be *)
-stadef LINES_FROM(i:int) = LINE_MOST * (PLUGIN_COUNT - i) + GIT_LONGER * GIT_FROM(i)
+(* The longest the lines of the table's plugins from the i-th to the one
+   before the stop-th can be (keyword: plugin-overlap) *)
+stadef LINES_FROM(i:int, stop:int) = LINE_MOST * (stop - i) + GIT_LONGER * (GIT_FROM_PACKAGE_INFO(i) - GIT_FROM_PACKAGE_INFO(stop))
 
-fun put_dependencies_from {i:nat | i <= PLUGIN_COUNT}{n:nat | n + LINES_FROM(i) <= $B.BUILDER_CAP} .<PLUGIN_COUNT - i>.
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + LINES_FROM(i)] $B.builder(m),
-   i: int i, indent: [s:nat | s <= 4] string s, sep: bool): void =
-  if i >= 8 then ()
+fun put_dependencies_from {i,stop:nat | i <= stop; 8 <= stop; stop <= PLUGIN_COUNT_PACKAGE_INFO}{n:nat | n + LINES_FROM(i, stop) <= $B.BUILDER_CAP} .<stop - i>.
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + LINES_FROM(i, stop)] $B.builder(m),
+   i: int i, stop: int stop, indent: [s:nat | s <= 4] string s, sep: bool): void =
+  if i >= stop then ()
   else let
-    val p = plugin_at(i)
+    val p = plugin_at_package_info(i)
   in
     case+ plugin_origin(p) of
-    | CapacitorCore() => put_dependencies_from(b, i + 1, indent, sep)
+    | CapacitorCore() => put_dependencies_from(b, i + 1, stop, indent, sep)
     | Package() => let
         val () = put_dependency(b, p, indent, sep)
-      in put_dependencies_from(b, i + 1, indent, true) end
+      in put_dependencies_from(b, i + 1, stop, indent, true) end
   end
 
 (* Each plugin's package as a package.json dependency (a CapacitorCore
    plugin has none of its own), "<package>": "<source>", each line after
    indent and all but the last ending in a comma; no newline after the
-   last *)
+   last. The table's first eight only, in their old bound: PackageInfo's
+   line does not fit it (keyword: plugin-overlap, bridge#344), so an app
+   that installs it calls put_plugin_dependencies_package_info *)
 #pub fn put_plugin_dependencies {n:nat | n + 640 <= $B.BUILDER_CAP}
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 640] $B.builder(m),
    indent: [s:nat | s <= 4] string s): void
 
 implement put_plugin_dependencies (b, indent) =
-  put_dependencies_from(b, 0, indent, false)
+  put_dependencies_from(b, 0, 8, indent, false)
+
+(* put_plugin_dependencies with every plugin of the table, PackageInfo
+   (package_info.bats) too, so its bound is larger (keyword:
+   plugin-overlap) *)
+#pub fn put_plugin_dependencies_package_info {n:nat | n + 737 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 737] $B.builder(m),
+   indent: [s:nat | s <= 4] string s): void
+
+implement put_plugin_dependencies_package_info (b, indent) =
+  put_dependencies_from(b, 0, 9, indent, false)

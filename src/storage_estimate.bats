@@ -106,6 +106,17 @@ staload "./decompress.bats"
 (* A text kept with a code JS never gives, let go *)
 #pub fn estimate_raw_free (raw: estimate_raw): void
 
+(* What JS kept under a call's number in a slot (0 to 2), decoded from the
+   two digits estimateKeep gave for it: the value, or the text as JS kept it
+   when the digits are ones JS never gives. For another atom whose JS writes
+   its answer down with estimateKeep (package_info.bats, bridge#344) *)
+#pub fn estimate_value_kept (resolver_id: int, slot: int, fact: int)
+  : $R.result(estimate_value, $R.option(estimate_raw))
+
+(* The text JS kept under a call's number in a slot, as it kept it: for a code
+   JS never gives *)
+#pub fn estimate_raw_kept (resolver_id: int, slot: int): $R.option(estimate_raw)
+
 (* Whether there is navigator.storage.estimate: in browsers and in the app's
    WebView (Chromium) *)
 #pub fun storage_estimate_available(): estimate_presence
@@ -247,6 +258,10 @@ fn _value (fact: int, text: $R.option([n:nat] dblob(n)))
     | ~$R.none() => $R.ok(EstimateValue(kind, TextNotKept()))
     | ~$R.some(blob) => $R.err(_raw_of($R.some(blob))))
   | ~ShapeUnknown() => $R.err(_raw_of(text))
+
+implement estimate_value_kept (resolver_id, slot, fact) = _value(fact, _text(resolver_id, slot))
+
+implement estimate_raw_kept (resolver_id, slot) = _raw_of(_text(resolver_id, slot))
 
 (* A slot as JS kept it: its text, decoded or not *)
 fn _raw (slot: $R.result(estimate_value, $R.option(estimate_raw))): $R.option(estimate_raw) =
