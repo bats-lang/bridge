@@ -1,0 +1,6 @@
+[package]
+name = "wasm-binary-does-not-link"
+kind = "bin"
+
+[dependencies]
+"wasm.bats-packages.dev/bridge" = ""

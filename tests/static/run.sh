@@ -4,6 +4,7 @@
 # tests/static/reject/ must fail it with the message in its `expect`
 # file (so it is rejected for the right reason); each line of an
 # `expect` is a message it may fail with.
+# A fixture with a binary (src/bin) must also build: `bats check` links nothing (bats#812).
 # Fixtures depend on this checkout, which is uploaded to a scratch copy
 # of the repository first.
 #
@@ -28,12 +29,13 @@ fail=0
 # Plugin names (no capPlugin call written outside src/plugins.bats): `bats test`
 # (src/plugin_names.bats).
 
-check() { # dir -> runs lock + check, log in $TMP/<name>.log
+check() { # dir -> runs lock + check (+ build of a binary), log in $TMP/<name>.log
   w="$TMP/w-$(basename "$1")"
   rm -rf "$w"; cp -R "$1" "$w"
   # --dev: the checkout uploads as a dev version, which bats lock skips
   # without it (as the Rust bats does).
-  (cd "$w" && bats lock --dev --repository "$TMP/repo" && bats check --repository "$TMP/repo") \
+  (cd "$w" && bats lock --dev --repository "$TMP/repo" && bats check --repository "$TMP/repo" \
+    && { [ ! -d src/bin ] || bats build --only debug --repository "$TMP/repo"; }) \
     > "$TMP/$(basename "$1").log" 2>&1
 }
 
@@ -41,7 +43,7 @@ for d in "$ROOT"/tests/static/accept/*/; do
   [ -d "$d" ] || continue
   n=$(basename "$d")
   if check "$d"; then echo "ok   accept/$n"
-  else echo "FAIL accept/$n: should type-check"; grep -E 'error' "$TMP/$n.log" | head -5; fail=1; fi
+  else echo "FAIL accept/$n: should pass"; grep -E 'error' "$TMP/$n.log" | head -5; fail=1; fi
 done
 
 for d in "$ROOT"/tests/static/reject/*/; do
