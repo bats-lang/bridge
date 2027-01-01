@@ -1,25 +1,31 @@
-loads: mark bats-wasm-fetched
-loads: mark bats-wasm-instantiated
 [bats:info] started
-loads: mark bats-app-started
 loads: Loading (errors logged: 0)
-offline: mark bats-load-failed (TypeError: Failed to fetch)
 offline: <p role="alert">The app could not be loaded. Check your connection and try again.</p><button>Try again</button> (errors logged: 1)
 offline: Try again reloads 1
-not found: mark bats-load-failed (Error: app.wasm: HTTP 404)
 not found: <p role="alert">The app could not be loaded. Check your connection and try again.</p><button>Try again</button> (errors logged: 1)
 not found: Try again reloads 1
-damaged: mark bats-wasm-fetched
-damaged: mark bats-load-failed (CompileError)
 damaged: <p role="alert">The app could not be loaded. Check your connection and try again.</p><button>Try again</button> (errors logged: 1)
 damaged: Try again reloads 1
-start throws: mark bats-wasm-fetched
-start throws: mark bats-wasm-instantiated
-start throws: mark bats-load-failed (Error: main threw)
-start throws: <p role="alert">The app could not be loaded. Check your connection and try again.</p><button>Try again</button> (errors logged: 1)
-start throws: Try again reloads 1
-aborted: mark bats-load-failed (AbortError: The user aborted a request.)
-aborted: Loading (errors logged: 0)
-page going away: mark bats-load-failed (TypeError: Failed to fetch)
+[bats:info] started
+aborted once: fetched 2 times
+aborted once: Loading (errors logged: 0)
+[bats:info] started
+body aborted once: fetched 2 times
+body aborted once: Loading (errors logged: 0)
+instantiate aborted: <p role="alert">The app could not be loaded. Check your connection and try again.</p><button>Try again</button> (errors logged: 1)
+instantiate aborted: Try again reloads 1
+aborted: fetched 2 times
+aborted: <p role="alert">The app could not be loaded. Check your connection and try again.</p><button>Try again</button> (errors logged: 1)
+aborted: Try again reloads 1
 page going away: Loading (errors logged: 0)
+[bats:info] started
+failed away, came back: fetched 2 times
+failed away, came back: Loading (errors logged: 0)
+failed away, came back, failed: fetched 2 times
+failed away, came back, failed: <p role="alert">The app could not be loaded. Check your connection and try again.</p><button>Try again</button> (errors logged: 1)
+failed away, came back, failed: Try again reloads 1
+damaged away, came back: <p role="alert">The app could not be loaded. Check your connection and try again.</p><button>Try again</button> (errors logged: 1)
+damaged away, came back: Try again reloads 1
+came back, then failed: <p role="alert">The app could not be loaded. Check your connection and try again.</p><button>Try again</button> (errors logged: 1)
+came back, then failed: Try again reloads 1
 escaped: 0

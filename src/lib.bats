@@ -372,10 +372,16 @@ implement produce_bridge_book(b) = emit_js_all_book(b)
    runs to say it: the root is replaced by a plain message, in an alert,
    and a Try again button that reloads, and the error is logged. A load
    cut short because the page is going away (a reload, a navigation:
-   pagehide) or aborted shows nothing. Each step leaves a performance mark
-   (loader-marks, bridge#355): bats-wasm-fetched here, bats-wasm-instantiated
-   and bats-app-started in loadWASM, and bats-load-failed for every failure,
-   the ones that show nothing too, with the error as text *)
+   pagehide) shows nothing while it is away. A fetch cut short, by that or by
+   an abort, is made once more on a page that stays or comes back. Only
+   pagehide says that a page leaves: the loader gives fetch no signal, so
+   an abort on a page that stays is the browser's (window.stop()), and the
+   error's name says nothing of it. loadWASM is called once, since it takes
+   the host's files before it instantiates and a start that failed may have
+   run in part (bridge#96, bridge#357). Each step leaves a performance mark
+   (bridge#355): bats-wasm-fetched here, bats-wasm-instantiated and
+   bats-app-started in loadWASM, and bats-load-failed for every failure, the
+   ones that show nothing too, with the error as text *)
 fn _produce_app_tail {nw:nat | nw < 200}{nr:nat | nr < 100}{n:nat | n + 2000 <= $B.BUILDER_CAP}
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 2000] $B.builder(m),
    wasm_name: string nw, root_id: string nr): void = let
@@ -386,26 +392,42 @@ fn _produce_app_tail {nw:nat | nw < 200}{nr:nat | nr < 100}{n:nat | n + 2000 <= 
   val () = $B.bput(b, wasm_name)
   val () = $B.bput(b, "';\n")
   val () = $B.bput(b, "let batsLeaving = false;\n")
+  val () = $B.bput(b, "let batsBack = () => {};\n")
   val () = $B.bput(b, "window.addEventListener('pagehide', () => { batsLeaving = true; });\n")
-  val () = $B.bput(b, "try {\n")
-  val () = $B.bput(b, "  const resp = await fetch(batsWasmName);\n")
-  val () = $B.bput(b, "  if (!resp.ok) throw new Error(batsWasmName + ': HTTP ' + resp.status);\n")
-  val () = $B.bput(b, "  const wasmBytes = await resp.arrayBuffer();\n")
-  val () = $B.bput(b, "  performance.mark('bats-wasm-fetched');\n")
-  val () = $B.bput(b, "  await loadWASM(wasmBytes, root, {});\n")
-  val () = $B.bput(b, "} catch (e) {\n")
-  val () = $B.bput(b, "  performance.mark('bats-load-failed', { detail: String(e) });\n")
-  val () = $B.bput(b, "  if (!batsLeaving && !(e && e.name === 'AbortError')) {\n")
-  val () = $B.bput(b, "    console.error(e);\n")
-  val () = $B.bput(b, "    const said = document.createElement('p');\n")
-  val () = $B.bput(b, "    said.setAttribute('role', 'alert');\n")
-  val () = $B.bput(b, "    said.textContent = 'The app could not be loaded. Check your connection and try again.';\n")
-  val () = $B.bput(b, "    const again = document.createElement('button');\n")
-  val () = $B.bput(b, "    again.textContent = 'Try again';\n")
-  val () = $B.bput(b, "    again.addEventListener('click', () => location.reload());\n")
-  val () = $B.bput(b, "    root.replaceChildren(said, again);\n")
+  val () = $B.bput(b, "window.addEventListener('pageshow', e => {\n")
+  val () = $B.bput(b, "  if (!e.persisted) return;\n")
+  val () = $B.bput(b, "  const back = batsBack;\n")
+  val () = $B.bput(b, "  batsLeaving = false;\n")
+  val () = $B.bput(b, "  batsBack = () => {};\n")
+  val () = $B.bput(b, "  back();\n")
+  val () = $B.bput(b, "});\n")
+  val () = $B.bput(b, "const batsSayFailed = e => {\n")
+  val () = $B.bput(b, "  console.error(e);\n")
+  val () = $B.bput(b, "  const said = document.createElement('p');\n")
+  val () = $B.bput(b, "  said.setAttribute('role', 'alert');\n")
+  val () = $B.bput(b, "  said.textContent = 'The app could not be loaded. Check your connection and try again.';\n")
+  val () = $B.bput(b, "  const again = document.createElement('button');\n")
+  val () = $B.bput(b, "  again.textContent = 'Try again';\n")
+  val () = $B.bput(b, "  again.addEventListener('click', () => location.reload());\n")
+  val () = $B.bput(b, "  root.replaceChildren(said, again);\n")
+  val () = $B.bput(b, "};\n")
+  val () = $B.bput(b, "const batsLoad = async first => {\n")
+  val () = $B.bput(b, "  let fetched = false;\n")
+  val () = $B.bput(b, "  try {\n")
+  val () = $B.bput(b, "    const resp = await fetch(batsWasmName);\n")
+  val () = $B.bput(b, "    if (!resp.ok) throw new Error(batsWasmName + ': HTTP ' + resp.status);\n")
+  val () = $B.bput(b, "    const bytes = await resp.arrayBuffer();\n")
+  val () = $B.bput(b, "    performance.mark('bats-wasm-fetched');\n")
+  val () = $B.bput(b, "    fetched = true;\n")
+  val () = $B.bput(b, "    await loadWASM(bytes, root, {});\n")
+  val () = $B.bput(b, "  } catch (e) {\n")
+  val () = $B.bput(b, "    performance.mark('bats-load-failed', { detail: String(e) });\n")
+  val () = $B.bput(b, "    const cut = batsLeaving || (e && e.name === 'AbortError');\n")
+  val () = $B.bput(b, "    const next = () => first && cut && !fetched ? batsLoad(false) : batsSayFailed(e);\n")
+  val () = $B.bput(b, "    if (batsLeaving) batsBack = next; else await next();\n")
   val () = $B.bput(b, "  }\n")
-  val () = $B.bput(b, "}\n")
+  val () = $B.bput(b, "};\n")
+  val () = $B.bput(b, "await batsLoad(true);\n")
   val () = $B.bput(b, "if ('serviceWorker' in navigator) {\n")
   val () = $B.bput(b, "  navigator.serviceWorker.register('service-worker.js');\n")
   val () = $B.bput(b, "}\n")
