@@ -31,7 +31,7 @@ let current = '';
 performance.mark = (name, options) => {
   const made = mark(name, options);
   // the engine words the damaged file's error, so only its name is printed
-  const said = current === 'damaged' && made.detail ? made.detail.split(':')[0] : made.detail;
+  const said = current.startsWith('damaged') && made.detail ? made.detail.split(':')[0] : made.detail;
   lines.push(`${current}: mark ${made.name}${said === null ? '' : ` (${said})`}`);
   return made;
 };
