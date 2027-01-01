@@ -124,6 +124,90 @@ unreadable: file rejected
 {"name":"Error","message":"the file cannot be read"}
 done
 calls: readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/a"; readFile "store/c"; readFile "store/r"; readdir ""; readdir "store"; readdir ""; readdir "store"; writeFile "store/k.tmp"; rename store/k.tmp -> store/k; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/k"; writeFile "store/k.tmp"; rename store/k.tmp -> store/k; readdir ""; readdir "store"; readFile "store/k"; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/a"; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/a"; writeFile "store/journal.batch.tmp"; rename store/journal.batch.tmp -> store/journal.batch; writeFile "store/a.tmp"; rename store/a.tmp -> store/a; writeFile "store/b.tmp"; rename store/b.tmp -> store/b; readdir ""; readdir "store"; deleteFile "store/c"; writeFile "store/d.tmp"; rename store/d.tmp -> store/d; readdir ""; readdir "store"; deleteFile "store/journal.batch"; readdir ""; readdir "store"; readFile "store/b"; readdir ""; readdir "store"; readFile "store/a"; readFile "store/b"; readFile "store/d"; readFile "store/k"; readFile "store/r"; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/r"
+== the app: a journal that is no batch
+state before
+get b
+absent
+entries
+found
+<1><0>a<5><0><0><0>old-a<1><0>c<5><0><0><0>old-c<1><0>r<0><0><0><0>
+first closure given
+unreadable: unexpected other code
+update 1
+not updated
+not stored: journal malformed
+second closure given
+unreadable: unexpected other code
+update 2
+not updated
+not stored: journal malformed
+get k
+absent
+closure given
+unreadable: unexpected other code
+update keep
+not updated
+not stored: journal malformed
+closure given
+unreadable: unexpected other code
+update batch
+not updated
+not stored: journal malformed
+state after
+get b
+absent
+entries
+found
+<1><0>a<5><0><0><0>old-a<1><0>c<5><0><0><0>old-c<1><0>r<0><0><0><0>
+closure given
+unreadable: unexpected other code
+update unreadable
+not updated
+not stored: journal malformed
+done
+calls: readdir ""; readdir "store"; readFile "store/journal.batch"; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/journal.batch"; readdir ""; readdir "store"; readFile "store/a"; readFile "store/c"; readFile "store/r"; readdir ""; readdir "store"; readFile "store/journal.batch"; readdir ""; readdir "store"; readFile "store/journal.batch"; readdir ""; readdir "store"; readFile "store/journal.batch"; readdir ""; readdir "store"; readFile "store/journal.batch"; readdir ""; readdir "store"; readFile "store/journal.batch"; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/journal.batch"; readdir ""; readdir "store"; readFile "store/journal.batch"; readdir ""; readdir "store"; readFile "store/journal.batch"; readdir ""; readdir "store"; readFile "store/journal.batch"; readdir ""; readdir "store"; readFile "store/journal.batch"; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/journal.batch"; readdir ""; readdir "store"; readFile "store/a"; readFile "store/c"; readFile "store/r"; readdir ""; readdir "store"; readFile "store/journal.batch"; readdir ""; readdir "store"; readFile "store/journal.batch"
+== the app: a journal gone at its read
+state before
+get b
+absent
+entries
+found
+<1><0>a<5><0><0><0>old-a<1><0>c<5><0><0><0>old-c<1><0>r<0><0><0><0>
+first closure given
+absent
+update 1
+updated
+second closure given
+found
+one
+update 2
+updated
+get k
+found
+two
+closure given
+found
+old-a
+update keep
+kept as read
+closure given
+found
+old-a
+update batch
+updated
+state after
+get b
+found
+new-b
+entries
+found
+<1><0>a<5><0><0><0>new-a<1><0>b<5><0><0><0>new-b<1><0>d<5><0><0><0>new-d<1><0>k<3><0><0><0>two<1><0>r<0><0><0><0>
+closure given
+unreadable: file empty
+update unreadable
+unreadable: file empty
+done
+calls: readdir ""; readdir "store"; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/a"; readFile "store/c"; readFile "store/r"; readdir ""; readdir "store"; readdir ""; readdir "store"; writeFile "store/k.tmp"; rename store/k.tmp -> store/k; readdir ""; readdir "store"; readFile "store/journal.batch"; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/k"; writeFile "store/k.tmp"; rename store/k.tmp -> store/k; readdir ""; readdir "store"; readFile "store/k"; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/a"; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/a"; writeFile "store/journal.batch.tmp"; rename store/journal.batch.tmp -> store/journal.batch; writeFile "store/a.tmp"; rename store/a.tmp -> store/a; writeFile "store/b.tmp"; rename store/b.tmp -> store/b; readdir ""; readdir "store"; deleteFile "store/c"; writeFile "store/d.tmp"; rename store/d.tmp -> store/d; readdir ""; readdir "store"; deleteFile "store/journal.batch"; readdir ""; readdir "store"; readFile "store/b"; readdir ""; readdir "store"; readFile "store/a"; readFile "store/b"; readFile "store/d"; readFile "store/k"; readFile "store/r"; readdir ""; readdir "store"; readdir ""; readdir "store"; readFile "store/r"
 == the app over no files gives a browser's answers for the updates: true
 == the second update was given what the first wrote: true
 == the app stopped after each of its 64 calls, then played again over the same files

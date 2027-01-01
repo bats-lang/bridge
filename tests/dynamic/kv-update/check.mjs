@@ -27,8 +27,10 @@ const b64 = (s) => Buffer.from(s).toString('base64');
 
 // A Filesystem that keeps its files in a map, as the plugin answers. It stops
 // after `budget` calls: every call after that rejects, and has no effect
-function filesystem(log, files, budget, rejectRead) {
-  let made = 0;
+// (journalGone: once a key's file k is written, a journal another page left is there,
+// which that page deletes as this one asks to read it: between its listing and its read)
+function filesystem(log, files, budget, rejectRead, journalGone) {
+  let made = 0, gone = false;
   const note = (call, o) => log.push(`${call} ${o.path !== undefined ? JSON.stringify(o.path) : o.from + ' -> ' + o.to}`);
   const stops = (call, o) => {
     note(call, o);
@@ -47,6 +49,7 @@ function filesystem(log, files, budget, rejectRead) {
       if (e) return Promise.reject(e);
       if (!files.has(o.from)) return Promise.reject(new Error('Source does not exist'));
       files.set(o.to, files.get(o.from)); files.delete(o.from);
+      if (journalGone && o.to === 'store/k') { journalGone = false; files.set('store/journal.batch', b64('\x02\x01\x00x')); gone = true; }
       return Promise.resolve();
     },
     readdir: (o) => {
@@ -59,6 +62,7 @@ function filesystem(log, files, budget, rejectRead) {
     readFile: (o) => {
       const e = stops('readFile', o);
       if (e) return Promise.reject(e);
+      if (gone && o.path === 'store/journal.batch') { gone = false; files.delete(o.path); }
       if (rejectRead && o.path === 'store/r') return Promise.reject({ name: 'Error', message: 'the file cannot be read' });
       return files.has(o.path) ? Promise.resolve({ data: files.get(o.path) }) : Promise.reject(new Error('File does not exist'));
     },
@@ -74,7 +78,7 @@ function filesystem(log, files, budget, rejectRead) {
 
 let n = 0;
 // Plays the app once; its log lines, and the calls it made, when it says done
-async function play({ files = new Map(), budget = Infinity, browser = false, rejectRead = false } = {}) {
+async function play({ files = new Map(), budget = Infinity, browser = false, rejectRead = false, journalGone = false } = {}) {
   const dom = new JSDOM(
     '<!DOCTYPE html><html><body><div id="bats-root"></div></body></html>',
     { url: 'http://localhost/', pretendToBeVisual: true });
@@ -84,7 +88,7 @@ async function play({ files = new Map(), budget = Infinity, browser = false, rej
   globalThis.indexedDB = new IDBFactory();
   globalThis.Capacitor = browser ? undefined : {
     isNativePlatform: () => true,
-    Plugins: { Filesystem: filesystem(calls, files, budget, rejectRead) },
+    Plugins: { Filesystem: filesystem(calls, files, budget, rejectRead, journalGone) },
   };
   const lines = [];
   const consoleLog = console.log;
@@ -115,6 +119,12 @@ print('a browser: IndexedDB', browser);
 const whole = await play({ files: seeded() });
 print('the app: a whole run', whole);
 print('the app: a file the plugin cannot read', await play({ files: seeded(), rejectRead: true }));
+// A journal that is there and cannot be replayed: each closure is run all the same, told the key could not be read, and
+// each update says why it was not made (bats-lang/quire#1667)
+const unreplayed = seeded(); unreplayed.set('store/journal.batch', b64('xyz'));
+print('the app: a journal that is no batch', await play({ files: unreplayed }));
+// A journal another page replayed and deleted between this page's listing and its read is replayed: the write goes on
+print('the app: a journal gone at its read', await play({ files: seeded(), journalGone: true }));
 const empty = await play({});
 const shared = (run) => between(run.lines, 'update 1', 'state after');
 console.log(`== the app over no files gives a browser's answers for the updates: ${shared(empty) === shared(browser)}`);

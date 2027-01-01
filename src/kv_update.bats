@@ -36,8 +36,8 @@ staload "./app.bats"
 
 (* How an update ended (keyword: kv-update). KvNotUpdated carries why nothing
    was written after a good read, as a kv_stored that is never KvStored: a write
-   that failed, bytes that are no batch (KvBatchMalformed), or a journal that could not be replayed (KvJournalMalformed, and the
-   closure is then not run: nothing was read). *)
+   that failed, bytes that are no batch (KvBatchMalformed), or a journal that could not be replayed (KvJournalMalformed, or
+   what the plugin answered: the closure is then told KvUnreadable, for nothing was read). *)
 #pub datavtype kv_updated =
   | KvUpdated                                 (* the closure's bytes were kept *)
   | KvKeptAsRead                              (* nothing was written (KvKeep) *)
@@ -50,9 +50,10 @@ staload "./app.bats"
    holds (KvAbsent, KvFound, or KvUnreadable(cause)) and answers at once with
    what to write; two updates of one key never overwrite each other's change:
    the second reads what the first wrote. The closure runs exactly once and is
-   freed, even when the read failed (it is then told KvUnreadable and nothing is
-   written, whatever it answers), except when a journal that is there cannot be
-   replayed. It must not wait. In a browser it is idb_update, one transaction. *)
+   freed, even when the read failed or a journal that is there could not be
+   replayed (it is then told KvUnreadable, FileUnexpected(-9) for the journal, and
+   nothing is written, whatever it answers), so a promise the closure resolves
+   always settles. It must not wait. In a browser it is idb_update, one transaction. *)
 #pub fun kv_update
   : {lk:agz}{nk:pos}
   (!$A.borrow(byte, lk, nk), int nk,
@@ -135,8 +136,8 @@ fn _of_updated (code: Int, resolver_id: int): kv_updated =
 (* The closure held under the id is run, once, with the read's code, and what it
    answers is handed to JS with a promise of its own for the end (JS writes the
    bytes, or only ends the update: it holds the store's queue until it does).
-   kind 0 nothing to write, 1 put these bytes, 2 apply this batch. Code -9: the
-   closure is freed and not run. JS reads the bytes before the call returns *)
+   kind 0 nothing to write, 1 put these bytes, 2 apply this batch. Code -9: a
+   journal could not be replayed. JS reads the bytes before the call returns *)
 fn _kv_update_run (id: int, code: Int): $P.promise(kv_updated, $P.Chained) = let
   val held = _kv_update_take(id)
   val @(p, r) = $P.create<Int>()
@@ -145,27 +146,21 @@ fn _kv_update_run (id: int, code: Int): $P.promise(kv_updated, $P.Chained) = let
     if ptr_isnot_null(held) then let
       val decide = $UNSAFE begin
         $UNSAFE.castvwtp0{(kv_lookup) -<lincloptr1> kv_writeback}(held) end
+      val answer = _of_file_code(code, id)
+      val readable = _kv_readable(answer)
+      val answered = decide(answer)
+      val () = cloptr_free($UNSAFE begin $UNSAFE.castvwtp0{cloptr(void)}(decide) end)
     in
-      if code = ~9 then let
-        val () = cloptr_free($UNSAFE begin $UNSAFE.castvwtp0{cloptr(void)}(decide) end)
-      in _bats_js_kv_update_finish(id, 0, the_null_ptr, 0, end_id) end
-      else let
-        val answer = _of_file_code(code, id)
-        val readable = _kv_readable(answer)
-        val answered = decide(answer)
-        val () = cloptr_free($UNSAFE begin $UNSAFE.castvwtp0{cloptr(void)}(decide) end)
-      in
-        case+ answered of
-        | ~KvKeep() => _bats_js_kv_update_finish(id, 0, the_null_ptr, 0, end_id)
-        | ~KvWrite(data, len) => let
-            val () = _bats_js_kv_update_finish(id, (if readable then 1 else 0),
-              $UNSAFE begin $UNSAFE.castvwtp1{ptr}(data) end, len, end_id)
-          in $A.free<byte>(data) end
-        | ~KvWriteBatch(data, len) => let
-            val () = _bats_js_kv_update_finish(id, (if readable then 2 else 0),
-              $UNSAFE begin $UNSAFE.castvwtp1{ptr}(data) end, len, end_id)
-          in $A.free<byte>(data) end
-      end
+      case+ answered of
+      | ~KvKeep() => _bats_js_kv_update_finish(id, 0, the_null_ptr, 0, end_id)
+      | ~KvWrite(data, len) => let
+          val () = _bats_js_kv_update_finish(id, (if readable then 1 else 0),
+            $UNSAFE begin $UNSAFE.castvwtp1{ptr}(data) end, len, end_id)
+        in $A.free<byte>(data) end
+      | ~KvWriteBatch(data, len) => let
+          val () = _bats_js_kv_update_finish(id, (if readable then 2 else 0),
+            $UNSAFE begin $UNSAFE.castvwtp1{ptr}(data) end, len, end_id)
+        in $A.free<byte>(data) end
     end
     else _bats_js_kv_update_finish(id, 0, the_null_ptr, 0, end_id)
 in $P.and_then<Int><kv_updated>(p, llam (c2) =>
