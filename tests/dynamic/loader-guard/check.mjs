@@ -67,7 +67,6 @@ const answers = {
 };
 const leaves = () => window.dispatchEvent(new window.Event('pagehide'));
 const comesBack = () => window.dispatchEvent(new window.PageTransitionEvent('pageshow', { persisted: true }));
-const instantiate = WebAssembly.instantiate;
 let fetched = 0;
 
 let n = 0;
@@ -91,10 +90,9 @@ for (const [name, answer] of Object.entries(answers)) {
   await new Promise(r => setTimeout(r, 50));
   const root = document.getElementById('bats-root');
   // a page that came back loads again after the import; at most 5 s
-  for (let i = 0; name.includes('came back') && i < 500 && lines.length === before && !root.querySelector('button'); i += 1) {
+  for (let i = 0; name.includes('came back') && i < 500 && !lines.slice(before).some(l => !l.includes(': mark ')) && !root.querySelector('button'); i += 1) {
     await new Promise(r => setTimeout(r, 10));
   }
-  WebAssembly.instantiate = instantiate;
   if (fetched > 1) lines.push(`${name}: fetched ${fetched} times`);
   lines.push(`${name}: ${root.innerHTML} (errors logged: ${errors})`);
   const again = root.querySelector('button');
