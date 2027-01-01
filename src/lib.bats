@@ -378,7 +378,10 @@ implement produce_bridge_book(b) = emit_js_all_book(b)
    an abort on a page that stays is the browser's (window.stop()), and the
    error's name says nothing of it. loadWASM is called once, since it takes
    the host's files before it instantiates and a start that failed may have
-   run in part (bridge#96, bridge#357) *)
+   run in part (bridge#96, bridge#357). Each step leaves a performance mark
+   (bridge#355): bats-wasm-fetched here, bats-wasm-instantiated and
+   bats-app-started in loadWASM, and bats-load-failed for every failure, the
+   ones that show nothing too, with the error as text *)
 fn _produce_app_tail {nw:nat | nw < 200}{nr:nat | nr < 100}{n:nat | n + 2000 <= $B.BUILDER_CAP}
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 2000] $B.builder(m),
    wasm_name: string nw, root_id: string nr): void = let
@@ -414,9 +417,11 @@ fn _produce_app_tail {nw:nat | nw < 200}{nr:nat | nr < 100}{n:nat | n + 2000 <= 
   val () = $B.bput(b, "    const resp = await fetch(batsWasmName);\n")
   val () = $B.bput(b, "    if (!resp.ok) throw new Error(batsWasmName + ': HTTP ' + resp.status);\n")
   val () = $B.bput(b, "    const bytes = await resp.arrayBuffer();\n")
+  val () = $B.bput(b, "    performance.mark('bats-wasm-fetched');\n")
   val () = $B.bput(b, "    fetched = true;\n")
   val () = $B.bput(b, "    await loadWASM(bytes, root, {});\n")
   val () = $B.bput(b, "  } catch (e) {\n")
+  val () = $B.bput(b, "    performance.mark('bats-load-failed', { detail: String(e) });\n")
   val () = $B.bput(b, "    const cut = batsLeaving || (e && e.name === 'AbortError');\n")
   val () = $B.bput(b, "    const next = () => first && cut && !fetched ? batsLoad(false) : batsSayFailed(e);\n")
   val () = $B.bput(b, "    if (batsLeaving) batsBack = next; else await next();\n")

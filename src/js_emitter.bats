@@ -1980,8 +1980,8 @@ fn emit_js_extra {n:nat | n + 7857 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"  }\n")
 in end
 
-fn emit_js_imports {n:nat | n + 5990 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 5990] $B.builder(m)): void = let
+fn emit_js_imports {n:nat | n + 5900 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 5900] $B.builder(m)): void = let
   val () = $B.bput(b,"\n")
   val () = $B.bput(b,"  const envObj = {\n")
   val () = $B.bput(b,"      ...extraImports,\n")
@@ -2078,7 +2078,6 @@ fn emit_js_imports {n:nat | n + 5990 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"      bats_js_file_idb_put: batsJsFileIdbPut,\n")
   val () = $B.bput(b,"      bats_js_file_idb_get: batsJsFileIdbGet,\n")
   val () = $B.bput(b,"      bats_js_file_blob_url: batsJsFileBlobUrl,\n")
-  val () = $B.bput(b,"      // Decompress\n")
   val () = $B.bput(b,"      bats_js_decompress: batsJsDecompress,\n")
   val () = $B.bput(b,"      bats_js_blob_claim: batsJsBlobClaim,\n")
   val () = $B.bput(b,"      bats_js_blob_read: batsJsBlobRead,\n")
@@ -2118,15 +2117,17 @@ fn emit_js_imports {n:nat | n + 5990 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"      },\n")
 in end
 
-fn emit_js_loadwasm_close {n:nat | n + 690 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 690] $B.builder(m)): void = let
+fn emit_js_loadwasm_close {n:nat | n + 780 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 780] $B.builder(m)): void = let
   val () = $B.bput(b,"\n")
   val () = $B.bput(b,"  const result = await WebAssembly.instantiate(wasmBytes, imports);\n")
   val () = $B.bput(b,"  instance = result.instance;\n")
+  val () = $B.bput(b,"  performance.mark('bats-wasm-instantiated');\n")
   (* The module's dynload initializes its vals; a native binary's C main
      runs it, and a wasm module has none *)
   val () = $B.bput(b,"  instance.exports.bats_dynload();\n")
   val () = $B.bput(b,"  instance.exports.mainats_0_void();\n")
+  val () = $B.bput(b,"  performance.mark('bats-app-started');\n")
   val () = $B.bput(b,"\n")
   val () = $B.bput(b,"  // Listen for browser back/forward navigation\n")
   val () = $B.bput(b,"  const win = root.ownerDocument.defaultView;\n")

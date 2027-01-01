@@ -7,7 +7,10 @@
 // (bridge#357). Prints how often the file was fetched when it
 // was more than once, what the root holds after each, what was logged as an
 // error, and whether anything escaped as an unhandled rejection; then
-// clicks Try again.
+// clicks Try again. Each performance mark the loader makes is printed as it
+// is made, between what the app logs, with its error when it has one
+// (bridge#355); "start throws" stands in for WebAssembly with a
+// module whose main throws.
 import { JSDOM } from 'jsdom';
 import { readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
@@ -23,6 +26,16 @@ let errors = 0;
 console.error = () => { errors += 1; };
 let escaped = 0;
 process.on('unhandledRejection', () => { escaped += 1; });
+const mark = performance.mark.bind(performance);
+let current = '';
+performance.mark = (name, options) => {
+  const made = mark(name, options);
+  // the engine words the damaged file's error, so only its name is printed
+  const said = current.startsWith('damaged') && made.detail ? made.detail.split(':')[0] : made.detail;
+  lines.push(`${current}: mark ${made.name}${said === null ? '' : ` (${said})`}`);
+  return made;
+};
+const instantiate = WebAssembly.instantiate;
 let reloads = 0;
 global.location = { reload: () => { reloads += 1; } };
 
@@ -40,6 +53,11 @@ const answers = {
     WebAssembly.instantiate = async () => { throw new DOMException('The operation was aborted.', 'AbortError'); };
     return answers.loads();
   },
+  'start throws': async () => {
+    WebAssembly.instantiate = async () => ({ instance: { exports: {
+      bats_dynload() {}, mainats_0_void() { throw new Error('main threw'); } } } });
+    return answers.loads();
+  },
   aborted: async () => { throw new DOMException('The user aborted a request.', 'AbortError'); },
   'page going away': async () => { window.dispatchEvent(new window.Event('pagehide')); throw new TypeError('Failed to fetch'); },
   'failed away, came back': async () => fetched > 1 ? answers.loads() : (setTimeout(comesBack, 10), answers['page going away']()),
@@ -49,7 +67,6 @@ const answers = {
 };
 const leaves = () => window.dispatchEvent(new window.Event('pagehide'));
 const comesBack = () => window.dispatchEvent(new window.PageTransitionEvent('pageshow', { persisted: true }));
-const instantiate = WebAssembly.instantiate;
 let fetched = 0;
 
 let n = 0;
@@ -63,18 +80,19 @@ for (const [name, answer] of Object.entries(answers)) {
   global.fetch = () => { fetched += 1; return answer(); };
   const before = lines.length;
   errors = 0;
+  current = name;
   n += 1;
   const tmp = join(tmpdir(), `bridge-loader-guard-${process.pid}-${n}.mjs`);
   writeFileSync(tmp, src);
   await import(tmp);
   unlinkSync(tmp);
+  WebAssembly.instantiate = instantiate;
   await new Promise(r => setTimeout(r, 50));
   const root = document.getElementById('bats-root');
   // a page that came back loads again after the import; at most 5 s
-  for (let i = 0; name.includes('came back') && i < 500 && lines.length === before && !root.querySelector('button'); i += 1) {
+  for (let i = 0; name.includes('came back') && i < 500 && !lines.slice(before).some(l => !l.includes(': mark ')) && !root.querySelector('button'); i += 1) {
     await new Promise(r => setTimeout(r, 10));
   }
-  WebAssembly.instantiate = instantiate;
   if (fetched > 1) lines.push(`${name}: fetched ${fetched} times`);
   lines.push(`${name}: ${root.innerHTML} (errors logged: ${errors})`);
   const again = root.querySelector('button');
