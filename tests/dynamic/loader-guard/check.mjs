@@ -9,7 +9,7 @@
 // error, and whether anything escaped as an unhandled rejection; then
 // clicks Try again. Each performance mark the loader makes is printed as it
 // is made, between what the app logs, with its error when it has one
-// (loader-marks, bridge#355); "start throws" stands in for WebAssembly with a
+// (bridge#355); "start throws" stands in for WebAssembly with a
 // module whose main throws.
 import { JSDOM } from 'jsdom';
 import { readFileSync, writeFileSync, unlinkSync } from 'node:fs';
