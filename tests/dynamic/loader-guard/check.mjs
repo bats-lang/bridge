@@ -4,7 +4,7 @@
 // its body or the instantiation is aborted, once or each time, while the page
 // stays open; the page is going away (pagehide) when the fetch fails; and the
 // page comes back (pageshow, persisted) after a failure or before it
-// (loader-abort, bridge#357). Prints how often the file was fetched when it
+// (bridge#357). Prints how often the file was fetched when it
 // was more than once, what the root holds after each, what was logged as an
 // error, and whether anything escaped as an unhandled rejection; then
 // clicks Try again.

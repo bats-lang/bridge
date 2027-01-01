@@ -373,8 +373,12 @@ implement produce_bridge_book(b) = emit_js_all_book(b)
    and a Try again button that reloads, and the error is logged. A load
    cut short because the page is going away (a reload, a navigation:
    pagehide) shows nothing while it is away. A fetch cut short, by that or by
-   an abort, is made once more on a page that stays or comes back
-   (loader-abort) *)
+   an abort, is made once more on a page that stays or comes back. Only
+   pagehide says that a page leaves: the loader gives fetch no signal, so
+   an abort on a page that stays is the browser's (window.stop()), and the
+   error's name says nothing of it. loadWASM is called once, since it takes
+   the host's files before it instantiates and a start that failed may have
+   run in part (bridge#96, bridge#357) *)
 fn _produce_app_tail {nw:nat | nw < 200}{nr:nat | nr < 100}{n:nat | n + 2000 <= $B.BUILDER_CAP}
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 2000] $B.builder(m),
    wasm_name: string nw, root_id: string nr): void = let

@@ -160,24 +160,6 @@ Primitives only: bridge reports, the app (quire) maps it to a look.
   count that is no count) and the answers JS never gives.
 * **Not decided here**: which look a platform gets (quire#688).
 
-## The loader: a load cut short (bats-lang/bridge#96, #357; keyword: loader-abort)
-
-The loader at the end of the app's `bridge.js` (`_produce_app_tail`, src/lib.bats) catches every failure of the
-fetch, its body, the instantiation and the start. #96 made it silent for a page that is going away, and took an
-AbortError for one, so an abort on a page that stayed open left it at Loading for good.
-
-* **What says that a page leaves is `pagehide`**, not the error's name. The loader gives `fetch` no signal, so no
-  code of ours aborts it; the Fetch standard's aborted response is one "intentionally aborted by the developer or
-  end-user", and HTML's `window.stop()` cancels the fetches of a page that stays. Measured in Chromium 158:
-  `window.stop()` rejects with a TypeError, and on a reload or a navigation `pagehide` comes before the rejection.
-* **A fetch cut short is made once more**: after an AbortError on a page that stays, at once; after any failure
-  while the page was away, when it comes back (`pageshow` with `persisted`, the back/forward cache). A second
-  failure is said as any other. Every other failure on a page that stays is said at once, as before.
-* **`loadWASM` is called once**: it takes what the host handed over (`batsExternalEarly`, the files of the share
-  target) before it instantiates, and a start that failed may have run in part, so a second call would lose files or
-  start the app twice. A failure from it, an AbortError too (none is documented), is said, with Try again.
-* **Test**: `tests/dynamic/loader-guard` plays each of these in jsdom.
-
 ## Media play (bats-lang/bridge#292, for quire#450; keyword: media-play)
 
 `listen_media_play` (media_play.bats) tells the app which `<audio>` or `<video>` started to play,
