@@ -6,6 +6,26 @@ not found: <p role="alert">The app could not be loaded. Check your connection an
 not found: Try again reloads 1
 damaged: <p role="alert">The app could not be loaded. Check your connection and try again.</p><button>Try again</button> (errors logged: 1)
 damaged: Try again reloads 1
-aborted: Loading (errors logged: 0)
+[bats:info] started
+aborted once: fetched 2 times
+aborted once: Loading (errors logged: 0)
+[bats:info] started
+body aborted once: fetched 2 times
+body aborted once: Loading (errors logged: 0)
+instantiate aborted: <p role="alert">The app could not be loaded. Check your connection and try again.</p><button>Try again</button> (errors logged: 1)
+instantiate aborted: Try again reloads 1
+aborted: fetched 2 times
+aborted: <p role="alert">The app could not be loaded. Check your connection and try again.</p><button>Try again</button> (errors logged: 1)
+aborted: Try again reloads 1
 page going away: Loading (errors logged: 0)
+[bats:info] started
+failed away, came back: fetched 2 times
+failed away, came back: Loading (errors logged: 0)
+failed away, came back, failed: fetched 2 times
+failed away, came back, failed: <p role="alert">The app could not be loaded. Check your connection and try again.</p><button>Try again</button> (errors logged: 1)
+failed away, came back, failed: Try again reloads 1
+damaged away, came back: <p role="alert">The app could not be loaded. Check your connection and try again.</p><button>Try again</button> (errors logged: 1)
+damaged away, came back: Try again reloads 1
+came back, then failed: <p role="alert">The app could not be loaded. Check your connection and try again.</p><button>Try again</button> (errors logged: 1)
+came back, then failed: Try again reloads 1
 escaped: 0
