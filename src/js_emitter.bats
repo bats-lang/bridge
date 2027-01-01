@@ -2118,15 +2118,17 @@ fn emit_js_imports {n:nat | n + 5990 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"      },\n")
 in end
 
-fn emit_js_loadwasm_close {n:nat | n + 690 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 690] $B.builder(m)): void = let
+fn emit_js_loadwasm_close {n:nat | n + 780 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 780] $B.builder(m)): void = let
   val () = $B.bput(b,"\n")
   val () = $B.bput(b,"  const result = await WebAssembly.instantiate(wasmBytes, imports);\n")
   val () = $B.bput(b,"  instance = result.instance;\n")
+  val () = $B.bput(b,"  performance.mark('bats-wasm-instantiated');\n")
   (* The module's dynload initializes its vals; a native binary's C main
      runs it, and a wasm module has none *)
   val () = $B.bput(b,"  instance.exports.bats_dynload();\n")
   val () = $B.bput(b,"  instance.exports.mainats_0_void();\n")
+  val () = $B.bput(b,"  performance.mark('bats-app-started');\n")
   val () = $B.bput(b,"\n")
   val () = $B.bput(b,"  // Listen for browser back/forward navigation\n")
   val () = $B.bput(b,"  const win = root.ownerDocument.defaultView;\n")
@@ -2520,8 +2522,8 @@ fn emit_js_share {n:nat | n + 7967 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"  }\n")
 in end
 
-fn emit_js_account {n:nat | n + 9829 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 9829] $B.builder(m)): void = let
+fn emit_js_account {n:nat | n + 9739 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 9739] $B.builder(m)): void = let
   val () = $B.bput(b,"\n")
   val () = $B.bput(b,"  // A Google access token, in a browser, through Google's own sign-in\n")
   val () = $B.bput(b,"  // page (its Identity Services' token model, loaded when the token is\n")
@@ -3773,34 +3775,34 @@ fn _emit_10 {n:nat | n + 10357 <= $B.BUILDER_CAP}
   val () = emit_js_extra(b)
 in emit_js_gestures(b) end
 
-fn _emit_11_head {n:nat | n + 30963 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 30963] $B.builder(m)): void = let
+fn _emit_11_head {n:nat | n + 30873 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 30873] $B.builder(m)): void = let
   val () = emit_js_screen(b)
   val () = emit_js_share(b)
   val () = emit_js_account(b)
   val () = emit_js_google_authorize(b)
 in emit_js_app_link(b) end
 
-fn _emit_11 {n:nat | n + 35963 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 35963] $B.builder(m)): void = let
+fn _emit_11 {n:nat | n + 35873 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 35873] $B.builder(m)): void = let
   val () = _emit_11_head(b)
 in emit_js_speech(b) end
 
-fn _emit_11_platform {n:nat | n + 38363 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 38363] $B.builder(m)): void = let
+fn _emit_11_platform {n:nat | n + 38273 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 38273] $B.builder(m)): void = let
   val () = _emit_11_head(b)
   val () = emit_js_platform(b)
 in emit_js_speech(b) end
 
-fn _emit_11_image_error {n:nat | n + 39363 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 39363] $B.builder(m)): void = let
+fn _emit_11_image_error {n:nat | n + 39273 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 39273] $B.builder(m)): void = let
   val () = _emit_11_head(b)
   val () = emit_js_platform(b)
   val () = emit_js_image_error(b)
 in emit_js_speech(b) end
 
-fn _emit_11_book {n:nat | n + 59942 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 59942] $B.builder(m)): void = let
+fn _emit_11_book {n:nat | n + 59852 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 59852] $B.builder(m)): void = let
   val () = _emit_11_head(b)
   val () = emit_js_platform(b)
   val () = emit_js_image_error(b)
@@ -3809,8 +3811,8 @@ fn _emit_11_book {n:nat | n + 59942 <= $B.BUILDER_CAP}
   val () = emit_js_book(b)
 in emit_js_speech(b) end
 
-fn _emit_9_book {n:nat | n + 11737 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 11737] $B.builder(m)): void = let
+fn _emit_9_book {n:nat | n + 11827 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 11827] $B.builder(m)): void = let
   val () = emit_js_imports(b)
   val () = emit_js_imports_platform_head(b)
   val () = emit_js_imports_platform_atom(b)
@@ -3822,8 +3824,8 @@ fn _emit_9_book {n:nat | n + 11737 <= $B.BUILDER_CAP}
   val () = emit_js_loadwasm_close(b)
 in end
 
-fn _emit_11_media_play {n:nat | n + 60942 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 60942] $B.builder(m)): void = let
+fn _emit_11_media_play {n:nat | n + 60852 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 60852] $B.builder(m)): void = let
   val () = _emit_11_head(b)
   val () = emit_js_platform(b)
   val () = emit_js_image_error(b)
@@ -3833,8 +3835,8 @@ fn _emit_11_media_play {n:nat | n + 60942 <= $B.BUILDER_CAP}
   val () = emit_js_book(b)
 in emit_js_speech(b) end
 
-fn _emit_9_media_play {n:nat | n + 11887 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 11887] $B.builder(m)): void = let
+fn _emit_9_media_play {n:nat | n + 11977 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 11977] $B.builder(m)): void = let
   val () = emit_js_imports(b)
   val () = emit_js_imports_platform_head(b)
   val () = emit_js_imports_platform_atom(b)
@@ -3848,8 +3850,8 @@ fn _emit_9_media_play {n:nat | n + 11887 <= $B.BUILDER_CAP}
   val () = emit_js_loadwasm_close(b)
 in end
 
-fn _emit_11_outside_answer {n:nat | n + 62642 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 62642] $B.builder(m)): void = let
+fn _emit_11_outside_answer {n:nat | n + 62552 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 62552] $B.builder(m)): void = let
   val () = _emit_11_head(b)
   val () = emit_js_platform(b)
   val () = emit_js_image_error(b)
@@ -3860,8 +3862,8 @@ fn _emit_11_outside_answer {n:nat | n + 62642 <= $B.BUILDER_CAP}
   val () = emit_js_book(b)
 in emit_js_speech(b) end
 
-fn _emit_9_outside_answer {n:nat | n + 12037 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 12037] $B.builder(m)): void = let
+fn _emit_9_outside_answer {n:nat | n + 12127 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 12127] $B.builder(m)): void = let
   val () = emit_js_imports(b)
   val () = emit_js_imports_platform_head(b)
   val () = emit_js_imports_platform_atom(b)
@@ -3913,8 +3915,8 @@ fn emit_js_fonts_families {n:nat | n + 2100 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"  }\n")
 in end
 
-fn _emit_11_fonts_families {n:nat | n + 64742 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 64742] $B.builder(m)): void = let
+fn _emit_11_fonts_families {n:nat | n + 64652 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 64652] $B.builder(m)): void = let
   val () = _emit_11_head(b)
   val () = emit_js_platform(b)
   val () = emit_js_image_error(b)
@@ -3926,8 +3928,8 @@ fn _emit_11_fonts_families {n:nat | n + 64742 <= $B.BUILDER_CAP}
   val () = emit_js_book(b)
 in emit_js_speech(b) end
 
-fn _emit_9_fonts_families {n:nat | n + 12187 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 12187] $B.builder(m)): void = let
+fn _emit_9_fonts_families {n:nat | n + 12277 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 12277] $B.builder(m)): void = let
   val () = emit_js_imports(b)
   val () = emit_js_imports_platform_head(b)
   val () = emit_js_imports_platform_atom(b)
@@ -3944,8 +3946,8 @@ fn _emit_9_fonts_families {n:nat | n + 12187 <= $B.BUILDER_CAP}
   val () = emit_js_loadwasm_close(b)
 in end
 
-fn _emit_11_store_file {n:nat | n + 71442 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 71442] $B.builder(m)): void = let
+fn _emit_11_store_file {n:nat | n + 71352 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 71352] $B.builder(m)): void = let
   val () = _emit_11_head(b)
   val () = emit_js_platform(b)
   val () = emit_js_image_error(b)
@@ -3958,8 +3960,8 @@ fn _emit_11_store_file {n:nat | n + 71442 <= $B.BUILDER_CAP}
   val () = emit_js_book(b)
 in emit_js_speech(b) end
 
-fn _emit_9_store_file {n:nat | n + 12637 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 12637] $B.builder(m)): void = let
+fn _emit_9_store_file {n:nat | n + 12727 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 12727] $B.builder(m)): void = let
   val () = emit_js_imports(b)
   val () = emit_js_imports_platform_head(b)
   val () = emit_js_imports_platform_atom(b)
@@ -3977,8 +3979,8 @@ fn _emit_9_store_file {n:nat | n + 12637 <= $B.BUILDER_CAP}
   val () = emit_js_loadwasm_close(b)
 in end
 
-fn _emit_11_kv {n:nat | n + 79142 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 79142] $B.builder(m)): void = let
+fn _emit_11_kv {n:nat | n + 79052 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 79052] $B.builder(m)): void = let
   val () = _emit_11_head(b)
   val () = emit_js_platform(b)
   val () = emit_js_image_error(b)
@@ -3992,8 +3994,8 @@ fn _emit_11_kv {n:nat | n + 79142 <= $B.BUILDER_CAP}
   val () = emit_js_book(b)
 in emit_js_speech(b) end
 
-fn _emit_9_kv {n:nat | n + 12937 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 12937] $B.builder(m)): void = let
+fn _emit_9_kv {n:nat | n + 13027 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 13027] $B.builder(m)): void = let
   val () = emit_js_imports(b)
   val () = emit_js_imports_platform_head(b)
   val () = emit_js_imports_platform_atom(b)
@@ -4012,8 +4014,8 @@ fn _emit_9_kv {n:nat | n + 12937 <= $B.BUILDER_CAP}
   val () = emit_js_loadwasm_close(b)
 in end
 
-fn _emit_11_kv_update {n:nat | n + 82342 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 82342] $B.builder(m)): void = let
+fn _emit_11_kv_update {n:nat | n + 82252 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 82252] $B.builder(m)): void = let
   val () = _emit_11_head(b)
   val () = emit_js_platform(b)
   val () = emit_js_image_error(b)
@@ -4028,8 +4030,8 @@ fn _emit_11_kv_update {n:nat | n + 82342 <= $B.BUILDER_CAP}
   val () = emit_js_book(b)
 in emit_js_speech(b) end
 
-fn _emit_9_kv_update {n:nat | n + 13137 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 13137] $B.builder(m)): void = let
+fn _emit_9_kv_update {n:nat | n + 13227 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 13227] $B.builder(m)): void = let
   val () = emit_js_imports(b)
   val () = emit_js_imports_platform_head(b)
   val () = emit_js_imports_platform_atom(b)
@@ -4053,8 +4055,8 @@ in end
 (* The store outside form's imports with extra after them, then the platform's
    tail: the store outside form passes none, the outside keys form its own
    (outside_keys.bats, bridge#341) *)
-fn _emit_9_store_outside {k:nat}{n:nat | n + 13317 + k <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 13317 + k] $B.builder(m), extra: string k): void = let
+fn _emit_9_store_outside {k:nat}{n:nat | n + 13407 + k <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 13407 + k] $B.builder(m), extra: string k): void = let
   val () = emit_js_imports(b)
   val () = emit_js_imports_platform_head(b)
   val () = emit_js_imports_platform_atom(b)
@@ -4079,22 +4081,22 @@ fn _emit_9_store_outside {k:nat}{n:nat | n + 13317 + k <= $B.BUILDER_CAP}
   val () = emit_js_loadwasm_close(b)
 in end
 
-fn _emit_9 {n:nat | n + 10298 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 10298] $B.builder(m)): void = let
+fn _emit_9 {n:nat | n + 10388 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 10388] $B.builder(m)): void = let
   val () = emit_js_imports(b)
   val () = emit_js_imports_platform(b)
   val () = emit_js_loadwasm_close(b)
 in end
 
-fn _emit_9_platform {n:nat | n + 10510 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 10510] $B.builder(m)): void = let
+fn _emit_9_platform {n:nat | n + 10600 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 10600] $B.builder(m)): void = let
   val () = emit_js_imports(b)
   val () = emit_js_imports_platform_with_platform(b)
   val () = emit_js_loadwasm_close(b)
 in end
 
-fn _emit_9_image_error {n:nat | n + 10700 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 10700] $B.builder(m)): void = let
+fn _emit_9_image_error {n:nat | n + 10790 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 10790] $B.builder(m)): void = let
   val () = emit_js_imports(b)
   val () = emit_js_imports_platform_head(b)
   val () = emit_js_imports_platform_atom(b)
