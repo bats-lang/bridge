@@ -278,7 +278,7 @@ wrapper elements).
   `getEl` and `bookOpEnd` by assignment, and the stream's `domOps` (an empty table in every form,
   whose entry 22 the section fills) is what the flush's `default:` consults before it stops at an
   unknown operation. So `produce_bridge_attach_shadow` and `produce_bridge_app_attach_shadow` are
-  the package-info forms plus the section (bounds 181037 and 183037, 179787 and 181787 plus 1250);
+  the package-info forms plus the section (bounds 181087 and 183087, 179787 and 181787 plus 1300);
   the forms before keep their bounds and have no operation 22 (they stop at it as at any unknown
   one). The dom section grew by 97 bytes inside its own bound (12528, 12407 used), the book
   section's bound is untouched.

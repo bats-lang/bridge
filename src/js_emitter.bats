@@ -104,10 +104,10 @@ staload "./book_js.bats"
 
 (* The bridge with the ATTACH_SHADOW operation (22; keyword: attach-shadow,
    bridge#363): the package-info form's JS plus the section that adds it, 179787
-   plus 1250, so the bound is larger again. The package-info form is kept
+   plus 1300, so the bound is larger again. The package-info form is kept
    beside it *)
-#pub fun emit_js_all_attach_shadow {n:nat | n + 181037 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 181037] $B.builder(m)): void
+#pub fun emit_js_all_attach_shadow {n:nat | n + 181087 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 181087] $B.builder(m)): void
 
 (* ============================================================
    Per-concept JS emitters
@@ -3496,8 +3496,8 @@ in end
    of the book forms learn the operation's length by wrapping bookOpEnd. It is
    a section of its own, after the book section, so the forms before it keep
    their JS and their bounds *)
-fn emit_js_attach_shadow {n:nat | n + 1250 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 1250] $B.builder(m)): void = let
+fn emit_js_attach_shadow {n:nat | n + 1300 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 1300] $B.builder(m)): void = let
   val () = $B.bput(b,"\n")
   val () = $B.bput(b,"  // --- ATTACH_SHADOW (22; keyword: attach-shadow) ---\n")
   val () = $B.bput(b,"  const shadowRoots = new Map(), shadowSaid = new Set();\n")

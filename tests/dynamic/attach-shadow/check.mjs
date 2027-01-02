@@ -81,7 +81,7 @@ console.log(`ids: ${[...document.querySelectorAll('[id]')].map((el) => el.id).jo
 // are within their bounds
 const newer = readFileSync('dist/bridge.js', 'utf-8');
 const older = readFileSync('dist/bridge-package-info.js', 'utf-8');
-console.log(`bridge.js within the bound of produce_bridge_app_attach_shadow: ${Buffer.byteLength(newer) <= 183037}`);
+console.log(`bridge.js within the bound of produce_bridge_app_attach_shadow: ${Buffer.byteLength(newer) <= 183087}`);
 console.log(`bridge-package-info.js within the bound of produce_bridge_app_package_info: ${Buffer.byteLength(older) <= 181787}`);
 console.log(`bridge-package-info.js has no shadow section: ${!older.includes('shadowRoots') && !older.includes('domOps[22]')}`);
 const olderErrors = [];

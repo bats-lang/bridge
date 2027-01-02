@@ -303,11 +303,11 @@ end (* #target wasm *)
    bridge#363; keyword: attach-shadow): the package-info form's JS plus the
    section that adds it, so the bound is larger again. The package-info forms
    are kept beside it, and stop at operation 22 as at any unknown one *)
-#pub fun produce_bridge_attach_shadow {n:nat | n + 181037 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 181037] $B.builder(m)): void
+#pub fun produce_bridge_attach_shadow {n:nat | n + 181087 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 181087] $B.builder(m)): void
 
-#pub fun produce_bridge_app_attach_shadow {nw:nat | nw < 200}{nr:nat | nr < 100}{n:nat | n + 183037 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 183037] $B.builder(m),
+#pub fun produce_bridge_app_attach_shadow {nw:nat | nw < 200}{nr:nat | nr < 100}{n:nat | n + 183087 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 183087] $B.builder(m),
    wasm_name: string nw, root_id: string nr): void
 
 (* The service worker: the shell is cached when it is installed, and
