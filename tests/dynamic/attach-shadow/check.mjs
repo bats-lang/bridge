@@ -27,6 +27,7 @@ const page = '<!DOCTYPE html><html><body><div id="bats-root">' +
   '<div id="marker">before</div><div id="sheet"></div>' +
   '</div></body></html>';
 
+let runs = 0;
 async function run(file, errors) {
   const dom = new JSDOM(page, { url: 'http://localhost', pretendToBeVisual: true });
   global.document = dom.window.document;
@@ -40,7 +41,7 @@ async function run(file, errors) {
   const src = readFileSync(file, 'utf-8');
   const boot = src.lastIndexOf(BOOT);
   if (boot < 0) throw new Error(`${file}: boot code not found`);
-  const tmp = join(tmpdir(), `bridge-attach-shadow-${process.pid}-${errors.length}.mjs`);
+  const tmp = join(tmpdir(), `bridge-attach-shadow-${process.pid}-${runs++}.mjs`);
   writeFileSync(tmp, src.slice(0, boot) + '\n');
   const { loadWASM } = await import(tmp);
   unlinkSync(tmp);

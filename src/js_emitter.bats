@@ -3489,7 +3489,7 @@ in end
    document.getElementById does not see into a root, so getEl asks the roots
    this stream attached when the document has no such id (a root whose host
    left the document is forgotten). Each way it can end but the attaching is
-   said once with console.error, by what it was: no element for the host, a
+   said once for each element, with console.error, by what it was: no element for the host, a
    host that is not an element (a root), a root id in use, or the platform's
    own refusal by its name (NotSupportedError for a host that cannot have a
    root, InvalidStateError for one that has it); the flush goes on. The walks
@@ -3502,7 +3502,8 @@ fn emit_js_attach_shadow {n:nat | n + 1250 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"  // --- ATTACH_SHADOW (22; keyword: attach-shadow) ---\n")
   val () = $B.bput(b,"  const shadowRoots = new Map(), shadowSaid = new Set();\n")
   val () = $B.bput(b,"  function shadowSay(kind, id) {\n")
-  val () = $B.bput(b,"    if (!shadowSaid.has(kind)) { shadowSaid.add(kind); console.error('bats: shadow root refused: ' + kind + ': ' + id); }\n")
+  val () = $B.bput(b,"    const said = kind + ': ' + id;\n")
+  val () = $B.bput(b,"    if (!shadowSaid.has(said)) { shadowSaid.add(said); console.error('bats: shadow root refused: ' + said); }\n")
   val () = $B.bput(b,"  }\n")
   val () = $B.bput(b,"  function shadowFind(id) {\n")
   val () = $B.bput(b,"    for (const [rid, root] of shadowRoots) {\n")

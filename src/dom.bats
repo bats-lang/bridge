@@ -102,8 +102,8 @@
    platform's default, so CLONE_NODE of a host makes a copy with no root. The
    operation is in the bridge forms from produce_bridge_attach_shadow and
    produce_bridge_app_attach_shadow on; an earlier form stops at it as at any
-   unknown operation. What else can happen is said once each, with
-   console.error, by what it was, and the rest of the flush goes on: no
+   unknown operation. What else can happen is said with
+   console.error once for each element, by what it was, and the rest of the flush goes on: no
    element for the host, a host that is a root, a root id already in use,
    and the platform's own refusal by its name (NotSupportedError for a host
    that cannot have a root, such as a list; InvalidStateError for a host that

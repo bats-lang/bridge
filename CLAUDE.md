@@ -271,7 +271,7 @@ wrapper elements).
   CLONE_NODE of a host copies no root and its check of a copy (`!!e.shadowRoot`) is unchanged.
 * **Every outcome its own.** A host that cannot have a root (a list: `NotSupportedError`) or has one (`NotSupportedError` or `InvalidStateError`, as the engine and the spec of its time have it) is refused by the platform and said by its name; so are no element for the host,
   a host that is a root, a root id that names an element already, and any other error by its name.
-  Each is said once with `console.error` (as `tagRefused` and the book operations are), the page is
+  Each is said once for each element with `console.error` (as `tagRefused` and the book operations are), the page is
   as it was, and the rest of the flush goes on. There is no constructor to decode: the stream has no
   answer, so the app learns a refusal only by the element it then finds missing.
 * **Two forms of the bridge (the overlap rule).** The section is after the book section and wraps
