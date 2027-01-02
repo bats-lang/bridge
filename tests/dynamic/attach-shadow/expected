@@ -1,0 +1,30 @@
+stopped: null
+bats: shadow root refused: NotSupportedError: h-slots
+bats: shadow root refused: NotSupportedError: list
+bats: shadow root refused: no element: nowhere
+bats: shadow root refused: not an element: r-slots
+bats: shadow root refused: id in use: marker
+bats: shadow root refused: InvalidStateError: h-stub
+bats: shadow root refused: RangeError: h-stub-other
+h-slots: <slot id="s-named" name="a"></slot><slot id="s-default"></slot><div id="wrap"><span id="inner" title="t2">in</span></div>
+h-edit: <div id="e-keep">kept</div>
+h-refill: <div id="f-second">second</div>
+h-plain: no root
+h-stub: no root
+h-stub-other: no root
+h-last: <div id="l1"></div>
+h-gone: no root
+list: no root
+sheet: no root
+slot a holds: pa
+slot default holds: pplain
+copy: there, root none
+the host's root: yes
+marker: after
+late: not made
+ids: bats-root h-slots pa pplain pz h-edit h-refill h-plain h-stub h-stub-other h-last list marker sheet h-copy
+bridge.js within the bound of produce_bridge_app_attach_shadow: true
+bridge-package-info.js within the bound of produce_bridge_app_package_info: true
+bridge-package-info.js has no shadow section: true
+the form before: stopped: Unknown bats DOM op: 22 at offset 0
+the form before: root none, errors 0
