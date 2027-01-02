@@ -3483,10 +3483,9 @@ fn emit_js_package_info {n:nat | n + 2400 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"      .then(v => instance.exports.bats_on_permission_result(id, v));\n  }\n")
 in end
 
-fn emit_js_attach_shadow_roots {n:nat | n + 835 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 835] $B.builder(m)): void = let
-  val () = $B.bput(b,"\n")
-  val () = $B.bput(b,"  // --- ATTACH_SHADOW (22; keyword: attach-shadow) ---\n")
+fn emit_js_attach_shadow {n:nat | n + 1300 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 1300] $B.builder(m)): void = let
+  val () = $B.bput(b,"\n  // --- ATTACH_SHADOW (22; keyword: attach-shadow) ---\n")
   val () = $B.bput(b,"  const shadowRoots = new Map(), shadowSaid = new Set();\n")
   val () = $B.bput(b,"  function shadowSay(kind, id) {\n")
   val () = $B.bput(b,"    const said = kind + ': ' + id;\n")
@@ -3503,10 +3502,6 @@ fn emit_js_attach_shadow_roots {n:nat | n + 835 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"  const shadowGetEl = getEl, shadowOpEnd = bookOpEnd;\n")
   val () = $B.bput(b,"  getEl = (id) => shadowGetEl(id) || shadowFind(id);\n")
   val () = $B.bput(b,"  bookOpEnd = (mem, base, op, ds) => op === 22 ? ds + 2 + (mem[base + ds] | (mem[base + ds + 1] << 8)) : shadowOpEnd(mem, base, op, ds);\n")
-in end
-
-fn emit_js_attach_shadow_op {n:nat | n + 465 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 465] $B.builder(m)): void = let
   val () = $B.bput(b,"  domOps[22] = (mem, bufPtr, hostId, ds) => {\n")
   val () = $B.bput(b,"    const rid = readStr(mem, bufPtr, ds), host = getEl(hostId);\n")
   val () = $B.bput(b,"    if (!host) shadowSay('no element', hostId);\n")
@@ -3516,47 +3511,6 @@ fn emit_js_attach_shadow_op {n:nat | n + 465 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"    return ds + 2 + rid.len;\n")
   val () = $B.bput(b,"  };\n")
 in end
-
-(* ATTACH_SHADOW (22; keyword: attach-shadow, bridge#363): [22][host id][root id]
-   calls host.attachShadow({mode: 'open'}) and the root takes the op's second
-   id, so an operation names it as a parent (CREATE_ELEMENT, REMOVE_CHILDREN).
-   document.getElementById does not see into a root, so getEl asks the roots
-   this stream attached when the document has no such id (a root whose host
-   left the document is forgotten). Each way it can end but the attaching is
-   said once for each element, with console.error, by what it was: no element for the host, a
-   host that is not an element (a root), a root id in use, or the platform's
-   own refusal by its name (NotSupportedError for a host that cannot have a
-   root, InvalidStateError for one that has it); the flush goes on. The walks
-   of the book forms learn the operation's length by wrapping bookOpEnd. It is
-   a section of its own, after the book section, so the forms before it keep
-   their JS and their bounds.
-
-   Why (quire#1674): grouping an element's children under slots lays out as
-   cheaply as wrapper elements and does not change what the page's selectors
-   match (one highlight in a 5 MB chapter took about 1400 ms flat and about 70
-   ms grouped by 120 under a root; p:first-child matched 127 paragraphs with
-   wrapper elements). Primitives only: which parents get a root, how the
-   children are grouped (a slot's name, the children's slot attribute) and
-   when, is the app's, in Bats; div and slot are made by CREATE_ELEMENT and
-   the attributes by SET_ATTR. The root's innerHTML is what REMOVE_CHILDREN
-   clears. The root is not clonable, the platform's default, so CLONE_NODE of a
-   host copies no root and its check of a copy (!!e.shadowRoot) is unchanged.
-   The stream has no answer, so the app learns a refusal only by the element
-   it then finds missing. Nothing in the stream puts an element back once it
-   left, so a forgotten root is never needed again. The forms: the flush's
-   default: consults domOps (empty in every form, entry 22 filled here) before
-   it stops at an unknown operation, which costs the dom section 97 bytes
-   inside its bound; produce_bridge_attach_shadow and
-   produce_bridge_app_attach_shadow are the package-info forms (bounds 179787
-   and 181787) plus this section (1300), 181087 and 183087, and the
-   package-info forms have no operation 22. Tests: tests/dynamic/attach-shadow
-   (every outcome above, a copy of a host, a root whose host left the page, the
-   older form stopping at 22, both bounds) and the static fixtures
-   produce-bridge-attach-shadow-bound and -old-room *)
-fn emit_js_attach_shadow {n:nat | n + 1300 <= $B.BUILDER_CAP}
-  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 1300] $B.builder(m)): void = let
-  val () = emit_js_attach_shadow_roots(b)
-in emit_js_attach_shadow_op(b) end
 
 (* The platform's own words: the engine, the operating system and the app
    shell, written down as they are (platform.bats decodes them; bridge#191) *)
@@ -4302,7 +4256,8 @@ fn _emit_package_info_sections {n:nat | n + 166092 <= $B.BUILDER_CAP}
   val () = emit_js_store_outside(b)
   val () = emit_js_outside_keys(b)
   val () = emit_js_storage_estimate(b)
-in emit_js_package_info(b) end
+  val () = emit_js_package_info(b)
+in () end
 
 fn _emit_9_package_info {n:nat | n + 13695 <= $B.BUILDER_CAP}
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 13695] $B.builder(m)): void =
