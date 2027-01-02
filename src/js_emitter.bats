@@ -3483,6 +3483,40 @@ fn emit_js_package_info {n:nat | n + 2400 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"      .then(v => instance.exports.bats_on_permission_result(id, v));\n  }\n")
 in end
 
+fn emit_js_attach_shadow_roots {n:nat | n + 835 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 835] $B.builder(m)): void = let
+  val () = $B.bput(b,"\n")
+  val () = $B.bput(b,"  // --- ATTACH_SHADOW (22; keyword: attach-shadow) ---\n")
+  val () = $B.bput(b,"  const shadowRoots = new Map(), shadowSaid = new Set();\n")
+  val () = $B.bput(b,"  function shadowSay(kind, id) {\n")
+  val () = $B.bput(b,"    const said = kind + ': ' + id;\n")
+  val () = $B.bput(b,"    if (!shadowSaid.has(said)) { shadowSaid.add(said); console.error('bats: shadow root refused: ' + said); }\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  function shadowFind(id) {\n")
+  val () = $B.bput(b,"    for (const [rid, root] of shadowRoots) {\n")
+  val () = $B.bput(b,"      if (!root.host.isConnected) { shadowRoots.delete(rid); continue; }\n")
+  val () = $B.bput(b,"      const el = rid === id ? root : root.getElementById(id);\n")
+  val () = $B.bput(b,"      if (el) return el;\n")
+  val () = $B.bput(b,"    }\n")
+  val () = $B.bput(b,"    return null;\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  const shadowGetEl = getEl, shadowOpEnd = bookOpEnd;\n")
+  val () = $B.bput(b,"  getEl = (id) => shadowGetEl(id) || shadowFind(id);\n")
+  val () = $B.bput(b,"  bookOpEnd = (mem, base, op, ds) => op === 22 ? ds + 2 + (mem[base + ds] | (mem[base + ds + 1] << 8)) : shadowOpEnd(mem, base, op, ds);\n")
+in end
+
+fn emit_js_attach_shadow_op {n:nat | n + 465 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 465] $B.builder(m)): void = let
+  val () = $B.bput(b,"  domOps[22] = (mem, bufPtr, hostId, ds) => {\n")
+  val () = $B.bput(b,"    const rid = readStr(mem, bufPtr, ds), host = getEl(hostId);\n")
+  val () = $B.bput(b,"    if (!host) shadowSay('no element', hostId);\n")
+  val () = $B.bput(b,"    else if (host.nodeType !== 1) shadowSay('not an element', hostId);\n")
+  val () = $B.bput(b,"    else if (getEl(rid.s)) shadowSay('id in use', rid.s);\n")
+  val () = $B.bput(b,"    else try { shadowRoots.set(rid.s, host.attachShadow({ mode: 'open' })); } catch (e) { shadowSay(e && e.name ? e.name : 'thrown', hostId); }\n")
+  val () = $B.bput(b,"    return ds + 2 + rid.len;\n")
+  val () = $B.bput(b,"  };\n")
+in end
+
 (* ATTACH_SHADOW (22; keyword: attach-shadow, bridge#363): [22][host id][root id]
    calls host.attachShadow({mode: 'open'}) and the root takes the op's second
    id, so an operation names it as a parent (CREATE_ELEMENT, REMOVE_CHILDREN).
@@ -3521,33 +3555,8 @@ in end
    produce-bridge-attach-shadow-bound and -old-room *)
 fn emit_js_attach_shadow {n:nat | n + 1300 <= $B.BUILDER_CAP}
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 1300] $B.builder(m)): void = let
-  val () = $B.bput(b,"\n")
-  val () = $B.bput(b,"  // --- ATTACH_SHADOW (22; keyword: attach-shadow) ---\n")
-  val () = $B.bput(b,"  const shadowRoots = new Map(), shadowSaid = new Set();\n")
-  val () = $B.bput(b,"  function shadowSay(kind, id) {\n")
-  val () = $B.bput(b,"    const said = kind + ': ' + id;\n")
-  val () = $B.bput(b,"    if (!shadowSaid.has(said)) { shadowSaid.add(said); console.error('bats: shadow root refused: ' + said); }\n")
-  val () = $B.bput(b,"  }\n")
-  val () = $B.bput(b,"  function shadowFind(id) {\n")
-  val () = $B.bput(b,"    for (const [rid, root] of shadowRoots) {\n")
-  val () = $B.bput(b,"      if (!root.host.isConnected) { shadowRoots.delete(rid); continue; }\n")
-  val () = $B.bput(b,"      const el = rid === id ? root : root.getElementById(id);\n")
-  val () = $B.bput(b,"      if (el) return el;\n")
-  val () = $B.bput(b,"    }\n")
-  val () = $B.bput(b,"    return null;\n")
-  val () = $B.bput(b,"  }\n")
-  val () = $B.bput(b,"  const shadowGetEl = getEl, shadowOpEnd = bookOpEnd;\n")
-  val () = $B.bput(b,"  getEl = (id) => shadowGetEl(id) || shadowFind(id);\n")
-  val () = $B.bput(b,"  bookOpEnd = (mem, base, op, ds) => op === 22 ? ds + 2 + (mem[base + ds] | (mem[base + ds + 1] << 8)) : shadowOpEnd(mem, base, op, ds);\n")
-  val () = $B.bput(b,"  domOps[22] = (mem, bufPtr, hostId, ds) => {\n")
-  val () = $B.bput(b,"    const rid = readStr(mem, bufPtr, ds), host = getEl(hostId);\n")
-  val () = $B.bput(b,"    if (!host) shadowSay('no element', hostId);\n")
-  val () = $B.bput(b,"    else if (host.nodeType !== 1) shadowSay('not an element', hostId);\n")
-  val () = $B.bput(b,"    else if (getEl(rid.s)) shadowSay('id in use', rid.s);\n")
-  val () = $B.bput(b,"    else try { shadowRoots.set(rid.s, host.attachShadow({ mode: 'open' })); } catch (e) { shadowSay(e && e.name ? e.name : 'thrown', hostId); }\n")
-  val () = $B.bput(b,"    return ds + 2 + rid.len;\n")
-  val () = $B.bput(b,"  };\n")
-in end
+  val () = emit_js_attach_shadow_roots(b)
+in emit_js_attach_shadow_op(b) end
 
 (* The platform's own words: the engine, the operating system and the app
    shell, written down as they are (platform.bats decodes them; bridge#191) *)
