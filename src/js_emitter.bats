@@ -3495,7 +3495,30 @@ in end
    root, InvalidStateError for one that has it); the flush goes on. The walks
    of the book forms learn the operation's length by wrapping bookOpEnd. It is
    a section of its own, after the book section, so the forms before it keep
-   their JS and their bounds *)
+   their JS and their bounds.
+
+   Why (quire#1674): grouping an element's children under slots lays out as
+   cheaply as wrapper elements and does not change what the page's selectors
+   match (one highlight in a 5 MB chapter took about 1400 ms flat and about 70
+   ms grouped by 120 under a root; p:first-child matched 127 paragraphs with
+   wrapper elements). Primitives only: which parents get a root, how the
+   children are grouped (a slot's name, the children's slot attribute) and
+   when, is the app's, in Bats; div and slot are made by CREATE_ELEMENT and
+   the attributes by SET_ATTR. The root's innerHTML is what REMOVE_CHILDREN
+   clears. The root is not clonable, the platform's default, so CLONE_NODE of a
+   host copies no root and its check of a copy (!!e.shadowRoot) is unchanged.
+   The stream has no answer, so the app learns a refusal only by the element
+   it then finds missing. Nothing in the stream puts an element back once it
+   left, so a forgotten root is never needed again. The forms: the flush's
+   default: consults domOps (empty in every form, entry 22 filled here) before
+   it stops at an unknown operation, which costs the dom section 97 bytes
+   inside its bound; produce_bridge_attach_shadow and
+   produce_bridge_app_attach_shadow are the package-info forms (bounds 179787
+   and 181787) plus this section (1300), 181087 and 183087, and the
+   package-info forms have no operation 22. Tests: tests/dynamic/attach-shadow
+   (every outcome above, a copy of a host, a root whose host left the page, the
+   older form stopping at 22, both bounds) and the static fixtures
+   produce-bridge-attach-shadow-bound and -old-room *)
 fn emit_js_attach_shadow {n:nat | n + 1300 <= $B.BUILDER_CAP}
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 1300] $B.builder(m)): void = let
   val () = $B.bput(b,"\n")

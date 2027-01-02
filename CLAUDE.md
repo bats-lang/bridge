@@ -252,46 +252,6 @@ outside atoms are #280's later pieces.
   its code over, a code 9 and a handle 4242 for `FetchUnexpectedOutside`.
   `tests/static/accept/fetch-outside-answer-every-case`, `reject/fetch-outside-answer-dropped`.
 
-## ATTACH_SHADOW: a shadow root by element id (bats-lang/bridge#363, for quire#1674; keyword: attach-shadow)
-
-`ATTACH_SHADOW [22][host id][root id]` is an operation of `dom_flush`'s stream: it calls
-`host.attachShadow({mode: 'open'})`, and the op's second id names the root. Grouping an element's
-children under slots costs what a wrapper element costs to lay out and does not change what the
-page's selectors match (measured for quire#1674: one highlight in a 5 MB chapter, about 1400 ms
-flat, about 70 ms grouped by 120 under a root; `p:first-child` matched 127 paragraphs with
-wrapper elements).
-
-* **Primitives only.** Which parents get a root, how the children are grouped (a slot's `name`,
-  the children's `slot` attribute) and when, is the app's, in Bats. `div` and `slot` are made by
-  CREATE_ELEMENT and the attributes set by SET_ATTR, as they are.
-* **The root id is where an operation takes a parent** (CREATE_ELEMENT's parent, REMOVE_CHILDREN's
-  element; the root's `innerHTML` is what REMOVE_CHILDREN clears). `document.getElementById` does not
-  see into a root, so `getEl` asks the roots the stream attached when the document has no such id; a
-  root whose host left the document is forgotten. Not clonable, the platform's default, so
-  CLONE_NODE of a host copies no root and its check of a copy (`!!e.shadowRoot`) is unchanged.
-* **Every outcome its own.** A host that cannot have a root (a list: `NotSupportedError`) or has one (`NotSupportedError` or `InvalidStateError`, as the engine and the spec of its time have it) is refused by the platform and said by its name; so are no element for the host,
-  a host that is a root, a root id that names an element already, and any other error by its name.
-  Each is said once for each element with `console.error` (as `tagRefused` and the book operations are), the page is
-  as it was, and the rest of the flush goes on. There is no constructor to decode: the stream has no
-  answer, so the app learns a refusal only by the element it then finds missing.
-* **Two forms of the bridge (the overlap rule).** The section is after the book section and wraps
-  `getEl` and `bookOpEnd` by assignment, and the stream's `domOps` (an empty table in every form,
-  whose entry 22 the section fills) is what the flush's `default:` consults before it stops at an
-  unknown operation. So `produce_bridge_attach_shadow` and `produce_bridge_app_attach_shadow` are
-  the package-info forms plus the section (bounds 181087 and 183087, 179787 and 181787 plus 1300);
-  the forms before keep their bounds and have no operation 22 (they stop at it as at any unknown
-  one). The dom section grew by 97 bytes inside its own bound (12528, 12407 used), the book
-  section's bound is untouched.
-* **Tests.** `tests/dynamic/attach-shadow` plays a root with a named and an unnamed slot and the
-  children each holds (one with no `slot` attribute, one for a slot that is not there), an element
-  under a root changed and removed by its id, a root emptied and filled again, every refusal above
-  with an operation after each that is still applied (the platform's `InvalidStateError` and another
-  error by stand-ins on two hosts, since jsdom makes neither), a copy of a host with no root, and
-  an element made under the root of a host that left the page, which is made nowhere; it runs the
-  same app through the package-info form, which stops at 22, and checks both bounds.
-  `tests/static/accept/produce-bridge-attach-shadow-bound` and
-  `reject/produce-bridge-attach-shadow-old-room` pin the bounds.
-
 ## Plugin names: only plugins.bats names a plugin (keyword: plugin-names, bridge#296)
 
 The JS gets a Capacitor plugin's name only from the table in `src/plugins.bats` (`put_plugin_call`), so no atom names a plugin the native app does not install. `src/plugin_names.bats` is the check, written in Bats and run by `bats test`: it reads the `.bats` files under a directory but `plugins.bats` and prints each line that has the call text (`capPlugin`, a parenthesis, a single quote) as `path:line: text`, in code, comments and strings alike. `test_no_module_names_a_plugin` runs it over `src/` (nothing may be reported) and `test_fixture_is_refused` over `tests/static/plugin-names`, whose fixture must be. It replaced a `grep` pipeline in `tests/static/run.sh`. The module is test code only: its body is its `$UNITTEST.run(native)` block, which `bats test` and `bats check` emit and a dependent's build does not (PR #300's first CI run: with a `#target native` line, which keeps nothing out of a library's wasm build, every wasm dynamic test failed on file's `fcntl.h`). It names file, a dependency for this module alone; a path longer than the 64 levels of the walk is reported, not entered.
