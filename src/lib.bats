@@ -299,6 +299,17 @@ end (* #target wasm *)
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 181787] $B.builder(m),
    wasm_name: string nw, root_id: string nr): void
 
+(* The bridge with the ATTACH_SHADOW operation (dom_flush's 22; js_emitter.bats,
+   bridge#363; keyword: attach-shadow): the package-info form's JS plus the
+   section that adds it, so the bound is larger again. The package-info forms
+   are kept beside it, and stop at operation 22 as at any unknown one *)
+#pub fun produce_bridge_attach_shadow {n:nat | n + 181037 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 181037] $B.builder(m)): void
+
+#pub fun produce_bridge_app_attach_shadow {nw:nat | nw < 200}{nr:nat | nr < 100}{n:nat | n + 183037 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 183037] $B.builder(m),
+   wasm_name: string nw, root_id: string nr): void
+
 (* The service worker: the shell is cached when it is installed, and
    every same-origin GET of a file directly in its scope goes to the
    network first (so a new build is used as soon as it is served), its
@@ -510,6 +521,13 @@ implement produce_bridge_package_info(b) = emit_js_all_package_info(b)
 
 implement produce_bridge_app_package_info (b, wasm_name, root_id) = let
   val () = emit_js_all_package_info(b)
+  val () = _produce_app_tail(b, wasm_name, root_id)
+in end
+
+implement produce_bridge_attach_shadow(b) = emit_js_all_attach_shadow(b)
+
+implement produce_bridge_app_attach_shadow (b, wasm_name, root_id) = let
+  val () = emit_js_all_attach_shadow(b)
   val () = _produce_app_tail(b, wasm_name, root_id)
 in end
 

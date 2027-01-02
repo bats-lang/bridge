@@ -12,7 +12,7 @@
    in order: SET_TEXT (1), SET_ATTR (2), REMOVE_CHILDREN (3),
    CREATE_ELEMENT (4), REMOVE_CHILD (5), APPEND_TEXT (6), REMOVE_ATTR
    (7), CLONE_NODE (8), SET_SCROLL_LEFT (11), SET_SCROLL_TOP (12),
-   STOP_MEDIA (21) and the canvas operations (64 to 84). An id is a u16 length (little
+   STOP_MEDIA (21), ATTACH_SHADOW (22) and the canvas operations (64 to 84). An id is a u16 length (little
    endian) and its bytes. 9 and 10 are not used: 9 was a scroll of both
    axes in 2026.10.3.72358, so a stream written for that shape stops
    at an unknown operation rather than being misread.
@@ -89,7 +89,26 @@
    Setting src to "data:," reaches only an element with an id, and
    removing src (REMOVE_ATTR) runs no load algorithm (HTML: "removing
    the src attribute does not do this"). When to stop, and what the
-   elements get next, is the app's *)
+   elements get next, is the app's.
+
+   ATTACH_SHADOW ([22][host id][root id]; keyword: attach-shadow) calls
+   host.attachShadow({mode: 'open'}) and names the root: an operation takes
+   the root id where it takes a parent (CREATE_ELEMENT's parent,
+   REMOVE_CHILDREN's element), and the elements made under it are reached by
+   their own ids (document.getElementById does not see into a root, so the
+   bridge asks the roots the stream attached when the document has no such
+   id). div and slot are made by CREATE_ELEMENT, and name and slot are set by
+   SET_ATTR, so a root's slots need nothing more. A root is not clonable, the
+   platform's default, so CLONE_NODE of a host makes a copy with no root. The
+   operation is in the bridge forms from produce_bridge_attach_shadow and
+   produce_bridge_app_attach_shadow on; an earlier form stops at it as at any
+   unknown operation. What else can happen is said once each, with
+   console.error, by what it was, and the rest of the flush goes on: no
+   element for the host, a host that is a root, a root id already in use,
+   and the platform's own refusal by its name (NotSupportedError for a host
+   that cannot have a root, such as a list; InvalidStateError for a host that
+   already has one). Which parents get a root, how the children are grouped
+   (a slot's name and the children's slot attribute) and when, is the app's *)
 #pub fun dom_flush
   {l:agz}{n:nat}{m:nat | m <= n}
   (buf: !$A.arr(byte, l, n), len: int m): void

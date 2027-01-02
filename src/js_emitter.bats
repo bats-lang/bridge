@@ -102,6 +102,13 @@ staload "./book_js.bats"
 #pub fun emit_js_all_package_info {n:nat | n + 179787 <= $B.BUILDER_CAP}
   (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 179787] $B.builder(m)): void
 
+(* The bridge with the ATTACH_SHADOW operation (22; keyword: attach-shadow,
+   bridge#363): the package-info form's JS plus the section that adds it, 179787
+   plus 1250, so the bound is larger again. The package-info form is kept
+   beside it *)
+#pub fun emit_js_all_attach_shadow {n:nat | n + 181037 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 181037] $B.builder(m)): void
+
 (* ============================================================
    Per-concept JS emitters
    ============================================================ *)
@@ -226,6 +233,7 @@ fn emit_js_dom {n:nat | n + 12528 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"    return refused;\n")
   val () = $B.bput(b,"  }\n")
   val () = $B.bput(b,"\n")
+  val () = $B.bput(b,"  const domOps = {};\n")
   val () = $B.bput(b,"  function batsDomFlush(bufPtr, len) {\n")
   val () = $B.bput(b,"    const mem = new Uint8Array(instance.exports.memory.buffer);\n")
   val () = $B.bput(b,"    let pos = 0;\n")
@@ -417,8 +425,12 @@ fn emit_js_dom {n:nat | n + 12528 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"          const ctx=getCtx(nid.s); if(ctx) ctx.scale(sx1000/1000,sy1000/1000);\n")
   val () = $B.bput(b,"          pos=dataStart+8; break;\n")
   val () = $B.bput(b,"        }\n")
+  (* An operation a later section adds (ATTACH_SHADOW, keyword: attach-shadow)
+     is in domOps and gives the offset after it; the forms before that
+     section have none, so they stop at it as at any unknown operation *)
   val () = $B.bput(b,"        default:\n")
-  val () = $B.bput(b,"          throw new Error(`Unknown bats DOM op: ${op} at offset ${pos}`);\n")
+  val () = $B.bput(b,"          if (!domOps[op]) throw new Error(`Unknown bats DOM op: ${op} at offset ${pos}`);\n")
+  val () = $B.bput(b,"          pos = domOps[op](mem, bufPtr, nid.s, dataStart);\n")
   val () = $B.bput(b,"      }\n")
   val () = $B.bput(b,"    }\n")
   val () = $B.bput(b,"  }\n")
@@ -3471,6 +3483,48 @@ fn emit_js_package_info {n:nat | n + 2400 <= $B.BUILDER_CAP}
   val () = $B.bput(b,"      .then(v => instance.exports.bats_on_permission_result(id, v));\n  }\n")
 in end
 
+(* ATTACH_SHADOW (22; keyword: attach-shadow, bridge#363): [22][host id][root id]
+   calls host.attachShadow({mode: 'open'}) and the root takes the op's second
+   id, so an operation names it as a parent (CREATE_ELEMENT, REMOVE_CHILDREN).
+   document.getElementById does not see into a root, so getEl asks the roots
+   this stream attached when the document has no such id (a root whose host
+   left the document is forgotten). Each way it can end but the attaching is
+   said once with console.error, by what it was: no element for the host, a
+   host that is not an element (a root), a root id in use, or the platform's
+   own refusal by its name (NotSupportedError for a host that cannot have a
+   root, InvalidStateError for one that has it); the flush goes on. The walks
+   of the book forms learn the operation's length by wrapping bookOpEnd. It is
+   a section of its own, after the book section, so the forms before it keep
+   their JS and their bounds *)
+fn emit_js_attach_shadow {n:nat | n + 1250 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 1250] $B.builder(m)): void = let
+  val () = $B.bput(b,"\n")
+  val () = $B.bput(b,"  // --- ATTACH_SHADOW (22; keyword: attach-shadow) ---\n")
+  val () = $B.bput(b,"  const shadowRoots = new Map(), shadowSaid = new Set();\n")
+  val () = $B.bput(b,"  function shadowSay(kind, id) {\n")
+  val () = $B.bput(b,"    if (!shadowSaid.has(kind)) { shadowSaid.add(kind); console.error('bats: shadow root refused: ' + kind + ': ' + id); }\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  function shadowFind(id) {\n")
+  val () = $B.bput(b,"    for (const [rid, root] of shadowRoots) {\n")
+  val () = $B.bput(b,"      if (!root.host.isConnected) { shadowRoots.delete(rid); continue; }\n")
+  val () = $B.bput(b,"      const el = rid === id ? root : root.getElementById(id);\n")
+  val () = $B.bput(b,"      if (el) return el;\n")
+  val () = $B.bput(b,"    }\n")
+  val () = $B.bput(b,"    return null;\n")
+  val () = $B.bput(b,"  }\n")
+  val () = $B.bput(b,"  const shadowGetEl = getEl, shadowOpEnd = bookOpEnd;\n")
+  val () = $B.bput(b,"  getEl = (id) => shadowGetEl(id) || shadowFind(id);\n")
+  val () = $B.bput(b,"  bookOpEnd = (mem, base, op, ds) => op === 22 ? ds + 2 + (mem[base + ds] | (mem[base + ds + 1] << 8)) : shadowOpEnd(mem, base, op, ds);\n")
+  val () = $B.bput(b,"  domOps[22] = (mem, bufPtr, hostId, ds) => {\n")
+  val () = $B.bput(b,"    const rid = readStr(mem, bufPtr, ds), host = getEl(hostId);\n")
+  val () = $B.bput(b,"    if (!host) shadowSay('no element', hostId);\n")
+  val () = $B.bput(b,"    else if (host.nodeType !== 1) shadowSay('not an element', hostId);\n")
+  val () = $B.bput(b,"    else if (getEl(rid.s)) shadowSay('id in use', rid.s);\n")
+  val () = $B.bput(b,"    else try { shadowRoots.set(rid.s, host.attachShadow({ mode: 'open' })); } catch (e) { shadowSay(e && e.name ? e.name : 'thrown', hostId); }\n")
+  val () = $B.bput(b,"    return ds + 2 + rid.len;\n")
+  val () = $B.bput(b,"  };\n")
+in end
+
 (* The platform's own words: the engine, the operating system and the app
    shell, written down as they are (platform.bats decodes them; bridge#191) *)
 fn emit_js_platform {n:nat | n + 1720 <= $B.BUILDER_CAP}
@@ -4205,12 +4259,27 @@ implement emit_js_all_storage_estimate(b) = let
   val () = emit_js_storage_estimate(b)
 in _emit_9_store_outside(b, "      bats_js_file_idb_list_keys_outside: batsJsFileIdbListKeysOutside,\n      bats_js_storage_estimate_available: batsJsStorageEstimateAvailable,\n      bats_js_storage_estimate: batsJsStorageEstimate,\n      bats_js_storage_estimate_text: batsJsStorageEstimateText,\n") end
 
-implement emit_js_all_package_info(b) = let
+(* The package-info form's sections and its imports, apart, so the form with
+   ATTACH_SHADOW (which adds a section and no import) shares both *)
+fn _emit_package_info_sections {n:nat | n + 166092 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 166092] $B.builder(m)): void = let
   val () = _emit_first_half(b)
   val () = _emit_second_half_shared(b)
   val () = _emit_11_kv_update(b)
   val () = emit_js_store_outside(b)
   val () = emit_js_outside_keys(b)
   val () = emit_js_storage_estimate(b)
-  val () = emit_js_package_info(b)
-in _emit_9_store_outside(b, "      bats_js_file_idb_list_keys_outside: batsJsFileIdbListKeysOutside,\n      bats_js_storage_estimate_available: batsJsStorageEstimateAvailable,\n      bats_js_storage_estimate: batsJsStorageEstimate,\n      bats_js_storage_estimate_text: batsJsStorageEstimateText,\n      bats_js_package_info_available: batsJsPackageInfoAvailable,\n      bats_js_package_info: batsJsPackageInfo,\n") end
+in emit_js_package_info(b) end
+
+fn _emit_9_package_info {n:nat | n + 13695 <= $B.BUILDER_CAP}
+  (b: !$B.builder(n) >> [m:nat | n <= m; m <= n + 13695] $B.builder(m)): void =
+  _emit_9_store_outside(b, "      bats_js_file_idb_list_keys_outside: batsJsFileIdbListKeysOutside,\n      bats_js_storage_estimate_available: batsJsStorageEstimateAvailable,\n      bats_js_storage_estimate: batsJsStorageEstimate,\n      bats_js_storage_estimate_text: batsJsStorageEstimateText,\n      bats_js_package_info_available: batsJsPackageInfoAvailable,\n      bats_js_package_info: batsJsPackageInfo,\n")
+
+implement emit_js_all_package_info(b) = let
+  val () = _emit_package_info_sections(b)
+in _emit_9_package_info(b) end
+
+implement emit_js_all_attach_shadow(b) = let
+  val () = _emit_package_info_sections(b)
+  val () = emit_js_attach_shadow(b)
+in _emit_9_package_info(b) end
